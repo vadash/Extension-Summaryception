@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     isGuardMaskEnabled,
+    isGuardMaskModelSupported,
     maskGuardContentParts,
     maskGuardText,
     unmaskGuardContentParts,
@@ -52,6 +53,55 @@ describe('guard mask model gate', () => {
 
     it('ships the gate off by default', () => {
         expect(defaultSettings.guardMask).toBe(false);
+    });
+
+    it.each([
+        ['argon', 'Argon-9B'],
+        ['opus', 'claude-opus-4-6'],
+        ['sonnet', 'Claude-Sonnet-4'],
+        ['haiku', 'claude-3-5-haiku-latest'],
+        ['gemini', 'gemini-2.5-pro'],
+        ['claude', 'claude'],
+        ['carbon', 'carbon-1'],
+    ])('supports the %s family by substring', (_, modelName) => {
+        guardSettings({ modelName });
+
+        expect(isGuardMaskModelSupported(modelName)).toBe(true);
+        expect(isGuardMaskEnabled({ guardMask: true })).toBe(true);
+    });
+
+    it('matches every family regardless of case and position', () => {
+        expect(isGuardMaskModelSupported('MY-ARGON-V2')).toBe(true);
+        expect(isGuardMaskModelSupported('x-OPUS-y')).toBe(true);
+        expect(isGuardMaskModelSupported('vendor/SoNnEt-4')).toBe(true);
+        expect(isGuardMaskModelSupported('HAIKU')).toBe(true);
+        expect(isGuardMaskModelSupported('google-GEMINI-flash')).toBe(true);
+        expect(isGuardMaskModelSupported('standalone CLAUDE')).toBe(true);
+        expect(isGuardMaskModelSupported('carbonTuned')).toBe(true);
+    });
+
+    it('rejects empty and unrelated model names', () => {
+        expect(isGuardMaskModelSupported('')).toBe(false);
+        expect(isGuardMaskModelSupported('   ')).toBe(false);
+        expect(isGuardMaskModelSupported(undefined)).toBe(false);
+        expect(isGuardMaskModelSupported(null)).toBe(false);
+        expect(isGuardMaskModelSupported('gpt-4o')).toBe(false);
+        expect(isGuardMaskModelSupported('llama-3-70b')).toBe(false);
+    });
+
+    it('keeps the unmask fallback when the model is unreadable', () => {
+        guardSettings({ modelName: '' });
+
+        expect(isGuardMaskEnabled({ guardMask: true })).toBe(false);
+        expect(maskGuardText('hello  world')).toBe(`hello${B}world`);
+        expect(unmaskGuardText(`hello${B}world$$again`)).toBe('hello world again');
+
+        for (const unreadable of [undefined, null]) {
+            const mocks = globalThis.summaryceptionFoundationMocks?.context;
+            mocks?.getActiveModelName?.mockReturnValue(unreadable);
+
+            expect(isGuardMaskEnabled({ guardMask: true })).toBe(false);
+        }
     });
 });
 

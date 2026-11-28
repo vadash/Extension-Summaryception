@@ -1,6 +1,7 @@
 import { getActiveModelName, getChat } from '../foundation/context.js';
 import { getEffectiveSettings } from '../foundation/settings.js';
 import { EXTENSION_PROMPT_POSITIONS, EXTENSION_PROMPT_ROLES } from '../foundation/constants.js';
+import { isGuardMaskModelSupported } from '../core/guard-mask.js';
 import {
     expandMicroficheContent,
     resolveMicroficheStubPage,
@@ -111,13 +112,14 @@ function projectCoreSettings(settings) {
 }
 
 /**
- * The model gate lives here so the core never reads the host model name.
+ * The model gate lives here so the core never reads the host model name; the
+ * supported-family match comes from the shared Guard Mask predicate.
  * @param {Partial<ExtensionSettings>} settings - Effective settings.
  * @param {string} modelName - Active model name.
  * @returns {boolean} Guard branch verdict.
  */
 function resolveGuardVerdict(settings, modelName) {
-    return Boolean(settings?.guardMask) && /argon|opus|gemini/i.test(String(modelName ?? ''));
+    return Boolean(settings?.guardMask) && isGuardMaskModelSupported(modelName);
 }
 
 /**

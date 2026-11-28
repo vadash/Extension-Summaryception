@@ -14,6 +14,7 @@ import {
 } from '../src/entry/outgoing-context.js';
 import { applyOutgoingRewriteToPreview } from '../src/entry/dryrun-viewer.js';
 import { rewriteOutgoingPrompt } from '../src/core/outgoing-rewrite.js';
+import { isGuardMaskEnabled, isGuardMaskModelSupported } from '../src/core/guard-mask.js';
 import { onGenerateAfterData } from '../src/entry/events.js';
 import { formatMicroficheMarker } from '../src/core/microfiche-transport.js';
 import { renderInjectionTemplate } from '../src/core/memory-injection.js';
@@ -252,6 +253,134 @@ describe('outgoing context model and chat facts', () => {
             modelName: 'plain-model',
         });
         expect(disabled.guardEnabled).toBe(false);
+    });
+
+    it.each([
+        ['argon', 'Argon-9B'],
+        ['opus', 'claude-opus-4-6'],
+        ['sonnet', 'Claude-Sonnet-4'],
+        ['haiku', 'claude-3-5-haiku-latest'],
+        ['gemini', 'gemini-2.5-pro'],
+        ['claude', 'claude'],
+        ['carbon', 'carbon-1'],
+    ])('agrees with the shared predicate on the %s family', (_, modelName) => {
+        const writer = makeWriter(makeSlotFacts('MEMORY body'));
+
+        const context = buildOutgoingContext([{ role: 'system', content: 'MEMORY body' }], {
+            writer,
+            settings: makeSettings({ guardMask: true }),
+            chat: [],
+            modelName,
+        });
+
+        expect(isGuardMaskModelSupported(modelName)).toBe(true);
+        expect(context.guardEnabled).toBe(true);
+    });
+
+    it('agrees with the shared predicate on empty and unrelated models', () => {
+        const writer = makeWriter(makeSlotFacts('MEMORY body'));
+
+        for (const modelName of ['', '   ', 'gpt-4o', 'llama-3-70b']) {
+            const context = buildOutgoingContext([{ role: 'system', content: 'MEMORY body' }], {
+                writer,
+                settings: makeSettings({ guardMask: true }),
+                chat: [],
+                modelName,
+            });
+
+            expect(isGuardMaskModelSupported(modelName)).toBe(false);
+            expect(context.guardEnabled).toBe(false);
+        }
+    });
+
+    it('keeps the verdict off when the host model read is empty regardless of chat length', () => {
+        installSummaryContext({
+            chat: [{ mes: 'one' }, { mes: 'two' }, { mes: 'three' }],
+            settings: makeSettings({ guardMask: true }),
+            getChatCompletionModel: () => '',
+        });
+        const writer = makeWriter(makeSlotFacts('MEMORY body'));
+
+        const context = buildOutgoingContext([{ role: 'user', content: 'hello  world' }], {
+            writer,
+            settings: makeSettings({ guardMask: true }),
+            chat: [{ mes: 'one' }, { mes: 'two' }, { mes: 'three' }],
+        });
+
+        expect(context.guardEnabled).toBe(false);
+    });
+
+    it('agrees with the runtime gate on the same host model read', () => {
+        installSummaryContext({
+            chat: [{ mes: 'hello' }],
+            settings: makeSettings({ guardMask: true }),
+            getChatCompletionModel: () => 'Claude-Sonnet-4',
+        });
+        const writer = makeWriter(makeSlotFacts('MEMORY body'));
+        const settings = makeSettings({ guardMask: true });
+
+        const context = buildOutgoingContext([{ role: 'user', content: 'hello  world' }], {
+            writer,
+            settings,
+            chat: [],
+        });
+
+        expect(isGuardMaskEnabled(settings)).toBe(true);
+        expect(context.guardEnabled).toBe(true);
+    });
+
+    it('folds mask characters back to spaces on an unsupported model', () => {
+        const messages = [{ role: 'user', content: `a${B}b$$c` }];
+
+        const context = buildOutgoingContext(messages, {
+            writer: makeWriter(makeSlotFacts('MEMORY body')),
+            settings: makeSettings({ guardMask: true }),
+            chat: [],
+            modelName: 'gpt-4o',
+        });
+
+        expect(context.guardEnabled).toBe(false);
+        rewriteOutgoingPrompt(messages, context);
+        expect(messages[0].content).toBe('a b c');
+    });
+
+    it('keeps the verdict off while the guard toggle is off', () => {
+        const writer = makeWriter(makeSlotFacts('MEMORY body'));
+        const messages = [{ role: 'user', content: 'hello  world' }];
+
+        const context = buildOutgoingContext(messages, {
+            writer,
+            settings: makeSettings({ guardMask: false }),
+            chat: [],
+            modelName: 'Claude-Sonnet-4',
+        });
+
+        expect(context.guardEnabled).toBe(false);
+        rewriteOutgoingPrompt(messages, context);
+        expect(messages[0].content).toBe('hello  world');
+    });
+
+    it('rewrites roles before masking when both toggles are on', () => {
+        const writer = makeWriter(makeSlotFacts('MEMORY body'));
+        const messages = [{ role: 'user', content: 'hello  world' }];
+
+        const context = buildOutgoingContext(messages, {
+            writer,
+            settings: makeSettings({
+                guardMask: true,
+                maskUserRoleAsAssistant: true,
+                maskUserRoleMode: MASK_USER_ROLE_MODES.REWRITE_ALL,
+            }),
+            chat: [],
+            modelName: 'claude-sonnet-4',
+        });
+
+        const result = rewriteOutgoingPrompt(messages, context);
+
+        expect(result.rewrittenCount).toBe(1);
+        expect(result.guardBranch).toBe('mask');
+        expect(messages[0].role).toBe('assistant');
+        expect(messages[0].content).toBe(`hello${B}world`);
     });
 
     it('captures the chat-tail anchor for Preset CoT exemptions', () => {

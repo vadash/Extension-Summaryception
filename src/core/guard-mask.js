@@ -12,6 +12,7 @@ import { getActiveModelName } from '../foundation/context.js';
 const BRAILLE_BLANK = '\u2800';
 const HORIZONTAL_WHITESPACE_RUN = /[\t\p{Zs}]+/gu;
 const MASKED_SPACE = /\$\$|\u2800/g;
+const SUPPORTED_MODEL_PATTERN = /argon|opus|sonnet|haiku|gemini|claude|carbon/i;
 
 /**
  * Replace each run of horizontal whitespace with one U+2800 BRAILLE PATTERN
@@ -76,21 +77,27 @@ export function maskGuardContentParts(content) {
         entry.text = maskGuardText(entry.text);
     }
 }
-/**
- * The Guard Mask model gate: the mask is ENABLED only when the guard toggle
- * is on and the active generation model name carries 'argon', 'opus', or
- * 'gemini' (case-insensitive). The outgoing rewrite in
- * src/core/outgoing-rewrite.js owns the message pass, the Memory Slot skip,
- * and the Preset CoT window; this module keeps the text codec and the gate
- * that the Memory Injection writer and the summarizer paths share.
- * @param {{ guardMask?: unknown }} [settings]
- * @returns {boolean}
- */
 
 /**
- * ENABLED only when the guard toggle is on and the active generation model
- * name carries 'argon', 'opus', or 'gemini'. Unknown or unreadable models read
- * DISABLED.
+ * Match an active generation model name against the supported Guard Mask
+ * families: `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, and
+ * `carbon`, case-insensitive as substrings. Every Guard Mask surface reads
+ * this one predicate, so runtime, memory, preview, and UI cannot disagree.
+ * An empty or unreadable name reads unsupported, which keeps the unmask
+ * fallback.
+ * @param {unknown} modelName - Active generation model name.
+ * @returns {boolean}
+ */
+export function isGuardMaskModelSupported(modelName) {
+    return SUPPORTED_MODEL_PATTERN.test(String(modelName ?? ''));
+}
+
+/**
+ * The Guard Mask model gate: ENABLED only when the guard toggle is on and the
+ * active generation model name matches {@link isGuardMaskModelSupported}. The
+ * outgoing rewrite owns the message pass, the Memory Slot skip, and the Preset
+ * CoT window; this module keeps the text codec and the gate shared by the
+ * Memory Injection writer and the summarizer paths.
  * @param {{ guardMask?: unknown }} [settings]
  * @returns {boolean}
  */
@@ -98,5 +105,5 @@ export function isGuardMaskEnabled(settings = {}) {
     if (!settings.guardMask) {
         return false;
     }
-    return /argon|opus|gemini/i.test(getActiveModelName());
+    return isGuardMaskModelSupported(getActiveModelName());
 }
