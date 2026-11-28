@@ -214,12 +214,10 @@ describe('guard mask Preset CoT markup', () => {
     });
 
     it('renders the model status line as a live region beside the toggle', () => {
-        const statusLine =
-            /<small class="sc-hint" id="sc_guard_mask_model_status" aria-live="polite"><\/small>/.exec(
-                html,
-            );
+        const statusTag = /<small\b[^>]*id="sc_guard_mask_model_status"[^>]*>/.exec(html)?.[0];
 
-        expect(statusLine).not.toBeNull();
+        expect(statusTag).toContain('sc-guard-model-status');
+        expect(statusTag).toContain('aria-live="polite"');
     });
 });
 

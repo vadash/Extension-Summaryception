@@ -118,6 +118,28 @@
     opacity: 0.68;
 }
 .sc-help-text { margin: -2px 0 7px; }
+.sc-guard-model-status {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid var(--sc-border);
+    font-weight: 600;
+    line-height: 1.3;
+    opacity: 1;
+    overflow-wrap: anywhere;
+}
+.sc-guard-model-status::before {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+}
+.sc-guard-model-status.sc-model-supported { color: #2ecc71; }
+.sc-guard-model-status.sc-model-unsupported { color: var(--sc-danger); }
 .sc-help-target { position: relative; }
 .sc-help-icon {
     display: inline-block;

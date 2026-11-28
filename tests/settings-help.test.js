@@ -227,7 +227,7 @@ describe('settings help dynamic Guard Mask status', () => {
     it('keeps the live model status when help initializes the Guard row', () => {
         const status = makeNode('SMALL', {
             id: 'sc_guard_mask_model_status',
-            classes: ['sc-hint'],
+            classes: ['sc-hint', 'sc-guard-model-status'],
             attrs: { 'aria-live': 'polite' },
             text: 'Supported model: Claude-Sonnet-4',
         });

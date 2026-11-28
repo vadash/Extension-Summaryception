@@ -361,10 +361,16 @@ export function syncGuardMaskCotControl(guardMaskEnabled, mode) {
  */
 export function syncGuardMaskModelStatus(modelName) {
     const name = String(modelName ?? '');
-    const status = name
-        ? `${isGuardMaskModelSupported(name) ? 'Supported' : 'Unsupported'} model: ${name}`
-        : 'Model unavailable';
-    $('#sc_guard_mask_model_status').text(status);
+    const supported = Boolean(name) && isGuardMaskModelSupported(name);
+    const status = supported
+        ? `Supported model: ${name}`
+        : name
+          ? `Unsupported model: ${name}`
+          : 'Model unavailable';
+    $('#sc_guard_mask_model_status')
+        .toggleClass('sc-model-supported', supported)
+        .toggleClass('sc-model-unsupported', !supported)
+        .text(status);
 }
 
 /**

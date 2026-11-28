@@ -369,9 +369,12 @@ describe('Guard Mask model status indicator', () => {
         const dom = createJQueryHarness({ attributes: STATUS_ATTRS });
         globalThis.$ = dom.$;
         syncGuardMaskModelStatus(modelName);
+        const status = dom.element(STATUS_ID);
         return {
-            text: dom.element(STATUS_ID).text(),
-            html: dom.element(STATUS_ID).html(),
+            text: status.text(),
+            html: status.html(),
+            supported: status.hasClass('sc-model-supported'),
+            unsupported: status.hasClass('sc-model-unsupported'),
         };
     }
 
@@ -384,15 +387,27 @@ describe('Guard Mask model status indicator', () => {
         ['claude', 'claude'],
         ['carbon', 'carbon-1'],
     ])('reports the %s family as supported', (_, modelName) => {
-        expect(renderStatus(modelName).text).toBe(`Supported model: ${modelName}`);
+        expect(renderStatus(modelName)).toMatchObject({
+            text: `Supported model: ${modelName}`,
+            supported: true,
+            unsupported: false,
+        });
     });
 
     it('reports a nonmatching model as unsupported', () => {
-        expect(renderStatus('gpt-4o').text).toBe('Unsupported model: gpt-4o');
+        expect(renderStatus('gpt-4o')).toMatchObject({
+            text: 'Unsupported model: gpt-4o',
+            supported: false,
+            unsupported: true,
+        });
     });
 
     it('reports a nonempty connection status as unsupported, not unavailable', () => {
-        expect(renderStatus('no_connection').text).toBe('Unsupported model: no_connection');
+        expect(renderStatus('no_connection')).toMatchObject({
+            text: 'Unsupported model: no_connection',
+            supported: false,
+            unsupported: true,
+        });
     });
 
     it.each([
@@ -400,11 +415,19 @@ describe('Guard Mask model status indicator', () => {
         ['undefined', undefined],
         ['null', null],
     ])('reports an %s read as unavailable', (_, modelName) => {
-        expect(renderStatus(modelName).text).toBe('Model unavailable');
+        expect(renderStatus(modelName)).toMatchObject({
+            text: 'Model unavailable',
+            supported: false,
+            unsupported: true,
+        });
     });
 
     it('reports a whitespace-only read as unsupported, not unavailable', () => {
-        expect(renderStatus('   ').text).toBe('Unsupported model:    ');
+        expect(renderStatus('   ')).toMatchObject({
+            text: 'Unsupported model:    ',
+            supported: false,
+            unsupported: true,
+        });
     });
 
     it('writes the status as text, never as markup', () => {
@@ -412,6 +435,24 @@ describe('Guard Mask model status indicator', () => {
 
         expect(rendered.text).toBe('Unsupported model: gpt-<b>4o</b>');
         expect(rendered.html).toBe('');
+    });
+
+    it('switches the semantic color class when the model verdict changes', () => {
+        const dom = createJQueryHarness({ attributes: STATUS_ATTRS });
+        globalThis.$ = dom.$;
+        const status = dom.element(STATUS_ID);
+
+        syncGuardMaskModelStatus('Claude-Sonnet-4');
+        expect(status.hasClass('sc-model-supported')).toBe(true);
+        expect(status.hasClass('sc-model-unsupported')).toBe(false);
+
+        syncGuardMaskModelStatus('gpt-4o');
+        expect(status.hasClass('sc-model-supported')).toBe(false);
+        expect(status.hasClass('sc-model-unsupported')).toBe(true);
+
+        syncGuardMaskModelStatus('');
+        expect(status.hasClass('sc-model-supported')).toBe(false);
+        expect(status.hasClass('sc-model-unsupported')).toBe(true);
     });
 });
 
