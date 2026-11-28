@@ -113,7 +113,7 @@ function updateShortHint($settings, $target, $selected, entry) {
             $('<small class="sc-hint"></small>').appendTo($hintHost),
         ).addClass('sc-hint');
         $hint.text(entry.short);
-        $hintHost.children('.sc-hint').not($hint).remove();
+        $hintHost.children('.sc-hint').not($hint).not('[aria-live]').remove();
         return;
     }
 
