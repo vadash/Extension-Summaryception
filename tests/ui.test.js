@@ -1,14 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MEMORY_MODES, defaultSettings } from '../src/foundation/constants.js';
+import {
+    GUARD_MASK_COT_MODES,
+    MASK_USER_ROLE_MODES,
+    MEMORY_MODES,
+    defaultSettings,
+} from '../src/foundation/constants.js';
 import { buildInjection } from '../src/core/memory-injection.js';
+import { rewriteOutgoingPrompt } from '../src/core/outgoing-rewrite.js';
 import { estimateContextPreview } from '../src/core/token-budget.js';
 import {
     bindDataSettingElements,
     bindSliderSettingPairs,
     readLines,
     syncGuardMaskMemoryControl,
+    syncGuardMaskModelStatus,
 } from '../src/entry/ui-bind.js';
 import { initConnectionUI, syncConnectionPanels } from '../src/entry/ui-connection.js';
 import { getSettings } from '../src/foundation/settings.js';
@@ -344,6 +351,194 @@ describe('Guard Mask gating', () => {
         syncGuardMaskMemoryControl(true);
 
         expect(dom.element('#sc_guard_mask_memory').prop('disabled')).toBe(false);
+    });
+});
+
+describe('Guard Mask model status indicator', () => {
+    const STATUS_ID = '#sc_guard_mask_model_status';
+    const STATUS_ATTRS = { [STATUS_ID]: { 'aria-live': 'polite' } };
+
+    beforeEach(() => {
+        installSummaryContext({});
+    });
+    afterEach(() => {
+        delete globalThis.document;
+    });
+
+    function renderStatus(modelName) {
+        const dom = createJQueryHarness({ attributes: STATUS_ATTRS });
+        globalThis.$ = dom.$;
+        syncGuardMaskModelStatus(modelName);
+        return {
+            text: dom.element(STATUS_ID).text(),
+            html: dom.element(STATUS_ID).html(),
+        };
+    }
+
+    it.each([
+        ['argon', 'Argon-9B'],
+        ['opus', 'claude-opus-4-6'],
+        ['sonnet', 'Claude-Sonnet-4'],
+        ['haiku', 'claude-3-5-haiku-latest'],
+        ['gemini', 'gemini-2.5-pro'],
+        ['claude', 'claude'],
+        ['carbon', 'carbon-1'],
+    ])('reports the %s family as supported', (_, modelName) => {
+        expect(renderStatus(modelName).text).toBe(`Supported model: ${modelName}`);
+    });
+
+    it('reports a nonmatching model as unsupported', () => {
+        expect(renderStatus('gpt-4o').text).toBe('Unsupported model: gpt-4o');
+    });
+
+    it('reports a nonempty connection status as unsupported, not unavailable', () => {
+        expect(renderStatus('no_connection').text).toBe('Unsupported model: no_connection');
+    });
+
+    it.each([
+        ['empty', ''],
+        ['undefined', undefined],
+        ['null', null],
+    ])('reports an %s read as unavailable', (_, modelName) => {
+        expect(renderStatus(modelName).text).toBe('Model unavailable');
+    });
+
+    it('reports a whitespace-only read as unsupported, not unavailable', () => {
+        expect(renderStatus('   ').text).toBe('Unsupported model:    ');
+    });
+
+    it('writes the status as text, never as markup', () => {
+        const rendered = renderStatus('gpt-<b>4o</b>');
+
+        expect(rendered.text).toBe('Unsupported model: gpt-<b>4o</b>');
+        expect(rendered.html).toBe('');
+    });
+});
+
+describe('Guard Mask and Mask User Role independence', () => {
+    const B = '\u2800';
+
+    function rewriteContext(overrides = {}) {
+        return {
+            enabled: true,
+            stripChineseIdeographs: false,
+            maskUserRoleAsAssistant: false,
+            maskUserRoleMode: MASK_USER_ROLE_MODES.REWRITE_ALL,
+            guardMaskMemory: false,
+            guardMaskCotMode: GUARD_MASK_COT_MODES.AUTO,
+            guardMaskCotCount: 2,
+            guardEnabled: true,
+            chatTailAnchor: null,
+            slot: { state: 'absent', message: null, expectedText: null, expectedParts: null },
+            ...overrides,
+        };
+    }
+
+    it('rewrites roles first, then masks whitespace when both toggles are on', () => {
+        const messages = [
+            { role: 'user', content: 'hello  world' },
+            { role: 'assistant', content: 'a b' },
+        ];
+
+        rewriteOutgoingPrompt(
+            messages,
+            rewriteContext({ maskUserRoleAsAssistant: true, guardEnabled: true }),
+        );
+
+        expect(messages[0]).toEqual({ role: 'assistant', content: `hello${B}world` });
+        expect(messages[1]).toEqual({ role: 'assistant', content: `a${B}b` });
+    });
+
+    it('masks whitespace and leaves roles alone when only the Guard Mask is on', () => {
+        const messages = [{ role: 'user', content: 'hello  world' }];
+
+        rewriteOutgoingPrompt(messages, rewriteContext({ guardEnabled: true }));
+
+        expect(messages[0]).toEqual({ role: 'user', content: `hello${B}world` });
+    });
+
+    it('rewrites roles and folds the mask back when only Mask User Role is on', () => {
+        const messages = [{ role: 'user', content: `hello${B}world` }];
+
+        rewriteOutgoingPrompt(
+            messages,
+            rewriteContext({ maskUserRoleAsAssistant: true, guardEnabled: false }),
+        );
+
+        expect(messages[0]).toEqual({ role: 'assistant', content: 'hello world' });
+    });
+});
+
+describe('Guard Mask model status in the render pass', () => {
+    const STATUS_ID = '#sc_guard_mask_model_status';
+
+    /**
+     * A chainable stand-in for the full settings DOM: every call is a no-op
+     * except captured `.text()` writes. Length reads stay zero so element
+     * lists like the snippet browser skip rendering.
+     * @returns {Map<string, string>} Text written per selector.
+     */
+    function installPhantomDom() {
+        const texts = new Map();
+        const make = (selector) => {
+            const api = new Proxy(
+                {},
+                {
+                    get(_target, key) {
+                        if (key === 'length') {
+                            return 0;
+                        }
+                        if (key === 'text') {
+                            return (value) => {
+                                texts.set(selector, value);
+                                return api;
+                            };
+                        }
+                        return () => api;
+                    },
+                },
+            );
+            return api;
+        };
+        globalThis.document = {};
+        globalThis.$ = (target) => make(String(target));
+        return texts;
+    }
+
+    afterEach(() => {
+        delete globalThis.$;
+        delete globalThis.document;
+    });
+
+    async function renderUpdateUi(context) {
+        installSummaryContext({ chat: [], ...context });
+        const texts = installPhantomDom();
+        const { updateUI } = await vi.importActual('../src/entry/ui.js');
+        await updateUI();
+        return texts;
+    }
+
+    it('renders the live model name from an empty chat', async () => {
+        const texts = await renderUpdateUi({
+            getChatCompletionModel: () => 'Claude-Sonnet-4',
+        });
+
+        expect(texts.get(STATUS_ID)).toBe('Supported model: Claude-Sonnet-4');
+    });
+
+    it('renders unavailable when the host cannot read a model', async () => {
+        const texts = await renderUpdateUi({});
+
+        expect(texts.get(STATUS_ID)).toBe('Model unavailable');
+    });
+
+    it('renders a nonempty text-API connection status as unsupported', async () => {
+        const texts = await renderUpdateUi({
+            mainApi: 'textgenerationwebui',
+            onlineStatus: 'no_connection',
+        });
+
+        expect(texts.get(STATUS_ID)).toBe('Unsupported model: no_connection');
     });
 });
 

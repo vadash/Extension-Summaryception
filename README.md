@@ -101,6 +101,7 @@ Advanced mode exposes the knobs Easy mode hides:
 - Memory role: system, user, or assistant.
 - Separate prompts for Layer 0 summaries, Layer 1+ promotions, and repair attempts.
 - Regex cleanup, Chinese ideograph stripping, debug logs, trace logs, and prompt I/O logs.
+- Braille Guard Mask for supported model families, with a live status line, and the independent Mask User Role rewrite.
 
 Macro Only is useful when your prompt already has a deliberate memory slot. Add `{{summaryception_memory}}` where you want the assembled memory to appear.
 
@@ -258,7 +259,9 @@ Regex `/\$\$|\u2800/g` replace with `` (nothing). Affects AI output, both depthe
 
 In plugin:
 
-Activate "Braille Guard Mask"
+Activate "Braille Guard Mask". The status line under the toggle names the active model and whether it is supported.
+
+The mask applies to `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, and `carbon` model names, matched case-insensitive anywhere in the name. Any other model keeps normal spaces. `$$ JB` names this Guard Mask feature; `$$` on its own stays legacy input and folds to a space either way. Mask User Role works independently: the role rewrite runs first, then the whitespace mask, so either toggle works alone.
 
 ## License
 

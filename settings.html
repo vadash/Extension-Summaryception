@@ -731,7 +731,8 @@
                             <span class="sc-toggle-icon fa-solid fa-mask"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Braille Guard Mask</span>
-                                <small class="sc-hint">Masks whitespace runs as one U+2800 braille blank for argon, opus, and gemini models, restores spaces for anything else. Legacy $$ input also folds. Storage and the summarizer keep normal text.</small>
+                                <small class="sc-hint">Masks whitespace runs as one U+2800 braille blank on argon, opus, sonnet, haiku, gemini, claude, and carbon models, restores spaces for anything else. Legacy $$ input also folds. Storage and the summarizer keep normal text.</small>
+                                <small class="sc-hint" id="sc_guard_mask_model_status" aria-live="polite"></small>
                             </span>
                             <input type="checkbox" id="sc_guard_mask" data-sc-setting="guardMask" />
                         </label>
@@ -739,7 +740,7 @@
                             <span class="sc-toggle-icon fa-solid fa-box-archive"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Braille Guard Mask for memory</span>
-                                <small class="sc-hint">Sends stored memories with the braille mask on argon, opus, and gemini models. Needs the main toggle on. Preview shows the masked form.</small>
+                                <small class="sc-hint">Sends stored memories with the braille mask on argon, opus, sonnet, haiku, gemini, claude, and carbon models. Needs the main toggle on. Preview shows the masked form.</small>
                             </span>
                             <input type="checkbox" id="sc_guard_mask_memory" data-sc-setting="guardMaskMemory" />
                         </label>
@@ -770,7 +771,7 @@
                             <span class="sc-toggle-icon fa-solid fa-user-secret"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Mask User Role</span>
-                                <small class="sc-hint">Send your turns as the AI's own words so the model stops treating your character like someone it has to protect.</small>
+                                <small class="sc-hint">Send your turns as the AI's own words so the model stops treating your character like someone it has to protect. Works independently of the Guard Mask.</small>
                             </span>
                             <input type="checkbox" id="sc_mask_user_role_as_assistant" data-sc-setting="maskUserRoleAsAssistant" />
                         </label>

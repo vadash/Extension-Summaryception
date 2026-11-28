@@ -255,11 +255,11 @@ const HELP_ENTRIES = [
         basicHelp({
             selector: selectorFor('sc_guard_mask'),
             title: 'Braille Guard Mask',
-            short: 'Masks whitespace runs as one U+2800 braille blank for argon, opus, and gemini models, restores spaces for anything else. Legacy $$ input also folds. Storage and the summarizer keep normal text.',
+            short: 'Masks whitespace runs as one U+2800 braille blank on argon, opus, sonnet, haiku, gemini, claude, and carbon models, restores spaces for anything else. Legacy $$ input also folds. Storage and the summarizer keep normal text.',
             controls: [controlFor('sc_guard_mask')],
             controlsText:
-                'Replaces each run of horizontal whitespace with one U+2800 braille blank in user and assistant chat text when the active model name carries argon, opus, or gemini, and folds both the braille blank and legacy $$ back to spaces for any other model. The mask never touches saved chat or any summarizer request.',
-            when: 'Turn it on when your jailbreak expects the braille form in the main story prompt on argon, opus, or gemini models.',
+                'Replaces each run of horizontal whitespace with one U+2800 braille blank in user and assistant chat text when the active model name carries argon, opus, sonnet, haiku, gemini, claude, or carbon, and folds both the braille blank and legacy $$ back to spaces for any other model. The mask never touches saved chat or any summarizer request.',
+            when: 'Turn it on when your jailbreak expects the braille form in the main story prompt. The status line under the toggle names the active model and whether it is supported.',
             risk: 'The main request reaches the model with braille spacing, and the model may echo U+2800 in its reply.',
         }),
     ],
@@ -287,8 +287,8 @@ const HELP_ENTRIES = [
                 controlFor('sc_mask_user_role_mode'),
             ],
             controlsText:
-                'This relabels your chat turns as the AI\'s own words before the request leaves, so the model quits handing your character plot armor. Chat-completion models are RLHF-trained to treat whatever sits in the user role as a real person to please and keep safe, which is why your character never truly loses. Flip your turns to the assistant role and the whole log reads like one narrator telling a story, so you become just another character who can get hurt, surprised, or told no. It only touches the outgoing request; your saved chat stays exactly as you wrote it. Works best when you roleplay in third person and edit your preset so it never says "user" or "you". The modes: marker first adds a throwaway user line at the top for APIs that demand one; no marker turns every turn into the AI (request-only, zero user messages); marker last puts that throwaway user line at the end; keep the final user block leaves your last message as user, which is handy when another extension such as Rabbit-Response-Team injects its instruction there.',
-            when: 'Reach for it when you want the model to stop shielding your character and just play the scene straight.',
+                'This relabels your chat turns as the AI\'s own words before the request leaves, so the model quits handing your character plot armor. Chat-completion models are RLHF-trained to treat whatever sits in the user role as a real person to please and keep safe, which is why your character never truly loses. Flip your turns to the assistant role and the whole log reads like one narrator telling a story, so you become just another character who can get hurt, surprised, or told no. It only touches the outgoing request; your saved chat stays exactly as you wrote it. Works best when you roleplay in third person and edit your preset so it never says "user" or "you". The modes: marker first adds a throwaway user line at the top for APIs that demand one; no marker turns every turn into the AI (request-only, zero user messages); marker last puts that throwaway user line at the end; keep the final user block leaves your last message as user, which is handy when another extension such as Rabbit-Response-Team injects its instruction there. Role masking works independently of the Guard Mask: the role rewrite runs first and the whitespace mask runs after it, so either toggle works alone.',
+            when: 'Reach for it when you want the model to stop shielding your character and just play the scene straight. It works independently of the Guard Mask: the role rewrite runs first, then any whitespace mask.',
             risk: 'providers may normalize or reject unusual role layouts or synthetic marker messages, and a no-marker request with zero user messages can be refused outright. That is exactly what the marker modes are for.',
         }),
     ],

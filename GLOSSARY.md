@@ -60,9 +60,9 @@ Ownership sync derives the desired ghosted ids from Snippet provenance across al
 Code: `syncGhosting` (src/core/ghosting.js)
 
 **Guard Mask**:
-The model-gated outgoing rewrite at the main-prompt seam. ENABLED (guard toggle on plus an active model name carrying `argon`, `opus`, or `gemini`, case-insensitive) replaces each run of horizontal whitespace with one `U+2800` BRAILLE PATTERN BLANK in user and assistant message content, plus the Memory slot text when memory masking is on; DISABLED (any other model, or the toggle off) folds every `U+2800` and every legacy `$$` in that content back to one space. Chat storage, stored memories, and the summarizer family keep normal spaces. The Dry-Run Preview re-applies it to its clone, so the preview shows the masked form.
-Code: `maskUserRoleAsAssistantInGenerateData` (src/core/assistant-role-mask.js)
-_Avoid_: $$ mode, dollar mode
+The model-gated outgoing rewrite at the main-prompt seam. ENABLED (guard toggle on plus an active model name carrying `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, or `carbon`, case-insensitive) replaces each run of horizontal whitespace with one `U+2800` BRAILLE PATTERN BLANK in user and assistant message content, plus the Memory slot text when memory masking is on; DISABLED (any other model, or the toggle off) folds every `U+2800` and every legacy `$$` in that content back to one space. The model verdict comes from one shared predicate, which also drives the status line under the toggle. Mask User Role is independent: the role rewrite runs first, then the whitespace mask. Chat storage, stored memories, and the summarizer family keep normal spaces. The Dry-Run Preview re-applies it to its clone, so the preview shows the masked form.
+Code: `rewriteOutgoingPrompt` (src/core/outgoing-rewrite.js); `isGuardMaskModelSupported` (src/core/guard-mask.js)
+_Avoid_: $$ mode, dollar mode, JB, $$ JB
 
 **Preset CoT**:
 A user-role preset prompt carrying reasoning instructions after chat history.
@@ -416,7 +416,7 @@ _Avoid_: system monospace, embedded font
 
 **Dry-Run Preview**:
 The modal capture of the expanded main-LLM prompt from a host dry-run generate: the post-`CHAT_COMPLETION_PROMPT_READY` chat array with microfiche markers expanded to image-only parts, no page text beside them, and the outgoing user-role rewrite and Guard Mask re-applied to the clone, so it shows the masked form the live request sends; rendered with inline enlargeable images.
-Code: `expandMicrofichePromptChat` (src/core/microfiche-transport.js); `maskUserRoleAsAssistantInGenerateData` (src/core/assistant-role-mask.js); `openDryRunPreview` (src/entry/dryrun-viewer.js)
+Code: `expandMicrofichePromptChat` (src/core/microfiche-transport.js); `rewriteOutgoingPrompt` (src/core/outgoing-rewrite.js); `openDryRunPreview` (src/entry/dryrun-viewer.js)
 _Avoid_: prompt inspector view, wire dump
 
 **Memory Slot**:

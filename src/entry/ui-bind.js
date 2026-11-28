@@ -1,6 +1,7 @@
 import { GUARD_MASK_COT_MODES, SLIDER_LIMITS } from '../foundation/constants.js';
 import { clampToStep } from '../foundation/numeric.js';
 import { getSettings, saveSettings } from '../foundation/settings.js';
+import { isGuardMaskModelSupported } from '../core/guard-mask.js';
 import { formatCompactTokenCount } from '../core/token-count.js';
 
 export const SETTING_SLIDER_SELECTOR = 'input[type="range"][data-sc-slider-setting]';
@@ -348,6 +349,22 @@ export function syncGuardMaskCotControl(guardMaskEnabled, mode) {
     const countEnabled = guardMaskEnabled && mode === GUARD_MASK_COT_MODES.ON;
     $('#sc_guard_mask_cot_count').prop('disabled', !countEnabled);
     $('#sc_guard_mask_cot_count_val').prop('disabled', !countEnabled);
+}
+
+/**
+ * Render the Guard Mask model verdict beside the toggle. Only an empty raw
+ * name reads unavailable; any other name is supported or unsupported through
+ * the shared predicate, so the line never disagrees with the runtime gate.
+ * Reads no chat or settings and writes no setting.
+ * @param {unknown} modelName - Active generation model name.
+ * @returns {void}
+ */
+export function syncGuardMaskModelStatus(modelName) {
+    const name = String(modelName ?? '');
+    const status = name
+        ? `${isGuardMaskModelSupported(name) ? 'Supported' : 'Unsupported'} model: ${name}`
+        : 'Model unavailable';
+    $('#sc_guard_mask_model_status').text(status);
 }
 
 /**

@@ -153,6 +153,54 @@ describe('guard mask Preset CoT settings round-trip', () => {
     });
 });
 
+describe('guard mask and role mask independence', () => {
+    const ROLE_ATTRS = {
+        '#sc_guard_mask': { type: 'checkbox', 'data-sc-setting': 'guardMask' },
+        '#sc_mask_user_role_as_assistant': {
+            type: 'checkbox',
+            'data-sc-setting': 'maskUserRoleAsAssistant',
+        },
+        '#sc_mask_user_role_mode': { 'data-sc-setting': 'maskUserRoleMode' },
+        '#sc_mask_user_role_mode_row': {},
+    };
+
+    it('leaves Mask User Role and its mode untouched when the Guard Mask toggles', async () => {
+        installSummaryContext({
+            settings: {
+                guardMask: true,
+                guardMaskMemory: true,
+                guardMaskCotMode: GUARD_MASK_COT_MODES.AUTO,
+                maskUserRoleAsAssistant: true,
+                maskUserRoleMode: 'keep_last_user',
+            },
+        });
+        const dom = createJQueryHarness({
+            attributes: ROLE_ATTRS,
+            collections: {
+                '[data-sc-setting]': ['#sc_mask_user_role_as_assistant'],
+                '#sc_snippet_browser': [],
+            },
+        });
+        globalThis.$ = dom.$;
+        globalThis.document = {};
+        await bindGuardSettings();
+
+        dom.element('#sc_guard_mask').prop('checked', false);
+        dom.trigger('change', '#sc_guard_mask');
+
+        const { updateUI } = await import('../src/entry/ui.js');
+        await updateUI();
+
+        const settings = getSettings();
+        expect(settings.guardMask).toBe(false);
+        expect(settings.maskUserRoleAsAssistant).toBe(true);
+        expect(settings.maskUserRoleMode).toBe('keep_last_user');
+        expect(dom.element('#sc_mask_user_role_as_assistant').prop('checked')).toBe(true);
+        expect(dom.element('#sc_mask_user_role_mode_row').isVisible()).toBe(true);
+        expect(dom.element('#sc_mask_user_role_mode').prop('disabled')).toBe(false);
+    });
+});
+
 describe('guard mask Preset CoT markup', () => {
     const html = readFileSync(SETTINGS_HTML_URL, 'utf8');
 
@@ -163,6 +211,15 @@ describe('guard mask Preset CoT markup', () => {
         );
 
         expect(options).toEqual(Object.values(GUARD_MASK_COT_MODES));
+    });
+
+    it('renders the model status line as a live region beside the toggle', () => {
+        const statusLine =
+            /<small class="sc-hint" id="sc_guard_mask_model_status" aria-live="polite"><\/small>/.exec(
+                html,
+            );
+
+        expect(statusLine).not.toBeNull();
     });
 });
 

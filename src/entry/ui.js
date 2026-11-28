@@ -4,7 +4,7 @@ import {
     layerLabel,
     listNonEmptyLayers,
 } from '../foundation/constants.js';
-import { getChat } from '../foundation/context.js';
+import { getChat, getActiveModelName } from '../foundation/context.js';
 import { warn } from '../foundation/logger.js';
 import { readOperationMode } from '../foundation/operation-mode.js';
 import { getChatStore } from '../foundation/chat-store.js';
@@ -21,6 +21,7 @@ import {
     syncAllSettingsToDOM,
     syncGuardMaskCotControl,
     syncGuardMaskMemoryControl,
+    syncGuardMaskModelStatus,
     syncRoleMaskModeControl,
 } from './ui-bind.js';
 import { updateSnippetBrowser } from './ui-snippets.js';
@@ -60,6 +61,7 @@ export async function updateUI() {
         syncRoleMaskModeControl(s.maskUserRoleAsAssistant);
         syncGuardMaskMemoryControl(Boolean(s.guardMask));
         syncGuardMaskCotControl(Boolean(s.guardMask), s.guardMaskCotMode);
+        syncGuardMaskModelStatus(getActiveModelName());
         const work = await describeAutoWork(getChat(), store, effectiveSettings).catch(() => null);
         const ghostedCount = countGhostedMessages();
         const metrics = {
