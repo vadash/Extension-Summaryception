@@ -47,13 +47,13 @@ describe('outgoing rewrite guard branch', () => {
         expect(result).toMatchObject({ rewrittenCount: 0, guardBranch: 'mask' });
     });
 
-    it('unmask branch folds braille and legacy dollars with no exemptions or skip', () => {
+    it('unmask branch folds braille, double horizontal bars, and legacy dollars without exemptions or skip', () => {
         const slotMessage = { role: 'user', content: `MEMORY${B}slot` };
         const messages = [
             { role: 'user', content: 'last chat' },
             slotMessage,
             { role: 'user', content: `preset${B}reasoning` },
-            { role: 'assistant', content: 'a$$b' },
+            { role: 'assistant', content: 'a$$b═c' },
         ];
         const result = rewriteOutgoingPrompt(
             messages,
@@ -69,7 +69,7 @@ describe('outgoing rewrite guard branch', () => {
         expect(result.guardBranch).toBe('unmask');
         expect(messages[1].content).toBe('MEMORY slot');
         expect(messages[2].content).toBe('preset reasoning');
-        expect(messages[3].content).toBe('a b');
+        expect(messages[3].content).toBe('a b c');
     });
 
     it('disabled extension mutates nothing', () => {

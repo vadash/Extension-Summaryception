@@ -207,4 +207,13 @@ describe('buildPassageFromRangeWithStats', () => {
         expect(passage.text).not.toContain('user hid me');
         expect(passage.text).not.toContain('note');
     });
+
+    it('decodes braille blanks and echoed double horizontal bars in summarizer passages', async () => {
+        const chat = [makeMessage({ mes: `The${'\u2800'}garlic═hits═the═pan.` })];
+        installSummaryContext({ chat });
+
+        const passage = await buildPassageFromRangeWithStats(chat, 0, 0);
+
+        expect(passage.text).toBe('Assistant: The garlic hits the pan.');
+    });
 });

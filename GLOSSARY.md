@@ -60,7 +60,7 @@ Ownership sync derives the desired ghosted ids from Snippet provenance across al
 Code: `syncGhosting` (src/core/ghosting.js)
 
 **Guard Mask**:
-The model-gated outgoing rewrite at the main-prompt seam. ENABLED (guard toggle on plus an active model name carrying `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, or `carbon`, case-insensitive) replaces each run of horizontal whitespace with one `U+2800` BRAILLE PATTERN BLANK in user and assistant message content, plus the Memory slot text when memory masking is on; DISABLED (any other model, or the toggle off) folds every `U+2800` and every legacy `$$` in that content back to one space. The model verdict comes from one shared predicate, which also drives the status line under the toggle. Mask User Role is independent: the role rewrite runs first, then the whitespace mask. Chat storage, stored memories, and the summarizer family keep normal spaces. The Dry-Run Preview re-applies it to its clone, so the preview shows the masked form.
+The model-gated outgoing rewrite at the main-prompt seam. ENABLED (guard toggle on plus an active model name carrying `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, or `carbon`, case-insensitive) replaces each run of horizontal whitespace with one `U+2800` BRAILLE PATTERN BLANK in user and assistant message content, plus the Memory slot text when memory masking is on; DISABLED (any other model, or the toggle off) folds every `U+2800`, every echoed `U+2550` BOX DRAWINGS DOUBLE HORIZONTAL, and every legacy `$$` in that content back to one space. The model verdict comes from one shared predicate, which also drives the status line under the toggle. Mask User Role is independent: the role rewrite runs first, then the whitespace mask. Chat storage, stored memories, and the summarizer family keep normal spaces. The Dry-Run Preview re-applies it to its clone, so the preview shows the masked form.
 Code: `rewriteOutgoingPrompt` (src/core/outgoing-rewrite.js); `isGuardMaskModelSupported` (src/core/guard-mask.js)
 _Avoid_: $$ mode, dollar mode, JB, $$ JB
 
@@ -69,7 +69,7 @@ A user-role preset prompt carrying reasoning instructions after chat history.
 _Avoid_: CoT block, chain of thought
 
 **Guard Unmask**:
-The summarizer-side rewrite that folds every `U+2800` BRAILLE PATTERN BLANK and every legacy `$$` into one `U+0020` in user and assistant message content, stored Snippet prose, and Continuity Checkpoint writes; always on regardless of the Guard Mask settings, so pasted or echoed mask characters never reach a summarizer or Auditor prompt.
+The summarizer-side rewrite that folds every `U+2800` BRAILLE PATTERN BLANK, every echoed `U+2550` BOX DRAWINGS DOUBLE HORIZONTAL, and every legacy `$$` into one `U+0020` in user and assistant message content, stored Snippet prose, and Continuity Checkpoint writes; always on regardless of the Guard Mask settings, so pasted or echoed mask characters never reach a summarizer or Auditor prompt.
 Code: `buildPassageFromRangeWithStats` (src/core/chatutils.js)
 _Avoid_: $$ cleanup, dollar decode
 

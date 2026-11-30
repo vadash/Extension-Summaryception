@@ -255,13 +255,13 @@ Use a braille blank (U+2800) instead of space bars since the pc receiving will b
 
 In ST regex:
 
-Regex `/\$\$|\u2800/g` replace with `` (nothing). Affects AI output, both depthes = 0, ephemerability - alter chat display.
+Regex `/\$\$|\u2800|\u2550/g` replace with `` (nothing). Affects AI output, both depthes = 0, ephemerability - alter chat display.
 
 In plugin:
 
 Activate "Braille Guard Mask". The status line under the toggle names the active model and whether it is supported.
 
-The mask applies to `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, and `carbon` model names, matched case-insensitive anywhere in the name. Any other model keeps normal spaces. `$$ JB` names this Guard Mask feature; `$$` on its own stays legacy input and folds to a space either way. Mask User Role works independently: the role rewrite runs first, then the whitespace mask, so either toggle works alone.
+The mask applies to `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, and `carbon` model names, matched case-insensitively anywhere in the name. Any other model keeps normal spaces. `$$ JB` names this Guard Mask feature; `$$`, braille blanks, and echoed `U+2550` double horizontal bars fold to a space either way. Mask User Role works independently: the role rewrite runs first, then the whitespace mask, so either toggle works alone.
 
 ## License
 

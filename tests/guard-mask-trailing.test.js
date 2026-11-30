@@ -137,6 +137,16 @@ describe('guard mask codec', () => {
         expect(unmaskGuardText(`a${B}b$$c`)).toBe('a b c');
     });
 
+    it('folds braille blanks, double horizontal bars, and legacy dollars to spaces', () => {
+        expect(unmaskGuardText(`The${B}garlic═hits═the═pan$$now`)).toBe(
+            'The garlic hits the pan now',
+        );
+
+        const content = [{ type: 'text', text: `The${B}garlic═hits═the═pan$$now` }];
+        unmaskGuardContentParts(content);
+        expect(content[0].text).toBe('The garlic hits the pan now');
+    });
+
     it('masks and unmasks text parts while leaving image parts opaque', () => {
         const content = [
             { type: 'text', text: 'hello  world' },

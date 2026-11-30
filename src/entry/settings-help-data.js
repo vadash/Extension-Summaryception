@@ -255,12 +255,12 @@ const HELP_ENTRIES = [
         basicHelp({
             selector: selectorFor('sc_guard_mask'),
             title: 'Braille Guard Mask',
-            short: 'Masks whitespace runs as one U+2800 braille blank on argon, opus, sonnet, haiku, gemini, claude, and carbon models, restores spaces for anything else. Legacy $$ input also folds. Storage and the summarizer keep normal text.',
+            short: 'Masks whitespace runs as one U+2800 braille blank on argon, opus, sonnet, haiku, gemini, claude, and carbon models, restores spaces for anything else. Legacy $$ and echoed U+2550 input also fold. Storage and the summarizer keep normal text.',
             controls: [controlFor('sc_guard_mask')],
             controlsText:
-                'Replaces each run of horizontal whitespace with one U+2800 braille blank in user and assistant chat text when the active model name carries argon, opus, sonnet, haiku, gemini, claude, or carbon, and folds both the braille blank and legacy $$ back to spaces for any other model. The mask never touches saved chat or any summarizer request.',
+                'Replaces each run of horizontal whitespace with one U+2800 braille blank in user and assistant chat text when the active model name carries argon, opus, sonnet, haiku, gemini, claude, or carbon, and folds the braille blank, echoed U+2550 double horizontal bars, and legacy $$ back to spaces for any other model. The mask never touches saved chat or any summarizer request.',
             when: 'Turn it on when your jailbreak expects the braille form in the main story prompt. The status line under the toggle names the active model and whether it is supported.',
-            risk: 'The main request reaches the model with braille spacing, and the model may echo U+2800 in its reply.',
+            risk: 'The main request reaches the model with braille spacing, and the model may echo U+2800 or U+2550 in its reply.',
         }),
     ],
     [

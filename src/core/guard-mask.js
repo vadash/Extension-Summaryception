@@ -11,7 +11,7 @@ import { getActiveModelName } from '../foundation/context.js';
 
 const BRAILLE_BLANK = '\u2800';
 const HORIZONTAL_WHITESPACE_RUN = /[\t\p{Zs}]+/gu;
-const MASKED_SPACE = /\$\$|\u2800/g;
+const MASKED_SPACE = /\$\$|\u2800|\u2550/g;
 const SUPPORTED_MODEL_PATTERN = /argon|opus|sonnet|haiku|gemini|claude|carbon/i;
 
 /**
@@ -26,7 +26,7 @@ export function maskGuardText(text) {
 }
 
 /**
- * Fold every U+2800 and every legacy `$$` back to one U+0020 each.
+ * Fold every U+2800, U+2550, and legacy `$$` back to one U+0020 each.
  * @param {string} text
  * @returns {string}
  */
@@ -35,8 +35,8 @@ export function unmaskGuardText(text) {
 }
 
 /**
- * Fold every U+2800 and every legacy `$$` in each `text` part back to one
- * U+0020. Image URLs and any other part shape stay untouched.
+ * Fold every U+2800, U+2550, and legacy `$$` in each `text` part back to one
+ * U+0020 each. Image URLs and any other part shape stay untouched.
  * @param {unknown} content - Message content array.
  * @returns {void}
  */
