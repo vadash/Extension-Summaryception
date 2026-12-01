@@ -19,7 +19,7 @@ export const AUDITOR_NOTE_TOTAL_CAP = 24;
  * The budget sentence the Auditor prompt carries, built from the caps so a
  * rebalanced budget updates the prompt with it.
  */
-export const AUDITOR_NOTE_BUDGET = `at most ${AUDITOR_NOTE_KIND_CAPS.R} [R] reminders, ${AUDITOR_NOTE_KIND_CAPS.T} [T] threads, and ${AUDITOR_NOTE_KIND_CAPS.S} [S] secrets — ${AUDITOR_NOTE_TOTAL_CAP} notes total`;
+export const AUDITOR_NOTE_BUDGET = `at most ${AUDITOR_NOTE_KIND_CAPS.R} [R] reminders, ${AUDITOR_NOTE_KIND_CAPS.T} [T] threads, and ${AUDITOR_NOTE_KIND_CAPS.S} [S] secrets (${AUDITOR_NOTE_TOTAL_CAP} notes total)`;
 
 /**
  * Where each Continuity State fact lives, so retiring a field cannot push its
@@ -41,7 +41,7 @@ static card lore and backstory -> omitted.
 off-screen or single-witness event -> [S] stating who knows and who is ignorant.`;
 
 export const AUDITOR_NAME_RULE =
-    'JSON keys copy each character\'s name exactly as the character card spells it (Latin spelling); never inflected prose forms; the player is always "User"; bond pair keys are "<Name>↔User".';
+    'JSON keys copy each character\'s name exactly as the character card spells it (Latin spelling), canonical spelling only; the player is always "User"; bond pair keys are "<Name>↔User".';
 
 export const AUDITOR_DISCOVERY_RULE =
     'first appearance in the exchanges initializes the agenda (task from context, step 1/N); a pair absent from prior state is judged from context.';
@@ -99,13 +99,13 @@ clock: 24-hour, hour-level precision; ddd derived from the ISO date; minutes -> 
 
 const LAYER0_TASK_RULES = `goal: keep story changes and causal links that shape the present.
 source: <passage>, read in full before writing, the whole span drives the narrative.
+keep: **firsts** (first vulnerability, first touch, first broken rule), **shifts** (trust, power, attraction, perception changed for good), **breaks** (a mask drops, distance collapses), **unpaid choices**, they ground each current state in its cause.
 baseline: <prior> is settled history, restate a prior beat -> drop it, keep the passage change only:
 * stakes goals feelings trust attraction power
 * obligations knowledge resources threats direction
 if a prior pattern repeats flat, compress it to one clause or drop it.
 if a relationship or feeling changes, show its causing moment.
 if a prior beat still drives the present, keep it once in shorter words.
-keep: **firsts** (first vulnerability, first touch, first broken rule), **shifts** (trust, power, attraction, perception changed for good), **breaks** (a mask drops, distance collapses), **unpaid choices**, they ground each current state in its cause.
 if material already sits in <prior>, cut it harder, compress a repeated action, physical exchange, or dialogue loop to one outcome sentence.
 drop to omit:
 * brands props clothing meals
@@ -122,7 +122,7 @@ if phrasing repeats <prior>, reword it.
 if a decision, rule, resource, injury, or hook stays open, keep its concrete detail.
 cause-to-effect chain: the link that explains how the present situation came to be.
 source "you" -> <player>.
-length: the sentence cap in the recall limits.`;
+length: obey the sentence cap in the recall limits.`;
 
 const LAYER0_CRITICAL_RULES = `anchor: [A-B@YYYY-MM-DDTHH], the source message range A-B and the scene time at B, one form in every prompt.
 relative time word in <passage> (tomorrow, today, in N days, next weekday, bare weekday, this evening) -> resolved against the scene time that anchor carries.
@@ -151,31 +151,32 @@ const PROMOTION_INPUT_BLOCKS = `<player>
 
 const PROMOTION_MODERATE_MACRO_RULES =
     'named people and places -> kept only when a lasting relationship, obligation, location, or open hook needs them.\n' +
-    'drop:\n' +
-    '* ages brands meals clothing\n' +
-    '* shopping routes, one-off supplies\n' +
-    '* mechanical scene replay\n' +
     'dialogue -> kept only at the reveal or the choice.\n' +
     'cumulative outcomes -> preferred over scene-beat lists; deeper folds cut harder.';
 
 const PROMOTION_TASK_RULES = `goal: fold older layers into one macro-level chronology, keep the plot skeleton and core moments.
-length: the sentence cap in the recall limits is a hard limit, overlong -> whole beats deleted rather than wording trimmed, draft rejected and regenerated.
+length: obey the sentence cap in the recall limits, overlong -> whole beats deleted rather than wording trimmed, draft rejected and regenerated.
 if source memories restate each other, state each relationship, rule, location, and prop once, at the point it was established or last changed.
 if scenes run sequential, compress them to one outcome sentence of cause, outcome, and consequence, beat-by-beat replay -> dropped.
 if a named detail changes later behavior, keep it, one-off items, garments, purchases, body actions -> dropped.
-profile facts to drop:
+drop profile/trivia:
 * origins hometowns backstory
 * personality traits age species nationality
 * static job descriptions
-trivia to drop:
 * physiological tallies, sex counters
 * consumed or disposed items
 * momentary pose, arousal, mood
+drop replay/filler:
+* ages brands meals clothing
+* shopping routes, one-off supplies
+* scene replay, momentary dialogue loops
+* transitional actions, low-impact moves
+* minor inventory, temporary rules
+* transient positions, stale facts
 if an obligation counter stays owed, pending, or named by an open hook, keep it.
 somatic tally: finish counts, durations, size comparisons -> the one durable shift they prove, stated once.
 comparative framing (for the first time, first of her life, more than any) -> at most one per fold, a second fact of that kind -> plain statement.
 if phrasing repeats <prior>, reword it.
-minor inventory items, temporary rules, transient positions, stale scene facts -> dropped.
 baseline: <prior> is immutable established history, re-summarized prior event or duplicated prior date -> dropped.
 delta: the new events inside <passage> only.
 continuity: the output appends to the end of <prior> in chronological order.
@@ -191,7 +192,6 @@ recurring flash, fantasy, or dream -> its psychological meaning and narrative po
 plot skeleton: the beats whose consequences still shape the present, cause-to-effect chain intact.
 if beats need shrinking, merge them first, delete a beat only when the cap leaves no room.
 core moments: **firsts**, **shifts**, **breaks**, **unpaid choices** -> the moment and its meaning, scene replay -> dropped.
-transitional actions, low-impact micro movements, scene replay, momentary dialogue loops -> dropped.
 if related beats repeat, fold them to one cumulative state change, boundary, rule, or outcome.
 ${PROMOTION_MODERATE_MACRO_RULES}`;
 
@@ -233,22 +233,21 @@ export const RECALL_LEASH = 'leash: one pass, max 20 words per line, answers onl
 export const LAYER0_RECALL_TASKS = Object.freeze([
     'anchor: the <in> passage range and the scene time at its last message.',
     'beats: per <task>, the durable **firsts**, **shifts**, **breaks**, and **unpaid choices** with cause-to-effect chains.',
-    'prior: per <task>, which prior beats the passage changes, restated history stays out.',
-    'rules: every substitution in <rules>, short clauses, then write inside the limits below.',
-    'out: per <out>, one dense <narrative> paragraph plus its current_date_time line.',
+    'prior: per <task>, which prior beats the passage changes, restated history omitted.',
+    'rules: every substitution in <rules>, short clauses, pairs or single statements.',
+    'out: per <out>, one dense <narrative> paragraph plus its current_date_time line within limits below.',
 ]);
 
-/** Promotion recall tasks, in the settled order; each line answers one. */
 export const PROMOTION_RECALL_TASKS = Object.freeze([
     'span: per <in>, the source memories the fold covers and the scene time it carries forward.',
     'overlap: per <task>, merge duplicate relationships, rules, locations, and props into one mention.',
     'skeleton: per <task>, keep cause-to-effect turns and active hooks, debts, or promises.',
     'rules: every substitution in <rules>, short clauses, pairs or single statements.',
-    'out: per <out>, stream one macro-level <narrative> paragraph within the limits below.',
+    'out: per <out>, one macro-level <narrative> paragraph within limits below.',
 ]);
 
 export const DEFAULT_SUMMARIZER_SYSTEM_PROMPT = buildSystemPrompt(
-    'Role: editorial narrative compressor. Distill the passage into one <narrative> envelope, keeping ' +
+    'role: editorial narrative compressor, distill the passage into one <narrative> envelope, keeping ' +
         CORE_MOMENT_TYPES +
         ' while cutting excess tissue.',
     `output: prose only, third person.
@@ -269,7 +268,7 @@ const PROMOTION_SCHEMA_BLOCK = `envelope: exactly one <narrative> block.
 body: one dense third-person chronological paragraph of macro-level outcomes: the plot skeleton and the core moments.`;
 
 export const DEFAULT_PROMOTION_SYSTEM_PROMPT = buildSystemPrompt(
-    'Role: editorial memory synthesizer. Fold older layers into one consolidated <narrative> envelope that keeps the plot skeleton and core emotional moments while cutting excess tissue.',
+    'role: editorial memory synthesizer, fold older layers into one consolidated <narrative> envelope that keeps the plot skeleton and core emotional moments while cutting excess tissue.',
     `output: prose only, third person.
 ${LANGUAGE_RULE}`,
     {
@@ -297,19 +296,19 @@ export const DEFAULT_PROMOTION_USER_PROMPT = buildUserPrompt({
  * family has one.
  */
 export const LAYER0_REPAIR_RECALL_TASKS = Object.freeze([
-    'retry: the previous Layer 0 draft failed output validation.',
-    'beats: per <task>, the durable passage changes, each with its cause-to-effect chain.',
-    'out: per <out>, one <narrative> envelope and one current_date_time line after it.',
-    'reading: the whole <in> passage, the full span drives the narrative.',
-    'rules: every substitution in <rules>, short clauses inside the limits below.',
+    'retry: previous Layer 0 draft failed validation; read <in> in full first.',
+    'beats: per <task>, durable **firsts**, **shifts**, **breaks**, and **unpaid choices** with cause-to-effect chains.',
+    'prior: per <task>, passage changes only, restated <prior> beats omitted.',
+    'rules: every substitution in <rules>, short clauses.',
+    'out: per <out>, one <narrative> envelope and one current_date_time line within limits below.',
 ]);
 
 export const PROMOTION_REPAIR_RECALL_TASKS = Object.freeze([
-    'retry: the previous promotion draft failed the compression guard.',
-    'span: per <in>, the source memories the fold covers and the scene time it carries forward.',
-    'skeleton: per <task>, the durable macro-level chronology, current position, and relationship changes.',
-    'threads: per <task>, each open hook, debt, and promise revised in place, dropped only when resolved.',
-    'out: per <out>, one macro-level <narrative> paragraph within the limits below.',
+    'retry: previous promotion draft failed compression validation, span from <in> intact.',
+    'skeleton: per <task>, durable macro chronology, current position, and relationship shifts.',
+    'threads: per <task>, open hooks, debts, and promises revised in place, resolved ones omitted.',
+    'rules: every substitution in <rules>, short clauses, pairs or single statements.',
+    'out: per <out>, one macro-level <narrative> paragraph within limits below.',
 ]);
 
 export const DEFAULT_PROMOTION_REPAIR_PROMPT = buildUserPrompt({
@@ -394,15 +393,15 @@ const AUDITOR_SCHEMA_BLOCK = `output: exactly one JSON object with these section
   }
 }
 
-pairs: each user pair seen in the exchanges -> a bonds entry, bond scores, sparks, grudge values, gate names, deltas, arithmetic -> never emitted, the five booleans per pair only.
+pairs: each user pair seen in the exchanges -> a bonds entry holding the five booleans only, scores and counters computed by JavaScript.
 names: ${AUDITOR_NAME_RULE}
 discovery: ${AUDITOR_DISCOVERY_RULE}`;
 
-const AUDITOR_TASK_RULES = `goal: rewrite the whole state from <prior_continuity_state> plus what <latest_exchanges> changed, full rewrite, delta -> never emitted.
+const AUDITOR_TASK_RULES = `goal: full state rewrite from <prior_continuity_state> plus what <latest_exchanges> changed.
 sections: turn_count, bonds, agendas, gm_notes, physics, exactly these five.
 ${AUDITOR_FACT_ROUTING_RULE}
 consequences: the exchanges change only, permanent lore, resolved threads, static card facts -> left out.
-gates: physical gates and intimacy tiers are read-only context -> never emitted.`;
+gates: physical gates and intimacy tiers stay read-only context.`;
 
 const AUDITOR_CRITICAL_RULES = `${AUDITOR_PRESERVATION_RULES}
 arithmetic: bond scores, sparks, grudges, gates, turn counting -> computed by JavaScript from the booleans.
@@ -414,7 +413,7 @@ language: English output first, short non-English names, titles, source-language
  * dense grammar.
  */
 export const DEFAULT_AUDITOR_SYSTEM_PROMPT = `<role>
-role: continuity auditor and database manager, latest exchanges -> one full-state JSON rewrite, narrative prose -> never written.
+role: continuity auditor and database manager, format: JSON state only, latest exchanges -> one full-state rewrite.
 </role>
 
 <role_invariants>

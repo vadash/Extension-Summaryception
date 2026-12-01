@@ -153,7 +153,7 @@ describe('buildCompressionLimits', () => {
         );
 
         expect(limits[0]).toMatch(/^<narrative>: merge into at most \d+ sentences\./);
-        expect(limits[0]).toContain('Deep-layer fold');
+        expect(limits[0]).toContain('deep fold');
     });
 
     it('renders the promotion repair reason after the target line', () => {

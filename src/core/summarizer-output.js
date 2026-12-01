@@ -339,7 +339,7 @@ export async function processSummarizerResponse(rawResult, profile, notify = sil
             text: chinesePolicyResult.text,
             error: integrityResult.error,
             repairFeedback:
-                'contract: one <narrative> envelope plus one current_date_time line after it and nothing else\ncurrent_date_time: YYYY-MM-DD HH ddd',
+                'contract: output only one <narrative> envelope followed by one current_date_time line\ncurrent_date_time: YYYY-MM-DD HH ddd',
         };
     }
 

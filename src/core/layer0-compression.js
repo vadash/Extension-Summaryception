@@ -92,10 +92,7 @@ export function buildLayer0SizeRepairFeedback({ diagnostics, reason, outputToken
             ],
         });
     return formatRepairDiagnostics(resolvedDiagnostics, {
-        instructions: [
-            'target: each section soft target, ahead of its hard maximum.',
-            'rewrite: the rejected sections only; every preserved section reproduced exactly.',
-        ],
+        instructions: ['target: stay under the <narrative> target and hard maximum.'],
     });
 }
 
@@ -371,7 +368,7 @@ function buildLayer0SourceRangeLine(metadata = {}) {
  */
 function buildPromotionTargetExtra(metadata) {
     return Number(metadata.layerIndex) >= 1
-        ? 'Deep-layer fold: whole scenes merge into single outcome sentences; beat replay is cut.'
+        ? 'deep fold: whole scenes merge into single outcome sentences, beat replay -> omit.'
         : '';
 }
 
