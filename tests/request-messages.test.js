@@ -176,7 +176,7 @@ describe('buildRecallBlock', () => {
         );
     });
 
-    it('states each task on one numbered line of at most 25 words', () => {
+    it('states each task on one numbered line of at most 20 words', () => {
         const block = buildRecallBlock({
             body: PROMOTION_RECALL_BODY,
             limits: [],
@@ -193,7 +193,7 @@ describe('buildRecallBlock', () => {
                 .replace(/^\d+\.\s*/, '')
                 .split(/\s+/)
                 .filter(Boolean);
-            expect(words.length, line).toBeLessThanOrEqual(25);
+            expect(words.length, line).toBeLessThanOrEqual(20);
         }
     });
 });

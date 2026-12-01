@@ -34,12 +34,11 @@ export const AUDITOR_FACT_ROUTING_RULE =
  * model, and the Auditor is told the budget the code enforces instead of
  * preserving notes the cap would discard.
  */
-const AUDITOR_PRESERVATION_RULES = `[PRESERVATION & PRUNING CONTRACT]
-1. PRUNE ON RESOLUTION: Carry a note forward only while its fact still matters — someone on-screen still does not know it, or the commitment it records is still open. Rewrite a live note in place to its current state. Delete a resolved or finished one outright instead of annotating it (e.g., when an appointment is over, purge the arrival note).
-2. NOTE BUDGET: ${AUDITOR_NOTE_BUDGET}. This is a hard cap. When a new note earns its place, delete the least load-bearing note of the same kind rather than dropping the new one. Order notes most important first: the cap keeps the earliest entries.
-3. NO SECOND HOME FOR A FACT: A fact an agenda's task, step, or status already states does not belong in a note as well, and a character's physical condition belongs in physics, not in [S].
-4. EXCLUDE STATIC CARD LORE: Do NOT add static character backstory, permanent family relationships, or card definitions (e.g., do not log that Quipsy is a stepsister; that is already permanent lore).
-5. ASYMMETRIC KNOWLEDGE: If an event happened off-screen or was witnessed by only one character, flag it with [S] and explicitly note who knows and who is ignorant.`;
+const AUDITOR_PRESERVATION_RULES = `prune: resolved or finished note -> deleted outright, live note -> rewritten in place to its current state, most important first.
+budget: ${AUDITOR_NOTE_BUDGET}, hard cap, new note earns its place -> least load-bearing note of the same kind deleted.
+fact in an agenda task, step, or status -> omitted from notes, physical condition -> physics, never [S].
+static card lore and backstory -> omitted.
+off-screen or single-witness event -> [S] stating who knows and who is ignorant.`;
 
 export const AUDITOR_NAME_RULE =
     'JSON keys copy each character\'s name exactly as the character card spells it (Latin spelling); never inflected prose forms; the player is always "User"; bond pair keys are "<Name>↔User".';
@@ -98,18 +97,29 @@ body: one dense chronological paragraph of events, actions, dialogue, outcomes, 
 trailer: one current_date_time line after the envelope, in the form YYYY-MM-DD HH ddd (current_date_time: 2024-07-04 16 Thu).
 clock: 24-hour, hour-level precision; ddd derived from the ISO date; minutes -> dropped.`;
 
-const LAYER0_TASK_RULES = `source: <passage>, read in full before writing; a summary of its tail alone is a failed read.
-baseline: <prior> is settled history. restated prior beat -> dropped; the passage's change only: stakes, goals, feelings, trust, attraction, power, obligations, knowledge, resources, threats, direction.
-repeated prior pattern with no escalation -> one clause or nothing.
-relationship or emotional change -> its causing moment shown in the narrative.
-durable beat: kept once, reworded shorter; the present situation still depends on it.
-keep: firsts (first vulnerability, first touch, first broken rule), shifts (trust, power, attraction, perception that changes and stays changed), breaks (a mask drops, distance collapses), unpaid choices; without them a current emotion or relationship state reads as arbitrary.
-old material -> harder cut; repeated action, physical interaction, dialogue loop -> one outcome sentence.
-omit: brands, shopping routes, meals, clothing, poses, body mechanics, ordinary props, small talk, temporary physical conditions, momentary mood and arousal, completed errands, resolved hooks, physiological and sex counters, consumed food and drink, soiled or disposed temporary items, inventory lists, status flags.
+const LAYER0_TASK_RULES = `goal: keep story changes and causal links that shape the present.
+source: <passage>, read in full before writing, the whole span drives the narrative.
+baseline: <prior> is settled history, restate a prior beat -> drop it, keep the passage change only:
+* stakes goals feelings trust attraction power
+* obligations knowledge resources threats direction
+if a prior pattern repeats flat, compress it to one clause or drop it.
+if a relationship or feeling changes, show its causing moment.
+if a prior beat still drives the present, keep it once in shorter words.
+keep: **firsts** (first vulnerability, first touch, first broken rule), **shifts** (trust, power, attraction, perception changed for good), **breaks** (a mask drops, distance collapses), **unpaid choices**, they ground each current state in its cause.
+if material already sits in <prior>, cut it harder, compress a repeated action, physical exchange, or dialogue loop to one outcome sentence.
+drop to omit:
+* brands props clothing meals
+* shopping routes, small talk
+* poses, body mechanics
+* temporary conditions, passing mood, arousal
+* consumed or disposed items
+* resolved hooks, completed errands
+* inventory lists, status flags
+* physiological tallies, sex counters
 somatic tally: finish counts, durations, size comparisons -> the one durable shift they prove, stated once; owed debt, deadline, pending obligation -> numbers kept.
-comparative framing (for the first time, first of her life, more than any) -> at most one per narrative; a second fact of that kind -> plain statement.
-phrasing repeated from <prior> -> reworded.
-lasting decision, rule, resource, injury, or open hook -> its scene detail kept.
+comparative framing (for the first time, first of her life, more than any) -> at most one per narrative, a second fact of that kind -> plain statement.
+if phrasing repeats <prior>, reword it.
+if a decision, rule, resource, injury, or hook stays open, keep its concrete detail.
 cause-to-effect chain: the link that explains how the present situation came to be.
 source "you" -> <player>.
 length: the sentence cap in the recall limits.`;
@@ -119,7 +129,7 @@ relative time word in <passage> (tomorrow, today, in N days, next weekday, bare 
 prose date: month name and day number, e.g. "On July 6"; the year and the hour stay in the anchor.
 prose date placement: only where a relative time word resolves or the scene day changes.
 clock time mid-sentence -> kept once when it carries story weight (an alarm, a deadline, a shift boundary); a date lead-in -> the calendar date.
-narrative opening: the events themselves, not the anchor date restated.
+narrative opening: the events themselves, anchor date -> stated in the anchor alone.
 new day in the passage -> the derived current_date_time; passage without an explicit time -> the prior value carried forward.
 raw bracket headers and passage timestamps -> normalized source for the value.
 ${ANTI_RUN_ON_RULE}
@@ -141,39 +151,48 @@ const PROMOTION_INPUT_BLOCKS = `<player>
 
 const PROMOTION_MODERATE_MACRO_RULES =
     'named people and places -> kept only when a lasting relationship, obligation, location, or open hook needs them.\n' +
-    'ages, brands, shopping routes, meals, clothing, one-off supplies, mechanical scene replay -> dropped.\n' +
+    'drop:\n' +
+    '* ages brands meals clothing\n' +
+    '* shopping routes, one-off supplies\n' +
+    '* mechanical scene replay\n' +
     'dialogue -> kept only at the reveal or the choice.\n' +
-    'cumulative outcomes -> preferred over a list of scene beats; deeper folds cut harder.';
+    'cumulative outcomes -> preferred over scene-beat lists; deeper folds cut harder.';
 
-const PROMOTION_TASK_RULES = `length: the sentence cap in the recall limits is a hard limit. overlong -> whole beats deleted rather than wording trimmed, and the draft rejected and regenerated.
-overlap: the source memories restate each other, so a repeated relationship, rule, location, or prop reads as redundancy, not emphasis.
-dedupe: each relationship, rule, location, and prop -> stated once, at the point it was established or last changed.
-sequential scenes -> one outcome sentence (cause, outcome, consequence); beat-by-beat action replay -> dropped.
-named detail -> kept only when it changes later behavior; one-off item names, garments, purchases, body actions -> dropped.
-profile facts: origins, hometowns, backstory, personality traits, age, species, nationality, static job descriptions -> dropped.
-trivia: physiological and sex counters, consumed food and drink, soiled or used temporary items, momentary pose, arousal, and mood counters -> dropped.
-obligation counter still owed, pending, or named by an open hook -> kept.
+const PROMOTION_TASK_RULES = `goal: fold older layers into one macro-level chronology, keep the plot skeleton and core moments.
+length: the sentence cap in the recall limits is a hard limit, overlong -> whole beats deleted rather than wording trimmed, draft rejected and regenerated.
+if source memories restate each other, state each relationship, rule, location, and prop once, at the point it was established or last changed.
+if scenes run sequential, compress them to one outcome sentence of cause, outcome, and consequence, beat-by-beat replay -> dropped.
+if a named detail changes later behavior, keep it, one-off items, garments, purchases, body actions -> dropped.
+profile facts to drop:
+* origins hometowns backstory
+* personality traits age species nationality
+* static job descriptions
+trivia to drop:
+* physiological tallies, sex counters
+* consumed or disposed items
+* momentary pose, arousal, mood
+if an obligation counter stays owed, pending, or named by an open hook, keep it.
 somatic tally: finish counts, durations, size comparisons -> the one durable shift they prove, stated once.
-comparative framing (for the first time, first of her life, more than any) -> at most one per fold; a second fact of that kind -> plain statement.
-phrasing repeated from <prior> -> reworded.
+comparative framing (for the first time, first of her life, more than any) -> at most one per fold, a second fact of that kind -> plain statement.
+if phrasing repeats <prior>, reword it.
 minor inventory items, temporary rules, transient positions, stale scene facts -> dropped.
-baseline: <prior> is immutable established history; a re-summarized prior event, a duplicated prior date -> dropped.
-delta: only the new events inside <passage>.
-continuity: the output appends to the end of <prior> in chronological order, with no look back.
+baseline: <prior> is immutable established history, re-summarized prior event or duplicated prior date -> dropped.
+delta: the new events inside <passage> only.
+continuity: the output appends to the end of <prior> in chronological order.
 anchors: lower-layer source-range anchors, [A-B@YYYY-MM-DDTHH], -> preserved exactly, hour-level 24-hour stamps included.
-relative time word (tomorrow, today, in N days, next weekday, bare weekday, this evening) -> computed against that passage's anchor date and written as the full calendar date.
-absolute time -> preserved; inferable timing downgraded to a vague relative word -> dropped.
-future goal or plan -> its explicit date and hour anchor kept.
+if a relative time word (tomorrow, today, in N days, next weekday, bare weekday, this evening) appears, compute it against that passage anchor date and write the full calendar date.
+absolute time -> kept, vague timing guess -> dropped.
+if a future goal or plan names its date and hour, keep that anchor.
 prose date: month name and day number, e.g. "On July 6"; the year and the hour stay in the anchor.
 clock time mid-sentence -> kept once when it carries story weight.
-threads: open hooks, debts, promises, dormant tensions, and intentions -> current status, revised in place.
-stale thread -> kept as stale; fully resolved thread with no residual consequence -> dropped.
-recurring flash, fantasy, or dream -> its psychological meaning and narrative potential; the recurring image -> dropped.
+threads: open hooks, debts, promises, dormant tensions, intentions -> current status, revised in place.
+if a thread sits stale, keep it stale, fully resolved thread with residual consequence gone -> dropped.
+recurring flash, fantasy, or dream -> its psychological meaning and narrative potential, the recurring image -> dropped.
 plot skeleton: the beats whose consequences still shape the present, cause-to-effect chain intact.
-shrinking and merging beats -> preferred over deletion; a beat is deleted only when the cap leaves no room.
-core moments: firsts, shifts, breaks, unpaid choices -> the moment and its meaning, not the scene replay.
+if beats need shrinking, merge them first, delete a beat only when the cap leaves no room.
+core moments: **firsts**, **shifts**, **breaks**, **unpaid choices** -> the moment and its meaning, scene replay -> dropped.
 transitional actions, low-impact micro movements, scene replay, momentary dialogue loops -> dropped.
-repeated related beats -> one cumulative state change, boundary, rule, or outcome.
+if related beats repeat, fold them to one cumulative state change, boundary, rule, or outcome.
 ${PROMOTION_MODERATE_MACRO_RULES}`;
 
 const PROMOTION_CRITICAL_RULES = `${ANTI_RUN_ON_RULE}
@@ -183,9 +202,9 @@ ${DECLINED_MARKER_RULE}`;
 
 export const DEFAULT_INJECTION_TEMPLATE =
     '<summaryception_memory>\n' +
-    'Compressed continuity: past events, oldest to newest. Newer verbatim chat and the current user message take priority.\n' +
-    "anchor [A-B@YYYY-MM-DDTHH]: source messages A-B; the scene time at B is that passage's reference date, and a relative time word in the adjacent narrative (tomorrow, today, in N days, next weekday, this evening) resolves against it.\n" +
-    '<preserved>: exact source chat, not a compressed snippet.\n' +
+    'order: oldest to newest; live chat overrides compressed history.\n' +
+    'anchor [A-B@YYYY-MM-DDTHH]: messages A-B, scene time at B (resolve relative time words against it).\n' +
+    '<preserved>: verbatim source message.\n' +
     '{{summary}}\n' +
     '</summaryception_memory>';
 
@@ -208,25 +227,24 @@ export const RECALL_COMPLIANCE =
  * The one-forward-pass leash: the recall block is a single visit per task, not
  * a place to draft.
  */
-export const RECALL_LEASH =
-    'leash: one forward pass, one numbered line per task, at most 25 words per line, the answer only, each task visited once, stop after line 5 and write.';
+export const RECALL_LEASH = 'leash: one pass, max 20 words per line, answers only, then write.';
 
 /** Layer 0 recall tasks, in the settled order; each line answers one. */
 export const LAYER0_RECALL_TASKS = Object.freeze([
-    'anchor: the passage message range and the scene time at its last message.',
-    'beats: the durable firsts, shifts, breaks, and unpaid choices in the passage, each with its cause-to-effect chain.',
-    'prior: which prior beats the passage actually changes, so restated history stays out.',
-    'contract: one <narrative> envelope and one current_date_time line after it, and nothing else.',
-    'prose: one dense paragraph of short sentences inside the limits below.',
+    'anchor: the <in> passage range and the scene time at its last message.',
+    'beats: per <task>, the durable **firsts**, **shifts**, **breaks**, and **unpaid choices** with cause-to-effect chains.',
+    'prior: per <task>, which prior beats the passage changes, restated history stays out.',
+    'rules: every substitution in <rules>, short clauses, then write inside the limits below.',
+    'out: per <out>, one dense <narrative> paragraph plus its current_date_time line.',
 ]);
 
 /** Promotion recall tasks, in the settled order; each line answers one. */
 export const PROMOTION_RECALL_TASKS = Object.freeze([
-    'span: the source memories the fold covers and the scene time it carries forward.',
-    'overlap: where the source memories restate each other, so each relationship, rule, location, and prop is stated once.',
-    'skeleton: the beats whose consequences still shape the present, in cause-to-effect order.',
-    'threads: each open hook, debt, promise, and dormant tension, with its current status.',
-    'fold: one macro-level paragraph of outcomes, whole scenes merged into single sentences inside the limits below.',
+    'span: per <in>, the source memories the fold covers and the scene time it carries forward.',
+    'overlap: per <task>, merge duplicate relationships, rules, locations, and props into one mention.',
+    'skeleton: per <task>, keep cause-to-effect turns and active hooks, debts, or promises.',
+    'rules: every substitution in <rules>, short clauses, pairs or single statements.',
+    'out: per <out>, stream one macro-level <narrative> paragraph within the limits below.',
 ]);
 
 export const DEFAULT_SUMMARIZER_SYSTEM_PROMPT = buildSystemPrompt(
@@ -280,18 +298,18 @@ export const DEFAULT_PROMOTION_USER_PROMPT = buildUserPrompt({
  */
 export const LAYER0_REPAIR_RECALL_TASKS = Object.freeze([
     'retry: the previous Layer 0 draft failed output validation.',
-    'beats: the durable events the passage actually changes, each with its cause-to-effect chain.',
-    'contract: one <narrative> envelope and one current_date_time line after it, and nothing else.',
-    'reading: the whole passage, so a summary of its tail alone is a failed read.',
-    'prose: one dense paragraph of short sentences inside the limits below.',
+    'beats: per <task>, the durable passage changes, each with its cause-to-effect chain.',
+    'out: per <out>, one <narrative> envelope and one current_date_time line after it.',
+    'reading: the whole <in> passage, the full span drives the narrative.',
+    'rules: every substitution in <rules>, short clauses inside the limits below.',
 ]);
 
 export const PROMOTION_REPAIR_RECALL_TASKS = Object.freeze([
     'retry: the previous promotion draft failed the compression guard.',
-    'span: the source memories the fold covers and the scene time it carries forward.',
-    'skeleton: the durable macro-level chronology, current position, and relationship changes.',
-    'threads: each open hook, debt, and promise revised in place, dropped only when resolved.',
-    'fold: one macro-level paragraph of outcomes inside the limits below.',
+    'span: per <in>, the source memories the fold covers and the scene time it carries forward.',
+    'skeleton: per <task>, the durable macro-level chronology, current position, and relationship changes.',
+    'threads: per <task>, each open hook, debt, and promise revised in place, dropped only when resolved.',
+    'out: per <out>, one macro-level <narrative> paragraph within the limits below.',
 ]);
 
 export const DEFAULT_PROMOTION_REPAIR_PROMPT = buildUserPrompt({
@@ -346,7 +364,7 @@ const AUDITOR_INPUT_BLOCKS = `<player_name>
  * Per-pair flag vocabulary only; this module (JavaScript) is the sole writer
  * of bond/sparks/grudge numbers, so the schema forbids numeric counters.
  */
-const AUDITOR_SCHEMA_BLOCK = `Output exactly one JSON object with these sections:
+const AUDITOR_SCHEMA_BLOCK = `output: exactly one JSON object with these sections:
 
 {
   "turn_count": <integer placeholder; JavaScript derives the real value, always emit it>,
@@ -376,37 +394,37 @@ const AUDITOR_SCHEMA_BLOCK = `Output exactly one JSON object with these sections
   }
 }
 
-Every user pair seen in the exchanges MUST appear in bonds. Never output bond scores, sparks, grudge values, gate names, deltas, or any arithmetic; emit the five booleans per pair only.
-Name rule: ${AUDITOR_NAME_RULE}
-Discovery rule: ${AUDITOR_DISCOVERY_RULE}`;
+pairs: each user pair seen in the exchanges -> a bonds entry, bond scores, sparks, grudge values, gate names, deltas, arithmetic -> never emitted, the five booleans per pair only.
+names: ${AUDITOR_NAME_RULE}
+discovery: ${AUDITOR_DISCOVERY_RULE}`;
+
+const AUDITOR_TASK_RULES = `goal: rewrite the whole state from <prior_continuity_state> plus what <latest_exchanges> changed, full rewrite, delta -> never emitted.
+sections: turn_count, bonds, agendas, gm_notes, physics, exactly these five.
+${AUDITOR_FACT_ROUTING_RULE}
+consequences: the exchanges change only, permanent lore, resolved threads, static card facts -> left out.
+gates: physical gates and intimacy tiers are read-only context -> never emitted.`;
 
 const AUDITOR_CRITICAL_RULES = `${AUDITOR_PRESERVATION_RULES}
-You never do arithmetic: bond scores, sparks, grudges, gates, and turn counting are computed by JavaScript from your booleans.
-Write the output mainly in English; short non-English names, titles, and source-language phrases are allowed.`;
-
-const AUDITOR_TASK_RULES = `Rewrite the ENTIRE state object from <prior_continuity_state> plus what <latest_exchanges> changed. Output is a full state rewrite, not a delta.
-The state has exactly five sections — turn_count, bonds, agendas, gm_notes, physics — and no others.
-${AUDITOR_FACT_ROUTING_RULE}
-Keep the exchanges' consequences only: permanent lore, resolved threads, and static card facts stay out of the dynamic state.
-Physical gates and intimacy tiers are read-only context; never emit them.`;
+arithmetic: bond scores, sparks, grudges, gates, turn counting -> computed by JavaScript from the booleans.
+language: English output first, short non-English names, titles, source-language phrases -> kept.`;
 
 /**
- * The Auditor leaves with the recall-block slice. Its two prompts keep their
- * own wrapper spelling, frozen here, so its text stays byte-identical until
- * the subsystem is removed (ADR-0033).
+ * The Auditor skips the recall-block slice: two messages only, no recall
+ * block (ADR-0033). Wrapper tags stay stable; rule prose follows the shared
+ * dense grammar.
  */
 export const DEFAULT_AUDITOR_SYSTEM_PROMPT = `<role>
-Role: continuity auditor and database manager. You evaluate the latest exchanges and emit one full-state JSON rewrite. You never write narrative prose.
+role: continuity auditor and database manager, latest exchanges -> one full-state JSON rewrite, narrative prose -> never written.
 </role>
 
 <role_invariants>
-Bond engine: judge each exchange per pair and flag it with the five booleans only (positive_interaction, slight, insult, betrayal, apology).
-Agenda engine: on-screen NPCs update task progress in place; off-screen NPCs keep or advance their step counter.
-Canonical names: ${AUDITOR_NAME_RULE}
-NPC discovery: ${AUDITOR_DISCOVERY_RULE}
-GM notebook contract: [R] reminders are dynamic rules and persistent constraints; [T] threads are commitments, deadlines, and pending arcs; [S] secrets are asymmetric knowledge: who knows and who is ignorant.
-Physics extractor: record room/environment, relative positioning and distance, posture, contact points, and clothing alterations.
-Anti-omniscient verification: if a character was not present when an event happened, that event is an [S] secret noting who knows and who is ignorant.
+bonds: each exchange per pair -> the five booleans only (positive_interaction, slight, insult, betrayal, apology).
+agendas: on-screen NPC task progress -> updated in place, off-screen NPC step counter -> kept or advanced.
+names: ${AUDITOR_NAME_RULE}
+discovery: ${AUDITOR_DISCOVERY_RULE}
+notes: [R] reminders are dynamic rules and persistent constraints, [T] threads are commitments, deadlines, and pending arcs, [S] secrets are asymmetric knowledge of who knows and who is ignorant.
+physics: room and environment, relative positioning and distance, posture, contact points, clothing alterations.
+off-screen or single-witness event -> [S] secret stating who knows and who is ignorant.
 </role_invariants>`;
 
 export const DEFAULT_AUDITOR_USER_PROMPT = `${AUDITOR_INPUT_BLOCKS}

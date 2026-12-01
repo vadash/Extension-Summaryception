@@ -264,8 +264,8 @@ function rejectPromotionSize({
                 ...(tooShort ? { minimumTokens: minTokens } : {}),
                 text: promotedSnippet.text,
                 repairInstruction: tooShort
-                    ? 'expand the fold: it over-merged; restore the dropped durable beats'
-                    : 'rewrite as macro-level prose only; remove dialogue, scene replay, micro-actions, and transient detail',
+                    ? 'over-merged fold -> expand, restore dropped durable beats'
+                    : 'rejected narrative -> macro-level prose, dialogue, scene replay, micro-actions, transient detail -> dropped',
                 preservationInstruction:
                     'retain only macro-level durable chronology and continuity',
             },

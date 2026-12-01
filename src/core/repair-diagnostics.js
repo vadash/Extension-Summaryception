@@ -69,10 +69,7 @@ export function formatRepairDiagnostics(diagnostics, { instructions = [] } = {})
     const source = diagnostics || {};
     const failing = (source.violations || []).filter(Boolean);
     const passing = (source.sections || []).filter((section) => !section.violation);
-    const lines = [
-        '<feedback>',
-        `previous ${source.scope || 'compression'} draft: failed output validation.`,
-    ];
+    const lines = ['<feedback>', `${source.scope || 'compression'} draft: failed validation.`];
 
     appendFailingRepairInstructions(lines, failing);
     appendRejectedSectionBlocks(lines, failing);

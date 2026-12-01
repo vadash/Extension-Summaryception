@@ -400,8 +400,8 @@ function buildPromotionRepairLine(metadata = {}, sliderTargetTokens) {
                     minimumTokens: tooShort ? Number(repair.targetTokens) : 0,
                     text: rejected,
                     repairInstruction: tooShort
-                        ? 'expand the fold: it over-merged; restore the dropped durable beats'
-                        : 'rewrite as macro-level prose only; remove dialogue, scene replay, micro-actions, and transient detail',
+                        ? 'over-merged fold -> expand, restore dropped durable beats'
+                        : 'rejected narrative -> macro-level prose, dialogue, scene replay, micro-actions, transient detail -> dropped',
                     preservationInstruction:
                         'retain only macro-level durable chronology and continuity',
                 },
@@ -412,8 +412,7 @@ function buildPromotionRepairLine(metadata = {}, sliderTargetTokens) {
 
     if (tooShort) {
         return (
-            'repair: the rejected narrative over-merged and dropped durable beats. Expand the fold.\n' +
-            'restore: the dropped durable events, agreements, position changes, and unresolved hooks, in macro-level prose.\n' +
+            'repair: over-merged draft -> expand to restore dropped events, agreements, positions, and open hooks in macro prose.\n' +
             feedback +
             '\n'
         );
@@ -430,7 +429,7 @@ function buildPromotionRepairLine(metadata = {}, sliderTargetTokens) {
             ? `draft: ${sentences} sentences, limit ${sentenceCap}. cut: at least ${Math.max(1, sentences - sentenceCap)} of them. output: at most ${sentenceCap} sentences total.`
             : '';
     return (
-        'repair: rewrite the rejected narrative toward the sentence cap.\n' +
+        'repair: rejected narrative -> macro-level rewrite toward the sentence cap.\n' +
         (overMsg ? overMsg + '\n' : '') +
         'keep: macro-level durable chronology, current position, relationship and state changes, permanent rules, and unresolved hooks.\n' +
         feedback +
