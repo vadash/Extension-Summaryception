@@ -71,7 +71,7 @@ export function formatContinuityBlock(state) {
     const notes = state.gm_notes;
     const sections = [
         formatSection(
-            '[SCENE & POSITIONING]',
+            'scene:',
             [
                 physics.location && `Location: ${physics.location}`,
                 physics.environment && `Environment: ${physics.environment}`,
@@ -81,14 +81,14 @@ export function formatContinuityBlock(state) {
             ].filter(Boolean),
         ),
         formatSection(
-            '[RELATIONSHIP GATES]',
+            'bonds:',
             Object.entries(state.bonds).map(([pair, bond]) => formatBondLine(pair, bond)),
         ),
         formatSection(
-            '[SECRETS & ASYMMETRIC KNOWLEDGE]',
+            'secrets:',
             notes.filter(isSecretNote).map((note) => `- ${note}`),
         ),
-        formatSection('[ACTIVE AGENDAS & THREADS]', [
+        formatSection('agendas:', [
             ...Object.entries(state.agendas).map(([name, agenda]) =>
                 formatAgendaLine(name, agenda),
             ),

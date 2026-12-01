@@ -298,10 +298,10 @@ describe('ghosted projection', () => {
 
         const block = formatContinuityBlock(chat[2].extra.summaryception_continuity);
 
-        expect(block).toContain('[SCENE & POSITIONING]');
-        expect(block).toContain('[RELATIONSHIP GATES]');
-        expect(block).toContain('[SECRETS & ASYMMETRIC KNOWLEDGE]');
-        expect(block).toContain('[ACTIVE AGENDAS & THREADS]');
+        expect(block).toContain('scene:');
+        expect(block).toContain('bonds:');
+        expect(block).toContain('secrets:');
+        expect(block).toContain('agendas:');
         expect(block).toContain(PAIR_KEY);
         expect(block).toContain(NPC_NAME);
         expect(block).not.toContain('retired field');

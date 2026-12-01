@@ -117,8 +117,7 @@ export const EXECUTION_TRIGGER_L0 =
 
 export const EXECUTION_TRIGGER_PROMO = 'Now write the <narrative> envelope.';
 
-export const EXECUTION_TRIGGER_AUDITOR =
-    'Now output exactly one JSON state object with no preamble, code fences, or commentary.';
+export const EXECUTION_TRIGGER_AUDITOR = 'Now output only the raw JSON state object.';
 
 function appendTaggedBlock(parts, tag, body) {
     if (isNonEmpty(body)) {

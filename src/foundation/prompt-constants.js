@@ -26,7 +26,7 @@ export const AUDITOR_NOTE_BUDGET = `at most ${AUDITOR_NOTE_KIND_CAPS.R} [R] remi
  * content into an unrelated section instead of deleting it (ADR-0029).
  */
 export const AUDITOR_FACT_ROUTING_RULE =
-    "What belongs where: a character's goal, progress, and on-screen state belong in agendas; a character's physical condition and the scene's positioning belong in physics; who knows what belongs in the [S] notes.";
+    'routing: goal, progress, and on-screen state -> agendas; physical condition and positioning -> physics; who knows what -> [S] notes.';
 
 /**
  * Full State Rewrite preservation contract. The state is a bounded working set
@@ -36,7 +36,7 @@ export const AUDITOR_FACT_ROUTING_RULE =
  */
 const AUDITOR_PRESERVATION_RULES = `prune: resolved or finished note -> deleted outright, live note -> rewritten in place to its current state, most important first.
 budget: ${AUDITOR_NOTE_BUDGET}, hard cap, new note earns its place -> least load-bearing note of the same kind deleted.
-fact in an agenda task, step, or status -> omitted from notes, physical condition -> physics, never [S].
+fact in an agenda task, step, or status -> omitted from notes, physical condition -> physics only, omit from [S].
 static card lore and backstory -> omitted.
 off-screen or single-witness event -> [S] stating who knows and who is ignorant.`;
 
@@ -100,7 +100,7 @@ clock: 24-hour, hour-level precision; ddd derived from the ISO date; minutes -> 
 const LAYER0_TASK_RULES = `goal: keep story changes and causal links that shape the present.
 source: <passage>, read in full before writing, the whole span drives the narrative.
 keep: **firsts** (first vulnerability, first touch, first broken rule), **shifts** (trust, power, attraction, perception changed for good), **breaks** (a mask drops, distance collapses), **unpaid choices**, they ground each current state in its cause.
-baseline: <prior> is settled history, restate a prior beat -> drop it, keep the passage change only:
+baseline: <prior> is settled history, restated beat -> drop it; keep only passage shifts in:
 * stakes goals feelings trust attraction power
 * obligations knowledge resources threats direction
 if a prior pattern repeats flat, compress it to one clause or drop it.
@@ -156,17 +156,21 @@ const PROMOTION_MODERATE_MACRO_RULES =
 
 const PROMOTION_TASK_RULES = `goal: fold older layers into one macro-level chronology, keep the plot skeleton and core moments.
 length: obey the sentence cap in the recall limits, overlong -> whole beats deleted rather than wording trimmed, draft rejected and regenerated.
+plot skeleton: the beats whose consequences still shape the present, cause-to-effect chain intact.
+if beats need shrinking, merge them first, delete a beat only when the cap leaves no room.
+core moments: **firsts**, **shifts**, **breaks**, **unpaid choices** -> the moment and its meaning, scene replay -> dropped.
+if related beats repeat, fold them to one cumulative state change, boundary, rule, or outcome.
 if source memories restate each other, state each relationship, rule, location, and prop once, at the point it was established or last changed.
 if scenes run sequential, compress them to one outcome sentence of cause, outcome, and consequence, beat-by-beat replay -> dropped.
 if a named detail changes later behavior, keep it, one-off items, garments, purchases, body actions -> dropped.
-drop profile/trivia:
+drop profile trivia:
 * origins hometowns backstory
-* personality traits age species nationality
+* personality traits species nationality
 * static job descriptions
 * physiological tallies, sex counters
 * consumed or disposed items
 * momentary pose, arousal, mood
-drop replay/filler:
+drop scene filler:
 * ages brands meals clothing
 * shopping routes, one-off supplies
 * scene replay, momentary dialogue loops
@@ -180,7 +184,7 @@ if phrasing repeats <prior>, reword it.
 baseline: <prior> is immutable established history, re-summarized prior event or duplicated prior date -> dropped.
 delta: the new events inside <passage> only.
 continuity: the output appends to the end of <prior> in chronological order.
-anchors: lower-layer source-range anchors, [A-B@YYYY-MM-DDTHH], -> preserved exactly, hour-level 24-hour stamps included.
+anchors: [A-B@YYYY-MM-DDTHH] source-range anchors -> preserve verbatim with 24-hour stamps.
 if a relative time word (tomorrow, today, in N days, next weekday, bare weekday, this evening) appears, compute it against that passage anchor date and write the full calendar date.
 absolute time -> kept, vague timing guess -> dropped.
 if a future goal or plan names its date and hour, keep that anchor.
@@ -189,10 +193,6 @@ clock time mid-sentence -> kept once when it carries story weight.
 threads: open hooks, debts, promises, dormant tensions, intentions -> current status, revised in place.
 if a thread sits stale, keep it stale, fully resolved thread with residual consequence gone -> dropped.
 recurring flash, fantasy, or dream -> its psychological meaning and narrative potential, the recurring image -> dropped.
-plot skeleton: the beats whose consequences still shape the present, cause-to-effect chain intact.
-if beats need shrinking, merge them first, delete a beat only when the cap leaves no room.
-core moments: **firsts**, **shifts**, **breaks**, **unpaid choices** -> the moment and its meaning, scene replay -> dropped.
-if related beats repeat, fold them to one cumulative state change, boundary, rule, or outcome.
 ${PROMOTION_MODERATE_MACRO_RULES}`;
 
 const PROMOTION_CRITICAL_RULES = `${ANTI_RUN_ON_RULE}
@@ -404,6 +404,7 @@ consequences: the exchanges change only, permanent lore, resolved threads, stati
 gates: physical gates and intimacy tiers stay read-only context.`;
 
 const AUDITOR_CRITICAL_RULES = `${AUDITOR_PRESERVATION_RULES}
+preamble, code fences, commentary -> omit.
 arithmetic: bond scores, sparks, grudges, gates, turn counting -> computed by JavaScript from the booleans.
 language: English output first, short non-English names, titles, source-language phrases -> kept.`;
 

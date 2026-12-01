@@ -398,7 +398,7 @@ function buildPromotionRepairLine(metadata = {}, sliderTargetTokens) {
                     text: rejected,
                     repairInstruction: tooShort
                         ? 'over-merged fold -> expand, restore dropped durable beats'
-                        : 'rejected narrative -> macro-level prose, dialogue, scene replay, micro-actions, transient detail -> dropped',
+                        : 'rejected narrative -> macro-level prose; dialogue, scene replay, micro-actions, transient detail -> omit',
                     preservationInstruction:
                         'retain only macro-level durable chronology and continuity',
                 },

@@ -54,12 +54,7 @@ describe('formatContinuityBlock', () => {
         expect(block.startsWith('<active_continuity>\n')).toBe(true);
         expect(block.endsWith('</active_continuity>')).toBe(true);
 
-        const sections = [
-            '[SCENE & POSITIONING]',
-            '[RELATIONSHIP GATES]',
-            '[SECRETS & ASYMMETRIC KNOWLEDGE]',
-            '[ACTIVE AGENDAS & THREADS]',
-        ];
+        const sections = ['scene:', 'bonds:', 'secrets:', 'agendas:'];
         let cursor = -1;
         for (const section of sections) {
             const index = block.indexOf(section, cursor + 1);
@@ -92,10 +87,8 @@ describe('formatContinuityBlock', () => {
             }),
         );
 
-        expect(block).toContain(
-            '[SECRETS & ASYMMETRIC KNOWLEDGE]\n- [S] Off-screen event known by one party.',
-        );
-        expect(block).not.toContain('[ACTIVE AGENDAS & THREADS]');
+        expect(block).toContain('secrets:\n- [S] Off-screen event known by one party.');
+        expect(block).not.toContain('agendas:');
     });
 
     it('omits empty sections and labels only non-empty physics fields', () => {
@@ -114,13 +107,13 @@ describe('formatContinuityBlock', () => {
             }),
         );
 
-        expect(block).toContain('[SCENE & POSITIONING]');
+        expect(block).toContain('scene:');
         expect(block).toContain('Location: Salon');
         expect(block).not.toContain('Environment:');
         expect(block).not.toContain('Clothing:');
-        expect(block).not.toContain('[RELATIONSHIP GATES]');
-        expect(block).not.toContain('[SECRETS & ASYMMETRIC KNOWLEDGE]');
-        expect(block).not.toContain('[ACTIVE AGENDAS & THREADS]');
+        expect(block).not.toContain('bonds:');
+        expect(block).not.toContain('secrets:');
+        expect(block).not.toContain('agendas:');
     });
 
     it('renders nothing for a cold-start state', () => {
@@ -206,7 +199,7 @@ describe('updateContinuityInjection', () => {
         const [name, text, position, depth, scan, role] = setExtensionPrompt.mock.calls[0];
         expect(name).toBe('summaryception_continuity');
         expect(text).toContain('<active_continuity>');
-        expect(text).toContain('[SECRETS & ASYMMETRIC KNOWLEDGE]');
+        expect(text).toContain('secrets:');
         expect(text.startsWith('<!--')).toBe(false);
         expect(position).toBe(EXTENSION_PROMPT_POSITIONS.IN_CHAT);
         expect(depth).toBe(1);
