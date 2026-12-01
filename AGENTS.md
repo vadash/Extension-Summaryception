@@ -12,7 +12,7 @@
 ## Commands
 
 - `tsc --noEmit` is the type gate; `npm test` the suite; `npm run lint` the lint.
-- The pre-commit hook runs the type gate, formats the whole repo, stages every change, then runs the suite. Keep the tree free of unrelated edits before a commit.
+- The pre-commit hook runs the type gate, formats the whole repo, stages every change, then runs the suite. A failed step restores the pre-hook index, so a rejected commit never leaves stale staged content behind. Keep the tree free of unrelated edits before a commit.
 
 ## Documentation
 

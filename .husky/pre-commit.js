@@ -9,6 +9,28 @@ const passed = [];
 
 const npmCli = findNpmCli();
 
+// Snapshot of the index before the hook stages anything. A failed commit
+// must leave the staging area exactly as found instead of rotting into a
+// stale mix of staged-old plus unstaged-new.
+let stagedTree = null;
+try {
+    stagedTree = execFileSync('git', ['write-tree'], { encoding: 'utf8', stdio: 'pipe' }).trim();
+} catch {
+    stagedTree = null;
+}
+
+/** Best-effort restore of the pre-hook index; the failure is already loud. */
+function restoreIndex() {
+    if (!stagedTree) {
+        return;
+    }
+    try {
+        execFileSync('git', ['read-tree', stagedTree], { stdio: 'pipe' });
+    } catch {
+        // Best-effort only; the commit already failed loudly.
+    }
+}
+
 /** Find the npm CLI entrypoint for the current Node installation. */
 function findNpmCli() {
     const nodeDir = path.dirname(process.execPath);
@@ -51,6 +73,7 @@ function runNpm(label, args) {
         console.error(`FAIL ${label}`);
         const output = `${error.stdout || ''}${error.stderr || ''}`;
         console.error(tailOutput(output));
+        restoreIndex();
         process.exit(error.status || 1);
     }
 }
@@ -65,6 +88,7 @@ try {
 } catch (error) {
     console.error('FAIL git-add');
     console.error(tailOutput(`${error.stdout || ''}${error.stderr || ''}`));
+    restoreIndex();
     process.exit(error.status || 1);
 }
 runNpm('lint-staged', ['exec', '--', 'lint-staged', '--verbose']);
