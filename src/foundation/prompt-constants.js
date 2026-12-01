@@ -34,10 +34,10 @@ export const AUDITOR_FACT_ROUTING_RULE =
  * model, and the Auditor is told the budget the code enforces instead of
  * preserving notes the cap would discard.
  */
-const AUDITOR_PRESERVATION_RULES = `prune: resolved or finished note -> deleted outright, live note -> rewritten in place to its current state, most important first.
-budget: ${AUDITOR_NOTE_BUDGET}, hard cap, new note earns its place -> least load-bearing note of the same kind deleted.
-fact in an agenda task, step, or status -> omitted from notes, physical condition -> physics only, omit from [S].
-static card lore and backstory -> omitted.
+const AUDITOR_PRESERVATION_RULES = `prune: resolved or finished note -> delete outright, live note -> rewrite in place to its current state, most important first.
+budget: ${AUDITOR_NOTE_BUDGET}, hard cap, new note earns its place -> delete the least load-bearing note of the same kind.
+fact in an agenda task, step, or status -> omit from notes, physical condition -> physics only, omit from [S].
+static card lore and backstory -> omit.
 off-screen or single-witness event -> [S] stating who knows and who is ignorant.`;
 
 export const AUDITOR_NAME_RULE =
@@ -107,7 +107,7 @@ if a prior pattern repeats flat, compress it to one clause or drop it.
 if a relationship or feeling changes, show its causing moment.
 if a prior beat still drives the present, keep it once in shorter words.
 if material already sits in <prior>, cut it harder, compress a repeated action, physical exchange, or dialogue loop to one outcome sentence.
-drop to omit:
+omit:
 * brands props clothing meals
 * shopping routes, small talk
 * poses, body mechanics
@@ -185,7 +185,7 @@ baseline: <prior> is immutable established history, re-summarized prior event or
 delta: the new events inside <passage> only.
 continuity: the output appends to the end of <prior> in chronological order.
 anchors: [A-B@YYYY-MM-DDTHH] source-range anchors -> preserve verbatim with 24-hour stamps.
-if a relative time word (tomorrow, today, in N days, next weekday, bare weekday, this evening) appears, compute it against that passage anchor date and write the full calendar date.
+if a relative time word (tomorrow, today, in N days, next weekday, bare weekday, this evening) appears, resolve it against that passage anchor date as a prose date.
 absolute time -> kept, vague timing guess -> dropped.
 if a future goal or plan names its date and hour, keep that anchor.
 prose date: month name and day number, e.g. "On July 6"; the year and the hour stay in the anchor.

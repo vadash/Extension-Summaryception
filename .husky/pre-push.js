@@ -73,4 +73,14 @@ try {
 }
 runNpm('lint', ['run', 'lint']);
 runNpm('format:check', ['run', 'format:check']);
+try {
+    execFileSync(process.execPath, ['.husky/post-commit-repomix.js'], {
+        encoding: 'utf8',
+        env: process.env,
+        stdio: 'inherit',
+    });
+    passed.push('repomix');
+} catch {
+    console.error('repomix refresh failed; push continues without it.');
+}
 console.log(`PASS ${passed.join(' | ')}`);
