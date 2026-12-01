@@ -40,6 +40,9 @@ const getNextMinorVersion = (version) => {
 const hasVersionFileChanges = () =>
     runGit(['status', '--porcelain', '--', ...VERSION_FILES]).trim().length > 0;
 
+const worktreeMatchesHead = () =>
+    runGit(['diff', 'HEAD', '--name-only', '--', ...VERSION_FILES]).trim().length === 0;
+
 const hasCodeChanges = () => {
     const changedFiles = runGit([
         'diff-tree',
@@ -102,8 +105,17 @@ if (process.env[SKIP_ENV] === '1' || isGeneratedVersionCommit()) {
 }
 
 if (hasVersionFileChanges()) {
-    console.log(`${LOG_PREFIX} Version files already changed; skipping automatic version bump.`);
-    process.exit(0);
+    if (worktreeMatchesHead()) {
+        // Stale staged snapshot only: the worktree already matches HEAD, so
+        // the index holds an older bump. Drop it and bump normally instead of
+        // skipping forever.
+        runGit(['reset', '-q', 'HEAD', '--', ...VERSION_FILES]);
+    } else {
+        console.log(
+            `${LOG_PREFIX} Version files already changed; skipping automatic version bump.`,
+        );
+        process.exit(0);
+    }
 }
 
 if (!hasCodeChanges()) {
