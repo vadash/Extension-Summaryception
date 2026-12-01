@@ -16,10 +16,10 @@
         "format:check": "prettier --check .",
         "knip": "knip",
         "jscpd": "jscpd --config jscpd.json src",
+        "repomix": "npm run repomix:source-full && npm run repomix:source-hybrid && npm run repomix:tests-full",
         "repomix:source-full": "repomix --config repomix-source-full.json",
-        "repomix:source-compressed": "repomix --config repomix-source-compressed.json",
+        "repomix:source-hybrid": "repomix --config repomix-source-hybrid.json",
         "repomix:tests-full": "repomix --config repomix-tests-full.json",
-        "repomix:tests-compressed": "repomix --config repomix-tests-compressed.json",
         "prepare": "husky"
     },
     "lint-staged": {
