@@ -59,7 +59,18 @@ function runNpm(label, args) {
     }
 }
 
+try {
+    execFileSync(process.execPath, ['scripts/bump-version-before-push.js'], {
+        encoding: 'utf8',
+        env: process.env,
+        stdio: 'inherit',
+    });
+    passed.push('bump');
+} catch (error) {
+    console.error('FAIL bump');
+    const output = `${error.stdout || ''}${error.stderr || ''}`;
+    console.error(output.trimEnd() || 'Version bump failed; push continues without it.');
+}
 runNpm('lint', ['run', 'lint']);
 runNpm('format:check', ['run', 'format:check']);
-
 console.log(`PASS ${passed.join(' | ')}`);

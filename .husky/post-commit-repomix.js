@@ -7,12 +7,7 @@ import process from 'node:process';
 
 const LAST_HEAD_FILE = path.join(os.tmpdir(), 'summaryception-repomix.last-head');
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
-const REPOMIX_CMDS = [
-    'repomix:source-full',
-    'repomix:source-compressed',
-    'repomix:tests-full',
-    'repomix:tests-compressed',
-];
+const REPOMIX_CMDS = ['repomix:source-full', 'repomix:source-hybrid', 'repomix:tests-full'];
 
 const npmCli = findNpmCli();
 
