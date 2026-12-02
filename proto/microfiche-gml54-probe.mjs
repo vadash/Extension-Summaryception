@@ -68,16 +68,45 @@ function lcg(seed) {
 
 // One page of prose carrying `needlesPerPage` planted facts. Needles end with
 // '.', so pagination breaks on natural boundaries like production text.
-function makePageText(pageIndex, needlesPerPage, targetChars = 10000) {
+// MRCR mode (--mrcr, pairs with --needles 1): the first half of the input texts
+// plant originals from one tight keyword field, the second half revise them, and
+// every needle trails decoy NOTE lines reusing other field words, so only the
+// NEEDLE id disambiguates. Revision needles carry `revises`; main rewrites the
+// original's expected word to the revision.
+const MRCR_ORIG = ['harbor', 'ledger', 'anchor', 'brass'];
+const MRCR_REV = ['compass', 'dock', 'elm', 'fig'];
+function makePageText(pageIndex, needlesPerPage, targetChars = 10000, mrcr = null) {
     const lines = [];
     const needles = [];
-    for (let k = 0; k < needlesPerPage; k += 1) {
-        const id = `NEEDLE-${String(pageIndex * needlesPerPage + k + 1).padStart(3, '0')}`;
-        const word = WORDS[(pageIndex * needlesPerPage + k) % WORDS.length];
-        lines.push(`${id} :: the keyword is ${word}. Sealed under dock charter ${pageIndex + 1}.`);
-        needles.push({ id, word });
-    }
     const rand = lcg(1000 + pageIndex);
+    if (mrcr && needlesPerPage === 1) {
+        const half = Math.floor(mrcr.images / 2);
+        const slot = pageIndex % Math.max(1, half);
+        if (pageIndex < half) {
+            const id = `NEEDLE-${String(slot + 1).padStart(3, '0')}`;
+            const word = MRCR_ORIG[slot % MRCR_ORIG.length];
+            lines.push(`${id} :: the manifest keyword is ${word}.`);
+            needles.push({ id, word });
+        } else {
+            const origSlot = slot % MRCR_ORIG.length;
+            const origId = `NEEDLE-${String(origSlot + 1).padStart(3, '0')}`;
+            const id = `NEEDLE-${String(half + slot + 1).padStart(3, '0')}`;
+            const word = MRCR_REV[slot % MRCR_REV.length];
+            lines.push(`${id} :: revision of ${origId}: the manifest keyword is now ${word}.`);
+            needles.push({ id, word, revises: origId });
+        }
+        for (let d = 0; d < 2; d += 1) {
+            const decoy = MRCR_ORIG[Math.floor(rand() * MRCR_ORIG.length)];
+            lines.push(`NOTE-${String(pageIndex * 2 + d + 1).padStart(3, '0')} :: the manifest mentions ${decoy}.`);
+        }
+    } else {
+        for (let k = 0; k < needlesPerPage; k += 1) {
+            const id = `NEEDLE-${String(pageIndex * needlesPerPage + k + 1).padStart(3, '0')}`;
+            const word = WORDS[(pageIndex * needlesPerPage + k) % WORDS.length];
+            lines.push(`${id} :: the keyword is ${word}. Sealed under dock charter ${pageIndex + 1}.`);
+            needles.push({ id, word });
+        }
+    }
     let filler = '';
     while (lines.join('\n').length + filler.length < targetChars) {
         const n = 8 + Math.floor(rand() * 8);
@@ -259,10 +288,19 @@ async function main() {
     loadFonts();
     const pages = [];
     const expected = [];
+    const mrcr = process.argv.includes('--mrcr') ? { images } : null;
+    const targetChars = Math.max(1000, Number(arg('chars', 10000)) || 10000);
     for (let p = 0; p < images; p += 1) {
-        const { text, needles } = makePageText(p, needlesPerPage);
+        const { text, needles } = makePageText(p, needlesPerPage, targetChars, mrcr);
         expected.push(...needles);
         pages.push(text);
+    }
+    if (mrcr) {
+        // Revisions supersede: the original's expected keyword is the revision's.
+        const byId = new Map(expected.map((n) => [n.id, n]));
+        for (const n of expected) {
+            if (n.revises && byId.has(n.revises)) byId.get(n.revises).word = n.word;
+        }
     }
     const { imageTexts } = buildMicrofichePageTexts(pages, shape);
 
@@ -297,9 +335,12 @@ async function main() {
     }
     if (dry) return;
 
+    const mixed = process.argv.includes('--mixed');
+    const shownAs = textControl ? 'text' : mixed ? 'mixed text and microfiche scan images (middle pages as images)' : `${rendered.length} microfiche scan image(s)`;
     const recallAsk =
-        `You are shown ${rendered.length} microfiche scan image(s). ` +
+        `You are shown ${shownAs}. ` +
         'List every NEEDLE id with its keyword, one per line as `NEEDLE-001: word`. ' +
+        (mrcr ? 'Some needles revise earlier ones; report the FINAL keyword for every id. ' : '') +
         (terse
             ? 'Reply with ONLY those lines, no commentary.'
             : 'Report only what you can read in the images.');
@@ -307,6 +348,24 @@ async function main() {
     if (textControl) {
         content = [
             ...rendered.map((r) => ({ type: 'text', text: r.text })),
+            { type: 'text', text: recallAsk },
+        ];
+    } else if (mixed) {
+        // Lost-in-the-middle test: edge thirds travel as text, middle third as images.
+        const third = Math.max(1, Math.floor(rendered.length / 3));
+        content = [
+            ...rendered.map((r, i) =>
+                i >= third && i < rendered.length - third
+                    ? {
+                          type: 'image',
+                          source: {
+                              type: 'base64',
+                              media_type: mime,
+                              data: r.dataUrl.split(',')[1],
+                          },
+                      }
+                    : { type: 'text', text: r.text },
+            ),
             { type: 'text', text: recallAsk },
         ];
     } else if (format === 'anthropic') {
@@ -371,16 +430,24 @@ async function main() {
         .map((b) => b.text)
         .join('\n');
     const usage = body.usage ?? {};
-    const hits = expected.filter(
-        (n) => reply.includes(n.id) && reply.toLowerCase().includes(n.word.toLowerCase()),
-    );
+    const isHit = (n) => reply.includes(n.id) && reply.toLowerCase().includes(n.word.toLowerCase());
+    const hits = expected.filter(isHit);
     const missing = expected.filter((n) => !hits.includes(n)).map((n) => `${n.id}:${n.word}`);
+    // Depth tag: first rendered page containing the needle id, then quartile.
+    const pageOf = (id) => rendered.findIndex((r) => r.text.includes(id));
+    const quartiles = [0, 1, 2, 3].map((q) => {
+        const inQ = expected.filter((n) => {
+            const p = pageOf(n.id);
+            return p >= 0 && Math.min(3, Math.floor((p / rendered.length) * 4)) === q;
+        });
+        return `${q + 1}:${inQ.filter(isHit).length}/${inQ.length}`;
+    });
     console.log(
-        `status=ok input_tokens=${usage.input_tokens ?? '?'} output_tokens=${usage.output_tokens ?? '?'} ` +
+        `status=ok input_tokens=${usage.input_tokens ?? '?'} cache_read=${usage.cache_read_input_tokens ?? 0} cache_write=${usage.cache_creation_input_tokens ?? 0} output_tokens=${usage.output_tokens ?? '?'} ` +
             `perImage_in=${usage.input_tokens == null ? '?' : (usage.input_tokens / rendered.length).toFixed(1)}`,
     );
     console.log(
-        `recall=${hits.length}/${expected.length}${missing.length ? ` missing=[${missing.join(' ')}]` : ''}`,
+        `recall=${hits.length}/${expected.length} byDepth=[${quartiles.join(' ')}]${missing.length ? ` missing=[${missing.join(' ')}]` : ''}`,
     );
     console.log('--- reply ---');
     console.log(reply.slice(0, 3000));
