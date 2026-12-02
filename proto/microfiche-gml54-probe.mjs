@@ -97,13 +97,17 @@ function makePageText(pageIndex, needlesPerPage, targetChars = 10000, mrcr = nul
         }
         for (let d = 0; d < 2; d += 1) {
             const decoy = MRCR_ORIG[Math.floor(rand() * MRCR_ORIG.length)];
-            lines.push(`NOTE-${String(pageIndex * 2 + d + 1).padStart(3, '0')} :: the manifest mentions ${decoy}.`);
+            lines.push(
+                `NOTE-${String(pageIndex * 2 + d + 1).padStart(3, '0')} :: the manifest mentions ${decoy}.`,
+            );
         }
     } else {
         for (let k = 0; k < needlesPerPage; k += 1) {
             const id = `NEEDLE-${String(pageIndex * needlesPerPage + k + 1).padStart(3, '0')}`;
             const word = WORDS[(pageIndex * needlesPerPage + k) % WORDS.length];
-            lines.push(`${id} :: the keyword is ${word}. Sealed under dock charter ${pageIndex + 1}.`);
+            lines.push(
+                `${id} :: the keyword is ${word}. Sealed under dock charter ${pageIndex + 1}.`,
+            );
             needles.push({ id, word });
         }
     }
@@ -336,7 +340,11 @@ async function main() {
     if (dry) return;
 
     const mixed = process.argv.includes('--mixed');
-    const shownAs = textControl ? 'text' : mixed ? 'mixed text and microfiche scan images (middle pages as images)' : `${rendered.length} microfiche scan image(s)`;
+    const shownAs = textControl
+        ? 'text'
+        : mixed
+          ? 'mixed text and microfiche scan images (middle pages as images)'
+          : `${rendered.length} microfiche scan image(s)`;
     const recallAsk =
         `You are shown ${shownAs}. ` +
         'List every NEEDLE id with its keyword, one per line as `NEEDLE-001: word`. ' +
