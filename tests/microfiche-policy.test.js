@@ -182,7 +182,7 @@ describe('microfiche buildMicrofichePlan', () => {
         const cases = [
             ['google', 1120],
             ['openai', 994],
-            ['anthropic', 3136],
+            ['anthropic', 2450],
             ['custom', 0],
         ];
         for (const [geometry, frameTokenEstimate] of cases) {

@@ -114,8 +114,8 @@ describe('microfiche defaults and bounds', () => {
             microficheKeepRaw: 0,
             microficheImageCap: 8,
             microficheFont: '8x13',
-            microficheCellWidth: 11,
-            microficheCellHeight: 16,
+            microficheCellWidth: 14,
+            microficheCellHeight: 20,
             microficheVariant: 'bw',
             microficheStopwordDim: false,
             microficheColumns: 1,
@@ -322,14 +322,14 @@ describe('microfiche geometry catalogue', () => {
     it('mirrors each family preset with its reader list', () => {
         expect(constants.MICROFICHE_GEOMETRY_PRESETS.anthropic).toEqual({
             font: '8x13',
-            cellWidth: 11,
-            cellHeight: 16,
+            cellWidth: 14,
+            cellHeight: 20,
             variant: 'bw',
             stopwordDim: false,
             columns: 1,
             lineRepeat: 1,
             frameSize: 1568,
-            frameTokenEstimate: 3136,
+            frameTokenEstimate: 2450,
             imageBudget: 5,
             readers: ['anthropic'],
         });
@@ -362,7 +362,7 @@ describe('microfiche geometry catalogue', () => {
     });
 
     it('resolves billing and budgets from the preset name, never from knobs', () => {
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.anthropic.frameTokenEstimate).toBe(3136);
+        expect(constants.MICROFICHE_GEOMETRY_PRESETS.anthropic.frameTokenEstimate).toBe(2450);
         expect(constants.MICROFICHE_GEOMETRY_PRESETS.anthropic.imageBudget).toBe(5);
         expect(constants.MICROFICHE_GEOMETRY_PRESETS.google.frameTokenEstimate).toBe(1120);
         expect(constants.MICROFICHE_GEOMETRY_PRESETS.google.imageBudget).toBe(200);

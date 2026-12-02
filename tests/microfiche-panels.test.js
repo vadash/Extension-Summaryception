@@ -186,6 +186,8 @@ describe('microfiche panels', () => {
             queuedTokenBudget: 32000,
             memoryMode: MEMORY_MODES.MICROFICHE,
             microficheGeometry: 'google',
+            microficheCellWidth: 8,
+            microficheCellHeight: 22,
             microficheImageCap: 8,
             microficheKeepRaw: 0,
         };

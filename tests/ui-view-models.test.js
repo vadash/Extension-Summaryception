@@ -406,6 +406,8 @@ async function sealRawPages() {
         ...windowSettings({
             memoryMode: MEMORY_MODES.MICROFICHE,
             microficheGeometry: 'google',
+            microficheCellWidth: 8,
+            microficheCellHeight: 22,
             microficheFrameSize: 1568,
             microficheImageCap: 5,
             microficheKeepRaw: 0,

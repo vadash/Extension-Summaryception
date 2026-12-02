@@ -44,6 +44,8 @@ const MICROFICHE_SETTINGS = {
     microficheGeometry: 'google',
     microficheKeepRaw: 0,
     microficheImageCap: 8,
+    microficheCellWidth: 8,
+    microficheCellHeight: 22,
     microficheFrameSize: 512,
 };
 

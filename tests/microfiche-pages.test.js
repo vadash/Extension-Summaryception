@@ -193,9 +193,9 @@ describe('microfiche frozen-raw plan', () => {
         const slice = makeRawChatSlice(3);
         const plan = buildMicroficheRawPlan(slice, settings, {});
         const pages = buildMicrofichePageTexts(slice, plan.shape).imageTexts;
-        expect(plan.effectiveCap).toBe(3);
-        expect(plan.imageTexts).toEqual(pages.slice(0, 3));
-        expect(plan.rawTexts).toEqual(pages.slice(3));
+        expect(plan.effectiveCap).toBe(4);
+        expect(plan.imageTexts).toEqual(pages.slice(0, 4));
+        expect(plan.rawTexts).toEqual(pages.slice(4));
     });
 });
 
@@ -364,7 +364,7 @@ describe('microfiche hashMicroficheShape', () => {
         expect(hashMicroficheShape({ ...shape, frameTokenEstimate: 999 })).toBe(
             hashMicroficheShape(shape),
         );
-        expect(hashMicroficheShape({ ...shape, frameTokenEstimate: 3136, imageBudget: 5 })).toBe(
+        expect(hashMicroficheShape({ ...shape, frameTokenEstimate: 2450, imageBudget: 5 })).toBe(
             hashMicroficheShape(shape),
         );
     });

@@ -208,14 +208,14 @@ export const MICROFICHE_GEOMETRY_NAMES = Object.freeze(['anthropic', 'google', '
 export const MICROFICHE_GEOMETRY_PRESETS = Object.freeze({
     anthropic: Object.freeze({
         font: '8x13',
-        cellWidth: 11,
-        cellHeight: 16,
+        cellWidth: 14,
+        cellHeight: 20,
         variant: 'bw',
         stopwordDim: false,
         columns: 1,
         lineRepeat: 1,
         frameSize: 1568,
-        frameTokenEstimate: 3136,
+        frameTokenEstimate: 2450,
         imageBudget: 5,
         readers: Object.freeze(['anthropic']),
     }),
@@ -457,8 +457,8 @@ export const defaultSettings = Object.freeze({
     // Old chat photos stay off until the user opts in on the mode picker.
     microficheFrozenRawImages: false,
     microficheFont: '8x13',
-    microficheCellWidth: 11,
-    microficheCellHeight: 16,
+    microficheCellWidth: 14,
+    microficheCellHeight: 20,
     microficheVariant: 'bw',
     microficheStopwordDim: false,
     microficheColumns: 1,

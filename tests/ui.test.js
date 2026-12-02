@@ -89,6 +89,8 @@ describe('context limit and trigger gauge UI models', () => {
             queuedTokenBudget: 32000,
             memoryMode: MEMORY_MODES.MICROFICHE,
             microficheGeometry: 'google',
+            microficheCellWidth: 8,
+            microficheCellHeight: 22,
             microficheFrameSize: 512,
             microficheImageCap: 8,
             microficheKeepRaw: 0,
