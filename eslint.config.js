@@ -238,7 +238,7 @@ export default [
         },
     },
     {
-        files: ['scripts/**/*.js', '.husky/**/*.js', '.husky/**/*.mjs'],
+        files: ['scripts/**/*.js', '.husky/**/*.js', '.husky/**/*.mjs', 'proto/**/*.mjs'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'module',
