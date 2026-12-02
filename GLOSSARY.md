@@ -428,3 +428,7 @@ _Avoid_: injection block, memory prompt
 The outgoing prompt sequence — chronological presets, then memories in seal order, then raw images in seal order, then raw text in chat order — which the image form never reorders.
 Code: `expandMicrofichePromptChat` (src/core/microfiche-transport.js)
 _Avoid_: prompt order, send order
+
+**Image Drop**:
+A gateway reply that covers none of the request's images, billed at text-only tokens; the proxy fails the turn instead of replaying imageless text.
+_Avoid_: silent drop
