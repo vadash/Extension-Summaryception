@@ -174,7 +174,13 @@ The layers summarize the story. The Auditor tracks the state. One knows what hap
 
 ### Preset
 
-Try it with [ff_summaryception_5.5.0.json](docs/preset/ff_summaryception_5.5.0.json)
+Few my presets edits.
+
+1) [sola_glm_513.json](docs/preset/sola_glm_513.json)
+
+2) [aria_glm_101.json](docs/preset/aria_glm_101.json)
+
+3) [ff_micro_glm_scene_plan_802.json](docs/preset/ff_micro_glm_scene_plan_802.json)
 
 ## Slash commands
 
