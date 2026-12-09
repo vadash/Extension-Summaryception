@@ -269,6 +269,10 @@ Activate "Braille Guard Mask". The status line under the toggle names the active
 
 The mask applies to `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, and `carbon` model names, matched case-insensitively anywhere in the name. Any other model keeps normal spaces. `$$ JB` names this Guard Mask feature; `$$`, braille blanks, and echoed `U+2550` double horizontal bars fold to a space either way. Mask User Role works independently: the role rewrite runs first, then the whitespace mask, so either toggle works alone.
 
+### More extensions
+
+Reduce GLM slop https://github.com/vadash/redpen
+
 ## License
 
 AGPL-3.0-or-later. See [LICENSE](LICENSE).
