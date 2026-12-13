@@ -73,6 +73,19 @@ describe('summarizer output hygiene', () => {
             expect(result.text).not.toContain('[NARRATIVE]');
         });
 
+        it.each([
+            ['<thinking>', '</thinking>'],
+            ['<|channel>thought', '<channel|>'],
+        ])('removes %s reasoning before stripping delimiters', async (open, close) => {
+            const answer = `<narrative>\nMira crossed the flooded bridge.\n</narrative>\n${SCENE_TIME_LINE}`;
+            const result = await processRaw(
+                `${open}Internal reasoning.${close}<output>${answer}</output>`,
+            );
+
+            expect(result.status).toBe('success');
+            expect(result.text).toBe(answer);
+        });
+
         it('strips a configured marker inside the body', async () => {
             const raw = `<narrative>\nMira crossed the bridge.[NOISE]The town slept.\n</narrative>\n${SCENE_TIME_LINE}`;
 

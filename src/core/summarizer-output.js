@@ -48,12 +48,6 @@ function cleanSummarizerOutput(raw, policy) {
     // pattern must never see the pre-normalization spelling.
     text = normalizeStructuralHeaderLines(text);
 
-    for (const pattern of policy?.stripPatterns || []) {
-        while (text.includes(pattern)) {
-            text = text.replace(pattern, '');
-        }
-    }
-
     const blockPatterns = [
         /<\|channel>thought[\s\S]*?<channel\|>/gi,
         /<thinking>[\s\S]*?<\/thinking>/gi,
@@ -70,6 +64,12 @@ function cleanSummarizerOutput(raw, policy) {
             text = text.replace(regex, '$1');
         } else {
             text = text.replace(regex, '');
+        }
+    }
+
+    for (const pattern of policy?.stripPatterns || []) {
+        while (text.includes(pattern)) {
+            text = text.replace(pattern, '');
         }
     }
 
