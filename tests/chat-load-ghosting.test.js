@@ -1,9 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { onAppReady } from '../src/entry/events.js';
 import { initRefreshPort } from '../src/foundation/refresh.js';
-import { EXTENSION_PROMPT_POSITIONS, EXTENSION_PROMPT_ROLES } from '../src/foundation/constants.js';
-import { updateContinuityInjection } from '../src/features/continuity-injection.js';
 import {
     installSummaryContext,
     makeForegroundGate,
@@ -12,9 +10,6 @@ import {
     makeSummaryStore,
 } from './test-helpers.js';
 
-// The temporary guard hides this renderer; the mock below forces it off.
-vi.mock('../src/foundation/auditor-switch.js', () => ({ AUDITOR_DISABLED: false }));
-
 /** @type {import('../src/core/foreground-gate.js').ForegroundGate} */
 let gate;
 
@@ -22,7 +17,7 @@ let gate;
 // tests pin the same wiring so reconcile's refreshPreview reaches them.
 beforeEach(() => {
     const writer = makeMemoryInjectionWriter();
-    initRefreshPort({ updateInjection: writer.update, updateContinuityInjection });
+    initRefreshPort({ updateInjection: writer.update });
     gate = makeForegroundGate().gate;
 });
 
@@ -85,80 +80,5 @@ describe('Ghosting ownership sync across chat load', () => {
             'message-0',
             'message-1',
         ]);
-    });
-});
-
-describe('Continuity slot re-render across chat load', () => {
-    afterEach(() => {
-        gate = makeForegroundGate().gate;
-    });
-
-    function makeLoadedContinuity(overrides = {}) {
-        return {
-            turn_count: 1,
-            bonds: { 'Quipsy↔User': { bond: 2, sparks: 0, grudge: 0 } },
-            agendas: {},
-            gm_notes: [],
-            physics: {
-                location: 'Salon',
-                environment: '',
-                posture_and_position: '',
-                contact_points: '',
-                clothing_state: '',
-            },
-            ...overrides,
-        };
-    }
-
-    it('re-renders the continuity slot from the loaded chat checkpoint on app ready', async () => {
-        const chat = [makeMessage({ scId: 'message-0' }), makeMessage({ scId: 'message-1' })];
-        chat[1].extra.summaryception_continuity = makeLoadedContinuity();
-        const setExtensionPrompt = vi.fn();
-        installSummaryContext({
-            chat,
-            metadata: { summaryception: makeSummaryStore() },
-            settings: { continuityEnabled: true },
-            setExtensionPrompt,
-        });
-        gate = makeForegroundGate().gate;
-
-        await onAppReady({ gate });
-
-        const continuityCall = setExtensionPrompt.mock.calls.find(
-            ([name]) => name === 'summaryception_continuity',
-        );
-        expect(continuityCall).toBeDefined();
-        expect(continuityCall[1]).toContain('<active_continuity>');
-        expect(continuityCall[1]).toContain('BOND +2');
-        expect(continuityCall[2]).toBe(EXTENSION_PROMPT_POSITIONS.IN_CHAT);
-        expect(continuityCall[5]).toBe(EXTENSION_PROMPT_ROLES.SYSTEM);
-
-        const memoryCall = setExtensionPrompt.mock.calls.find(
-            ([name]) => name === 'summaryception',
-        );
-        expect(memoryCall).toBeDefined();
-    });
-
-    it('clears the continuity slot when the loaded chat has no continuity state', async () => {
-        const chat = [makeMessage({ scId: 'message-0' })];
-        const setExtensionPrompt = vi.fn();
-        installSummaryContext({
-            chat,
-            metadata: { summaryception: makeSummaryStore() },
-            settings: { continuityEnabled: true },
-            setExtensionPrompt,
-        });
-        gate = makeForegroundGate().gate;
-
-        await onAppReady({ gate });
-
-        expect(setExtensionPrompt).toHaveBeenCalledWith(
-            'summaryception_continuity',
-            '',
-            EXTENSION_PROMPT_POSITIONS.NONE,
-            0,
-            false,
-            EXTENSION_PROMPT_ROLES.SYSTEM,
-        );
     });
 });

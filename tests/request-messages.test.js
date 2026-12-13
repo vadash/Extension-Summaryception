@@ -151,14 +151,3 @@ describe('summarizer request messages', () => {
         expect(request.recall.indexOf('repair:')).toBeGreaterThan(limitsIndex);
     });
 });
-
-describe('auditor request messages', () => {
-    it('substitutes prior state and turns without recall or repair messages', async () => {
-        const request = await assemble({ metadata: { kind: 'auditor' } });
-        expect(request.prompt).toContain('PASSAGE BODY');
-        expect(request.prompt).toContain('PRIOR BODY');
-        expect(request.recall).toBe('');
-        expect(request.repairRecall).toBe('');
-        expect(request.repairPrompt).toBe('');
-    });
-});

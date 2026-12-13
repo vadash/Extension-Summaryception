@@ -1,15 +1,10 @@
 import { defaultSettings, UI_MODES } from '../foundation/constants.js';
-import {
-    EXECUTION_TRIGGER_AUDITOR,
-    EXECUTION_TRIGGER_L0,
-    EXECUTION_TRIGGER_PROMO,
-} from '../foundation/prompt-parts.js';
+import { EXECUTION_TRIGGER_L0, EXECUTION_TRIGGER_PROMO } from '../foundation/prompt-parts.js';
 import {
     LAYER0_REPAIR_RECALL_BODY,
     PROMOTION_REPAIR_RECALL_BODY,
 } from '../foundation/prompt-constants.js';
 import {
-    AUDITOR_CHAIN,
     CONNECTION_ROUTES,
     NARRATIVE_CHAIN,
     PROVIDER_SETTING_KEYS,
@@ -72,7 +67,7 @@ const ROUTE_IDENTITY_KEYS = Object.freeze({
  * provenance the dispatch constructors build. Downstream, the request path
  * consumes the resolved CallProfile and never reads `kind`.
  * @typedef {object} SummarizerCallMetadata
- * @property {'layer0' | 'promotion' | 'regenerate' | 'auditor' | string} [kind] - Call category
+ * @property {'layer0' | 'promotion' | 'regenerate' | string} [kind] - Call category
  * @property {[number, number]} [sourceRange] - Source chat index range
  * @property {import('./chatutils.js').PassageRegexStats} [regexStats] - Passage regex stats
  * @property {string} [passageNames] - Comma-joined census of the passage's recurring character names, for the Refusal Guard shape signal
@@ -209,9 +204,6 @@ function resolveSystemPrompt(settings, kind) {
             defaultSettings.promotionSystemPrompt,
         );
     }
-    if (kind === 'auditor') {
-        return getStringSetting(settings.auditorSystemPrompt, defaultSettings.auditorSystemPrompt);
-    }
     return getStringSetting(
         settings.summarizerSystemPrompt,
         defaultSettings.summarizerSystemPrompt,
@@ -232,16 +224,12 @@ function resolveUserPromptTemplate(settings, call) {
               )
             : getStringSetting(settings.promotionUserPrompt, defaultSettings.promotionUserPrompt);
     }
-    if (call.kind === 'auditor') {
-        return getStringSetting(settings.auditorUserPrompt, defaultSettings.auditorUserPrompt);
-    }
     return getStringSetting(settings.summarizerUserPrompt, defaultSettings.summarizerUserPrompt);
 }
 
 /**
  * The family's recall body: the editable setting for the first attempt, the
- * frozen repair tasks for a repair retry. The Auditor carries none, so its
- * request stays two messages (ADR-0033).
+ * frozen repair tasks for a repair retry.
  * @param {ExtensionSettings} settings
  * @param {SummarizerCallMetadata} call
  * @returns {string}
@@ -253,9 +241,6 @@ function resolveRecallBody(settings, call) {
         return call.promotionRepair
             ? PROMOTION_REPAIR_RECALL_BODY
             : getStringSetting(settings.promotionRecallBody, defaultSettings.promotionRecallBody);
-    }
-    if (call.kind === 'auditor') {
-        return '';
     }
     return getStringSetting(settings.layer0RecallBody, defaultSettings.layer0RecallBody);
 }
@@ -270,9 +255,6 @@ function resolveRepairRecallBody(call) {
     if (call.kind === 'promotion') {
         return PROMOTION_REPAIR_RECALL_BODY;
     }
-    if (call.kind === 'auditor') {
-        return '';
-    }
     return LAYER0_REPAIR_RECALL_BODY;
 }
 
@@ -285,9 +267,6 @@ function resolveRepairRecallBody(call) {
 function resolveTriggerLine(kind) {
     if (kind === 'promotion') {
         return EXECUTION_TRIGGER_PROMO;
-    }
-    if (kind === 'auditor') {
-        return EXECUTION_TRIGGER_AUDITOR;
     }
     return EXECUTION_TRIGGER_L0;
 }
@@ -371,18 +350,13 @@ function buildProvenance(call) {
 }
 
 /**
- * Resolve the ordered failover series for one call. Non-auditor families run
- * the Narrative Chain; a separated Auditor (ADR-0009) runs its own hops and
- * optionally appends the Narrative Chain as the last-resort failover. Both
- * chain shapes come from the route catalogue (ADR-0026).
+ * Resolve the ordered failover series for one call. Every family runs the
+ * Narrative Chain, whose shape comes from the route catalogue (ADR-0026).
  * @param {ExtensionSettings} settings
  * @param {string} [kind]
  * @returns {CallProfileRoute[]}
  */
 function resolveRouteSeries(settings, kind) {
-    if (kind === 'auditor') {
-        return resolveAuditorRouteSeries(settings);
-    }
     return resolveNarrativeRouteSeries(settings, kind === 'promotion');
 }
 
@@ -442,26 +416,6 @@ function resolveNarrativeFallbackHop(settings, isPromotion, primary) {
         connection,
         timeoutMs: resolveRouteTimeoutMs(settings[route.timeoutKey], isPromotion),
     };
-}
-
-/**
- * Resolve the Auditor series: inherit keeps the Narrative Chain identical to
- * a Layer 0 call; a separated Auditor runs its single hop with no failover
- * (ADR-0009); the Catch-up Window recovers a missed audit.
- * @param {ExtensionSettings} settings
- * @returns {CallProfileRoute[]}
- */
-function resolveAuditorRouteSeries(settings) {
-    const primaryRoute = CONNECTION_ROUTES[AUDITOR_CHAIN.primary];
-    if (!isProviderRouteSource(primaryRoute, resolveRouteSource(settings, primaryRoute))) {
-        return resolveNarrativeRouteSeries(settings, false);
-    }
-    return [
-        {
-            connection: buildRouteConnection(settings, primaryRoute),
-            timeoutMs: resolveRouteTimeoutMs(settings[primaryRoute.timeoutKey], false),
-        },
-    ];
 }
 
 /**

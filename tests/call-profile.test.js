@@ -11,8 +11,6 @@ describe('resolveCallProfile prompts', () => {
         promotionSystemPrompt: 'PROMO-SYS',
         promotionUserPrompt: 'PROMO-USER',
         promotionRepairPrompt: 'PROMO-REPAIR',
-        auditorSystemPrompt: 'AUD-SYS',
-        auditorUserPrompt: 'AUD-USER',
         summarizerRepairPrompt: 'L0-REPAIR',
     });
 
@@ -28,10 +26,6 @@ describe('resolveCallProfile prompts', () => {
         const promotion = resolveCallProfile(promptSettings, { kind: 'promotion' }).policy;
         expect(promotion.systemPrompt).toBe('PROMO-SYS');
         expect(promotion.userPromptTemplate).toBe('PROMO-USER');
-
-        const auditor = resolveCallProfile(promptSettings, { kind: 'auditor' }).policy;
-        expect(auditor.systemPrompt).toBe('AUD-SYS');
-        expect(auditor.userPromptTemplate).toBe('AUD-USER');
     });
 
     it('picks the promotion repair prompt only for a promotion repair dispatch', () => {
@@ -48,13 +42,13 @@ describe('resolveCallProfile prompts', () => {
     it('falls back to the default prompts for malformed non-string settings', () => {
         const broken = makeSummarySettings({
             summarizerSystemPrompt: 42,
-            auditorUserPrompt: null,
+            summarizerUserPrompt: null,
         });
         expect(resolveCallProfile(broken, { kind: 'layer0' }).policy.systemPrompt).toBe(
             defaultSettings.summarizerSystemPrompt,
         );
-        expect(resolveCallProfile(broken, { kind: 'auditor' }).policy.userPromptTemplate).toBe(
-            defaultSettings.auditorUserPrompt,
+        expect(resolveCallProfile(broken, { kind: 'layer0' }).policy.userPromptTemplate).toBe(
+            defaultSettings.summarizerUserPrompt,
         );
     });
 
@@ -74,9 +68,6 @@ describe('resolveCallProfile prompts', () => {
         ).toBe('L0-REPAIR');
         expect(
             resolveCallProfile(promptSettings, { kind: 'promotion' }).policy.repairPromptTemplate,
-        ).toBe('');
-        expect(
-            resolveCallProfile(promptSettings, { kind: 'auditor' }).policy.repairPromptTemplate,
         ).toBe('');
     });
 
@@ -161,9 +152,6 @@ describe('resolveCallProfile health bucket', () => {
         expect(resolveCallProfile(settings, { kind: 'regenerate' }).policy.healthBucket).toBe(
             'layer0',
         );
-        expect(resolveCallProfile(settings, { kind: 'auditor' }).policy.healthBucket).toBe(
-            'layer0',
-        );
     });
 });
 
@@ -226,77 +214,11 @@ describe('resolveCallProfile connections', () => {
     });
 });
 
-describe('resolveCallProfile auditor route walk', () => {
-    const narrativeFallbackSettings = {
-        requestTimeoutSeconds: 30,
-        fallbackConnectionSource: 'profile',
-        fallbackConnectionProfileId: 'backup',
-        fallbackRequestTimeoutSeconds: 50,
-    };
-
-    it('keeps the narrative route walk on inherit so the chains stay identical', () => {
-        const settings = makeSummarySettings(narrativeFallbackSettings);
-        const auditor = resolveCallProfile(settings, { kind: 'auditor' }).policy.routes;
-        const layer0 = resolveCallProfile(settings, { kind: 'layer0' }).policy.routes;
-        expect(auditor).toEqual(layer0);
-        expect(auditor).toHaveLength(2);
-        expect(auditor[0].connection).toBe(settings);
-    });
-
-    it('builds a dedicated primary hop for the default source', () => {
-        const settings = makeSummarySettings({
-            auditorConnectionSource: 'default',
-            auditorSummarizerResponseLength: 400,
-            auditorRequestTimeoutSeconds: 45,
-        });
-        const routes = resolveCallProfile(settings, { kind: 'auditor' }).policy.routes;
-        expect(routes).toHaveLength(1);
-        expect(routes[0].connection).not.toBe(settings);
-        expect(routes[0].connection.connectionSource).toBe('default');
-        expect(routes[0].connection.summarizerResponseLength).toBe(400);
-        expect(routes[0].timeoutMs).toBe(45000);
-    });
-
-    it('carries the profile id on the profile source', () => {
-        const settings = makeSummarySettings({
-            auditorConnectionSource: 'profile',
-            auditorConnectionProfileId: 'aud-1',
-        });
-        const routes = resolveCallProfile(settings, { kind: 'auditor' }).policy.routes;
-        expect(routes[0].connection.connectionSource).toBe('profile');
-        expect(routes[0].connection.connectionProfileId).toBe('aud-1');
-    });
-
-    it('keeps a dedicated auditor route outside the narrative fallback chain', () => {
-        const settings = makeSummarySettings({
-            auditorConnectionSource: 'profile',
-            auditorConnectionProfileId: 'aud-1',
-            auditorRequestTimeoutSeconds: 31,
-            ...narrativeFallbackSettings,
-        });
-        const routes = resolveCallProfile(settings, { kind: 'auditor' }).policy.routes;
-        expect(routes).toHaveLength(1);
-        expect(routes[0].connection.connectionProfileId).toBe('aud-1');
-        expect(routes[0].timeoutMs).toBe(31000);
-    });
-
-    it('applies the layer0 hard fallback to malformed auditor timeouts', () => {
-        const settings = makeSummarySettings({
-            auditorConnectionSource: 'profile',
-            auditorConnectionProfileId: 'aud-1',
-            auditorRequestTimeoutSeconds: 0,
-        });
-        const routes = resolveCallProfile(settings, { kind: 'auditor' }).policy.routes;
-        expect(routes[0].timeoutMs).toBe(120000);
-    });
-});
-
 describe('resolveCallProfile guard flags', () => {
     it.each([
         ['layer0', true, true],
         ['regenerate', true, true],
         ['promotion', true, false],
-        ['auditor', false, false],
     ])('resolves compression and the frozen size band for %s', (kind, compression, guarded) => {
         const policy = resolveCallProfile(makeSummarySettings({ layer0SummaryTokenTarget: 300 }), {
             kind,
@@ -389,7 +311,6 @@ describe('resolveCallProfile label', () => {
                 mergedSnippetCount: 2,
             }).policy.label,
         ).toBe('promotion L1 -> L2 (2 snippets)');
-        expect(resolveCallProfile(settings, { kind: 'auditor' }).policy.label).toBe('auditor');
     });
 
     it('falls back to the raw category and the generic summarizer label', () => {
@@ -452,7 +373,7 @@ describe('resolveCallProfile provenance', () => {
 
     it('carries provenance keys and never leaks route or repair flags', () => {
         const { provenance } = resolveCallProfile(makeSummarySettings(), {
-            kind: 'auditor',
+            kind: 'layer0',
             useFallback: true,
             layer0Repair: true,
         });

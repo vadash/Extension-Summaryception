@@ -9,10 +9,9 @@ import {
     syncGuardMaskMemoryControl,
     syncGuardMaskModelStatus,
 } from '../src/entry/ui-bind.js';
-import { initConnectionUI, syncConnectionPanels } from '../src/entry/ui-connection.js';
 import { getSettings } from '../src/foundation/settings.js';
-import { syncEnabledContent } from '../src/entry/ui.js';
 import { bindUIEvents } from '../src/entry/ui-events.js';
+import { syncEnabledContent } from '../src/entry/ui.js';
 import { initSettingsTabs } from '../src/entry/ui-tabs.js';
 import { updateSnippetBrowser } from '../src/entry/ui-snippets.js';
 import { createJQueryHarness, installSummaryContext } from './test-helpers.js';
@@ -21,6 +20,25 @@ vi.mock('../src/entry/ui.js', async (importOriginal) => ({
     ...(await importOriginal()),
     updateUI: vi.fn(),
 }));
+
+describe('enabled content chrome', () => {
+    it('shows the remembered panel beside the Off banner while Off', () => {
+        const dom = createJQueryHarness();
+        globalThis.$ = dom.$;
+
+        syncEnabledContent({
+            off: true,
+            easyPanel: false,
+            advancedPanel: true,
+            stop: false,
+            resume: false,
+        });
+
+        expect(dom.element('#sc_off_content').isVisible()).toBe(true);
+        expect(dom.element('#sc_enabled_content').isVisible()).toBe(true);
+        expect(dom.element('#sc_stop_summarize').isVisible()).toBe(false);
+    });
+});
 
 describe('live settings panels', () => {
     it.each([
@@ -71,27 +89,6 @@ describe('live settings panels', () => {
         installSummaryContext({ settings: { uiMode: 'easy' } });
         updateSnippetBrowser();
         expect(browser.children().length).toBe(0);
-    });
-});
-
-describe('disabled Auditor UI', () => {
-    it('hides Auditor controls even when the Advanced view requests continuity', () => {
-        const dom = createJQueryHarness();
-        globalThis.$ = dom.$;
-
-        syncEnabledContent({
-            off: false,
-            easyPanel: false,
-            advancedPanel: true,
-            continuitySection: true,
-            stop: true,
-            resume: false,
-        });
-
-        expect(dom.element('#sc_continuity_section').isVisible()).toBe(false);
-        expect(dom.element('#sc_continuity_connections').isVisible()).toBe(false);
-        expect(dom.element('[data-sc-prompt-tab="auditor"]').isVisible()).toBe(false);
-        expect(dom.element('#sc_enabled_content').isVisible()).toBe(true);
     });
 });
 
@@ -243,78 +240,6 @@ describe('data-attr setting binding engine', () => {
         dom.trigger('change', '#sc_memory_token_budget_val');
         expect(getSettings().memoryTokenBudget).toBe(24000);
         expect(dom.element('#sc_memory_token_budget').val()).toBe(24000);
-    });
-});
-
-describe('connection route panels', () => {
-    const AUDITOR_ATTRS = {
-        '#summaryception_auditor_connection_source': {
-            'data-sc-setting': 'auditorConnectionSource',
-        },
-        '#summaryception_auditor_connection_profile': {
-            'data-sc-setting': 'auditorConnectionProfileId',
-        },
-        '#sc_auditor_summarizer_response_length': {
-            type: 'number',
-            'data-sc-setting': 'auditorSummarizerResponseLength',
-            'data-sc-type': 'number',
-            'data-sc-fallback': '0',
-        },
-    };
-
-    beforeEach(() => {
-        installSummaryContext({});
-    });
-    afterEach(() => {
-        delete globalThis.document;
-    });
-
-    it('binds the auditor route and syncs the inherited defaults at init', () => {
-        const dom = createJQueryHarness({ attributes: AUDITOR_ATTRS });
-        globalThis.$ = dom.$;
-        globalThis.document = {};
-
-        initConnectionUI();
-
-        expect(dom.element('#summaryception_auditor_response_length_row').isVisible()).toBe(false);
-        expect(dom.element('#summaryception_auditor_timeout_row').isVisible()).toBe(false);
-
-        dom.element('#summaryception_auditor_connection_source').val('profile');
-        dom.trigger('change', '#summaryception_auditor_connection_source');
-        expect(getSettings().auditorConnectionSource).toBe('profile');
-
-        dom.element('#sc_auditor_summarizer_response_length').val('400');
-        dom.trigger('input', '#sc_auditor_summarizer_response_length');
-        expect(getSettings().auditorSummarizerResponseLength).toBe(400);
-    });
-
-    it('hides the auditor rows while the Auditor inherits Layer 0', () => {
-        const dom = createJQueryHarness({ attributes: AUDITOR_ATTRS });
-        globalThis.$ = dom.$;
-
-        syncConnectionPanels(getSettings());
-
-        expect(dom.element('#summaryception_auditor_response_length_row').isVisible()).toBe(false);
-        expect(dom.element('#summaryception_auditor_timeout_row').isVisible()).toBe(false);
-        expect(dom.element('#summaryception_auditor_profile_settings').isVisible()).toBe(false);
-    });
-
-    it('shows the auditor rows once separated and the profile panel only for profiles', () => {
-        const dom = createJQueryHarness({ attributes: AUDITOR_ATTRS });
-        globalThis.$ = dom.$;
-        const settings = getSettings();
-
-        settings.auditorConnectionSource = 'default';
-        syncConnectionPanels(settings);
-
-        expect(dom.element('#summaryception_auditor_response_length_row').isVisible()).toBe(true);
-        expect(dom.element('#summaryception_auditor_timeout_row').isVisible()).toBe(true);
-        expect(dom.element('#summaryception_auditor_profile_settings').isVisible()).toBe(false);
-
-        settings.auditorConnectionSource = 'profile';
-        syncConnectionPanels(settings);
-
-        expect(dom.element('#summaryception_auditor_profile_settings').isVisible()).toBe(true);
     });
 });
 

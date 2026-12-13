@@ -359,59 +359,6 @@ describe('RequestRunner.run', () => {
             ]);
         });
 
-        it('walks the inherited narrative chain for an inherit-sourced auditor on hard failover', async () => {
-            connectionMocks.sendSummarizerRequest
-                .mockRejectedValueOnce(new Error('Failed to fetch'))
-                .mockResolvedValueOnce(VALID_SUMMARY);
-
-            const settings = makeSummarySettings({
-                auditorConnectionSource: 'inherit',
-                requestTimeoutSeconds: 33,
-                fallbackConnectionSource: 'profile',
-                fallbackConnectionProfileId: 'backup',
-                fallbackRequestTimeoutSeconds: 34,
-            });
-            const profile = resolveCallProfile(settings, { kind: 'auditor' });
-
-            const { outcome } = runRequest({ settings, profile });
-            const result = await outcome;
-
-            expect(result.status).toBe('completed');
-            expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(2);
-            const calls = connectionMocks.sendSummarizerRequest.mock.calls;
-            expect(calls[0][0].settings).toBe(settings);
-            expect(calls[1][0].settings.connectionProfileId).toBe('backup');
-            // Route timeouts are resolved by the Call Profile, not read live.
-            expect(profile.policy.routes.map((route) => route.timeoutMs)).toEqual([33000, 34000]);
-        });
-
-        it('runs a separated auditor as one hop with no failover', async () => {
-            vi.useFakeTimers();
-            connectionMocks.sendSummarizerRequest
-                .mockRejectedValueOnce(new Error('timeout'))
-                .mockResolvedValueOnce(VALID_SUMMARY);
-
-            const settings = makeSummarySettings({
-                auditorConnectionSource: 'profile',
-                auditorConnectionProfileId: 'aud-1',
-                auditorRequestTimeoutSeconds: 31,
-            });
-            const profile = resolveCallProfile(settings, { kind: 'auditor' });
-
-            const { outcome: pending } = runRequest({ settings, profile });
-            await vi.runAllTimersAsync();
-            const outcome = await pending;
-
-            expect(outcome.status).toBe('completed');
-            expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(2);
-            const calls = connectionMocks.sendSummarizerRequest.mock.calls;
-            expect(calls[0][0].settings.connectionProfileId).toBe('aud-1');
-            expect(calls[1][0].settings.connectionProfileId).toBe('aud-1');
-            // The single hop retries itself; there is no second connection to fail over to.
-            expect(profile.policy.routes).toHaveLength(1);
-            expect(profile.policy.routes.map((route) => route.timeoutMs)).toEqual([31000]);
-        });
-
         it('probes the primary once after a prior call exhausted it and the fallback succeeded', async () => {
             vi.useFakeTimers();
             const settings = makeSummarySettings({

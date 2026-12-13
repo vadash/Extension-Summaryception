@@ -5,4 +5,4 @@ An ADR records a decision and why: a title and one to three sentences. Sections 
 ## Considered Options
 
 - **Keep the refactor narrative.** Rejected: git and the commit subject store it; 83% of ADRs grew past the shape.
-- **Cap total words.** Rejected: ADR-0017 carries six decisions, so a cap forces a seventh file or drops content.
+- **Cap total words.** Rejected: a decision with several constraints can exceed a word cap without adding unrelated content.

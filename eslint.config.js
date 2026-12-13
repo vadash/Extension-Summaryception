@@ -21,12 +21,6 @@ const jsdocDefinedTypes = [
     'SillyTavernStreamingProcessor',
     'SlashCommand',
     'SlashCommandParser',
-    'SummaryceptionAgenda',
-    'SummaryceptionContinuityBond',
-    'SummaryceptionContinuityFlags',
-    'SummaryceptionContinuityPhysics',
-    'SummaryceptionContinuityState',
-    'SummaryceptionContinuityStep',
     'SummaryceptionSnippet',
     'SummaryceptionPreservedMessage',
     'SummaryceptionStore',
@@ -34,7 +28,7 @@ const jsdocDefinedTypes = [
 
 export default [
     {
-        ignores: ['node_modules/**', 'dist/**', 'build/**', '.git/**', 'src/vendor/**'],
+        ignores: ['node_modules/**', 'dist/**', 'build/**', '.git/**'],
     },
     js.configs.recommended,
     prettierConfig,
@@ -69,7 +63,6 @@ export default [
                 { type: 'context', pattern: 'src/foundation/context.js' },
                 { type: 'logger', pattern: 'src/foundation/logger.js' },
                 { type: 'retry', pattern: 'src/foundation/retry.js' },
-                { type: 'constants', pattern: 'src/foundation/auditor-switch.js' },
                 {
                     type: 'state',
                     pattern: ['src/foundation/settings.js', 'src/foundation/chat-store.js'],

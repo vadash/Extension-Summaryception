@@ -2,7 +2,6 @@
     "$schema": "https://unpkg.com/knip@6/schema.json",
     "entry": ["index.js", "settings.html"],
     "project": ["src/**/*.js"],
-    "ignore": ["src/vendor/**"],
     "ignoreDependencies": ["lint-staged"],
     "ignoreBinaries": ["aider"]
 }

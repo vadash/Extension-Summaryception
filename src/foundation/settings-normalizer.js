@@ -90,7 +90,6 @@ export function normalizeSettings(settings) {
     const guardMaskCotSettingsNormalized = normalizeGuardMaskCotSettings(settings);
     normalizeVerbatimWindowSettings(settings);
     normalizeRequestTimeouts(settings);
-    const continuitySettingsNormalized = normalizeContinuitySettings(settings);
     const promptSettingsNormalized = normalizePromptSettings(settings);
     const unknownSettingsDropped = dropUnknownSettings(settings);
     return (
@@ -98,7 +97,6 @@ export function normalizeSettings(settings) {
         microficheSettingsNormalized ||
         roleMaskSettingsNormalized ||
         guardMaskCotSettingsNormalized ||
-        continuitySettingsNormalized ||
         promptSettingsNormalized ||
         unknownSettingsDropped
     );
@@ -223,24 +221,6 @@ function normalizeGuardMaskCotSettings(settings) {
  */
 function asSettingsRecord(settings) {
     return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (settings));
-}
-
-/**
- * Coerce the Continuity toggles to strict booleans; stored garbage reads as
- * off instead of tripping the audit gates.
- * @param {ExtensionSettings} settings
- * @returns {boolean} Whether settings were changed.
- */
-function normalizeContinuitySettings(settings) {
-    let changed = false;
-    for (const key of ['continuityEnabled']) {
-        const value = settings[key] === true;
-        if (settings[key] !== value) {
-            settings[key] = value;
-            changed = true;
-        }
-    }
-    return changed;
 }
 
 /**

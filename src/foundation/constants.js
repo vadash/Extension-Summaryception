@@ -1,6 +1,4 @@
 import {
-    DEFAULT_AUDITOR_SYSTEM_PROMPT,
-    DEFAULT_AUDITOR_USER_PROMPT,
     DEFAULT_INJECTION_TEMPLATE,
     DEFAULT_PROMOTION_REPAIR_PROMPT,
     DEFAULT_PROMOTION_SYSTEM_PROMPT,
@@ -319,11 +317,9 @@ export const SLIDER_LIMITS = Object.freeze({
     requestTimeoutSeconds: Object.freeze({ MIN: 60, MAX: 7200, STEP: 10 }),
     mergeRequestTimeoutSeconds: Object.freeze({ MIN: 60, MAX: 7200, STEP: 10 }),
     fallbackRequestTimeoutSeconds: Object.freeze({ MIN: 60, MAX: 7200, STEP: 10 }),
-    auditorRequestTimeoutSeconds: Object.freeze({ MIN: 60, MAX: 7200, STEP: 10 }),
     summarizerResponseLength: Object.freeze({ MIN: 0, MAX: null, STEP: 100 }),
     mergeSummarizerResponseLength: Object.freeze({ MIN: 0, MAX: null, STEP: 100 }),
     fallbackSummarizerResponseLength: Object.freeze({ MIN: 0, MAX: null, STEP: 100 }),
-    auditorSummarizerResponseLength: Object.freeze({ MIN: 0, MAX: null, STEP: 100 }),
     customMemoryDepth: Object.freeze({ MIN: 0, MAX: 10000, STEP: 1 }),
     microficheKeepRaw: Object.freeze({ MIN: 0, MAX: 10, STEP: 1 }),
     microficheImageCap: Object.freeze({ MIN: 1, MAX: 80, STEP: 1 }),
@@ -412,19 +408,10 @@ export function listNonEmptyLayers(store) {
 
 // ─── Default Settings ────────────────────────────────────────────────
 
-/**
- * Catch-up Window: one combined Auditor call covers at most this many
- * Exchanges (most recent first); it bounds coverage, never turn_count. The
- * injection slot reuses it to bound the depth shift a single catch-up causes.
- */
-export const CATCHUP_WINDOW_EXCHANGES = 4;
-
 export const defaultSettings = Object.freeze({
     enabled: true,
     // Latched by Stop; blocks only automatic cycles. Manual runs ignore it.
     autoPaused: false,
-    // Opt-in Continuity Auditor (issue #28); off until the user enables it.
-    continuityEnabled: false,
     memoryMode: MEMORY_MODES.BALANCED,
     cacheTtlMinutes: 30, // provider cache lifetime, Prefix Cache only
     // Decoupled from uiMode: which complexity panel (Easy/Advanced) to render,
@@ -474,8 +461,6 @@ export const defaultSettings = Object.freeze({
     promotionSystemPrompt: DEFAULT_PROMOTION_SYSTEM_PROMPT,
     promotionUserPrompt: DEFAULT_PROMOTION_USER_PROMPT,
     promotionRepairPrompt: DEFAULT_PROMOTION_REPAIR_PROMPT,
-    auditorSystemPrompt: DEFAULT_AUDITOR_SYSTEM_PROMPT,
-    auditorUserPrompt: DEFAULT_AUDITOR_USER_PROMPT,
     layer0RecallBody: LAYER0_RECALL_BODY,
     promotionRecallBody: PROMOTION_RECALL_BODY,
 
@@ -487,8 +472,6 @@ export const defaultSettings = Object.freeze({
     promotionPromptPreset: 'narrative', // 'narrative' | 'custom'
     promotionRepairPromptPreset: 'narrative', // 'narrative' | 'custom'
     promotionRecallPreset: 'narrative', // 'narrative' | 'custom'
-    auditorSystemPromptPreset: 'continuity', // 'continuity' | 'custom'
-    auditorPromptPreset: 'continuity', // 'continuity' | 'custom'
     applyRegexScripts: true, // true = apply ST's regex scripts to passage text before summarizing
     // true = also hide text-less messages (images, tool calls) inside the summarized
     // range. They carry no text to summarize, so without this they stay visible to the
@@ -517,8 +500,6 @@ export const defaultSettings = Object.freeze({
     traceMode: false,
     promptInputLogMode: false,
     promptOutputLogMode: false,
-    continuityStateLogMode: false,
-    continuityStateLogFullMode: false,
 
     // ─── Connection Settings ─────────────────────────────────────
     connectionSource: 'default', // 'default' | 'profile'
@@ -537,12 +518,6 @@ export const defaultSettings = Object.freeze({
     fallbackSummarizerResponseLength: 0,
     fallbackConnectionProfileId: '',
     fallbackRequestTimeoutSeconds: 120,
-
-    // Dedicated Continuity Auditor connection, separate from the Narrative Chain (ADR-0009).
-    auditorConnectionSource: 'inherit', // 'inherit' | 'default' | 'profile'
-    auditorSummarizerResponseLength: 0,
-    auditorConnectionProfileId: '',
-    auditorRequestTimeoutSeconds: 120, // auditor primary route
 });
 
 // ─── Prompt Presets ──────────────────────────────────────────────────
@@ -598,18 +573,6 @@ export const PROMPT_PROFILES = Object.freeze([
         'promotionRecallBody',
         'sc_promotion_recall_preset',
         'sc_promotion_recall_body',
-    ),
-    promptProfile(
-        'auditorSystemPromptPreset',
-        'auditorSystemPrompt',
-        'sc_auditor_system_prompt_preset',
-        'sc_auditor_system_prompt',
-    ),
-    promptProfile(
-        'auditorPromptPreset',
-        'auditorUserPrompt',
-        'sc_auditor_prompt_preset',
-        'sc_auditor_user_prompt',
     ),
 ]);
 

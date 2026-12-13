@@ -51,47 +51,6 @@ interface SummaryceptionSnippet {
     regenerated?: boolean;
 }
 
-interface SummaryceptionContinuityStep {
-    current: number;
-    max: number;
-}
-
-interface SummaryceptionContinuityBond {
-    bond: number;
-    sparks: number;
-    grudge: number;
-}
-
-interface SummaryceptionAgenda {
-    task: string;
-    step: SummaryceptionContinuityStep;
-    status: string;
-}
-
-interface SummaryceptionContinuityPhysics {
-    location: string;
-    environment: string;
-    posture_and_position: string;
-    contact_points: string;
-    clothing_state: string;
-}
-
-interface SummaryceptionContinuityFlags {
-    positive_interaction: boolean;
-    slight: boolean;
-    insult: boolean;
-    betrayal: boolean;
-    apology: boolean;
-}
-
-interface SummaryceptionContinuityState {
-    turn_count: number;
-    bonds: Record<string, SummaryceptionContinuityBond>;
-    agendas: Record<string, SummaryceptionAgenda>;
-    gm_notes: string[];
-    physics: SummaryceptionContinuityPhysics;
-}
-
 interface SummaryceptionStore {
     layers: SummaryceptionSnippet[][];
     preservedMessages: SummaryceptionPreservedMessage[];
@@ -102,7 +61,6 @@ interface SummaryceptionStore {
 interface ExtensionSettings {
     enabled: boolean;
     autoPaused: boolean;
-    continuityEnabled: boolean;
     configMode: string;
     uiMode: string;
     memoryMode: string;
@@ -147,10 +105,6 @@ interface ExtensionSettings {
     promotionUserPrompt: string;
     promotionRepairPromptPreset: string;
     promotionRepairPrompt: string;
-    auditorSystemPromptPreset: string;
-    auditorSystemPrompt: string;
-    auditorPromptPreset: string;
-    auditorUserPrompt: string;
     layer0RecallPreset: string;
     layer0RecallBody: string;
     promotionRecallPreset: string;
@@ -171,8 +125,6 @@ interface ExtensionSettings {
     traceMode: boolean;
     promptInputLogMode: boolean;
     promptOutputLogMode: boolean;
-    continuityStateLogMode: boolean;
-    continuityStateLogFullMode: boolean;
     connectionSource: string;
     summarizerResponseLength: number;
     connectionProfileId: string;
@@ -185,10 +137,6 @@ interface ExtensionSettings {
     fallbackSummarizerResponseLength: number;
     fallbackConnectionProfileId: string;
     fallbackRequestTimeoutSeconds: number;
-    auditorConnectionSource: string;
-    auditorSummarizerResponseLength: number;
-    auditorConnectionProfileId: string;
-    auditorRequestTimeoutSeconds: number;
 }
 
 interface GenerateRawMessage {

@@ -59,8 +59,8 @@ export function buildRecallBody({ compliance, leash, tasks }) {
 /**
  * Render the last request message from a recall body: the body, optional
  * attempt feedback, the `limits:` section, and the execution trigger as the
- * final line. An empty body means the family carries no recall block (the
- * Auditor), so the whole message is empty and the request stays two messages.
+ * final line. An empty body means the family carries no recall block, so the
+ * whole message is empty.
  * @param {object} args
  * @param {string} args.body - The recall body from `buildRecallBody` or a setting.
  * @param {string[]} [args.limits] - Volatile size and repair lines.
@@ -116,8 +116,6 @@ export const EXECUTION_TRIGGER_L0 =
     'Now write the <narrative> envelope and the current_date_time line.';
 
 export const EXECUTION_TRIGGER_PROMO = 'Now write the <narrative> envelope.';
-
-export const EXECUTION_TRIGGER_AUDITOR = 'Now output only the raw JSON state object.';
 
 function appendTaggedBlock(parts, tag, body) {
     if (isNonEmpty(body)) {

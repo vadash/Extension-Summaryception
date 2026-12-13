@@ -65,12 +65,9 @@ describe('buildCompressionPayloadFragments', () => {
     const settings = { layer0SummaryTokenTarget: 200 };
 
     it('returns no fragment when the call is not a compression call', () => {
-        expect(
-            buildCompressionPayloadFragments(
-                settings,
-                resolveCallProfile(settings, { kind: 'auditor' }),
-            ),
-        ).toBe('');
+        expect(buildCompressionPayloadFragments(settings, resolveCallProfile(settings, {}))).toBe(
+            '',
+        );
     });
 
     it('carries the budget hint and no sentence cap', () => {
@@ -109,9 +106,7 @@ describe('buildCompressionLimits', () => {
     const settings = { layer0SummaryTokenTarget: 200 };
 
     it('returns no limit lines when the call is not a compression call', () => {
-        expect(
-            buildCompressionLimits(settings, resolveCallProfile(settings, { kind: 'auditor' })),
-        ).toEqual([]);
+        expect(buildCompressionLimits(settings, resolveCallProfile(settings, {}))).toEqual([]);
     });
 
     it('states the Layer 0 sentence cap in the limits', () => {

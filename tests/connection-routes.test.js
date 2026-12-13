@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 import {
-    AUDITOR_CHAIN,
     CONNECTION_ROUTES,
     NARRATIVE_CHAIN,
     getRoutePanelIds,
@@ -92,18 +91,15 @@ describe('connection route catalogue', () => {
         ).toBe('profile');
     });
 
-    it('declares both chains over route ids that exist', () => {
+    it('declares the narrative chain over route ids that exist', () => {
         for (const id of [
             NARRATIVE_CHAIN.primary,
             NARRATIVE_CHAIN.promotionOverride,
             NARRATIVE_CHAIN.fallback,
-            AUDITOR_CHAIN.primary,
         ]) {
             expect(CONNECTION_ROUTES, id).toHaveProperty(id);
         }
         expect(NARRATIVE_CHAIN.primary).not.toBe(NARRATIVE_CHAIN.promotionOverride);
-        // The Auditor chain is a single hop (ADR-0009 as amended).
-        expect(Object.keys(AUDITOR_CHAIN)).toEqual(['primary']);
     });
 });
 

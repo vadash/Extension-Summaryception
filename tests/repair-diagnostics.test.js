@@ -50,7 +50,6 @@ describe('buildRepairDiagnostics', () => {
 
     it('honors an explicit violation flag for sections with no token bounds', () => {
         const diagnostics = buildRepairDiagnostics({
-            scope: 'auditor',
             sections: [
                 {
                     id: 'parse',
@@ -330,11 +329,6 @@ describe('layer0 retry tightening', () => {
         expect(
             resolveL0RetryBaseCap(
                 resolveCallProfile({ layer0SummaryTokenTarget: 200 }, { kind: 'promotion' }),
-            ),
-        ).toBeNull();
-        expect(
-            resolveL0RetryBaseCap(
-                resolveCallProfile({ layer0SummaryTokenTarget: 200 }, { kind: 'auditor' }),
             ),
         ).toBeNull();
     });

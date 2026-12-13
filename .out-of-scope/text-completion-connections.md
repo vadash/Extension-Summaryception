@@ -1,6 +1,6 @@
 # Non-Chat-Completion (Text Completion) Connections
 
-Summaryception targets chat-completion framing for its summarizer and auditor calls. On text-completion connections (koboldcpp, ooba, llama.cpp, and friends), correct request framing is the user's SillyTavern configuration responsibility, not something the extension detects, compensates for, or supports.
+Summaryception targets chat-completion framing for its summarizer calls. On text-completion connections (koboldcpp, ooba, llama.cpp, and friends), correct request framing is the user's SillyTavern configuration responsibility, not something the extension detects, compensates for, or supports.
 
 ## Why this is out of scope
 

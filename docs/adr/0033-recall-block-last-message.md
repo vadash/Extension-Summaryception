@@ -4,4 +4,4 @@ A summarizer call sends three messages: the system message holds the static decl
 
 ## Consequences
 
-A leading ` thinking` region is stripped before envelope validation, so leaked reasoning becomes a successful call, not a retry. The block is an editable Prompt Profile pair, and the Auditor is disabled behind one comment.
+A leading ` thinking` region is stripped before envelope validation, so leaked reasoning becomes a successful call, not a retry. The block is an editable Prompt Profile pair.

@@ -1,6 +1,6 @@
 # One prompt-mutation protocol at the Foreground Gate
 
-Every prompt slot write and every commit crosses the Foreground Gate, one instance built at the composition root; the gate — not the writer — decides run-now, queue, or re-run. The renderers are plain writers with no freeze self-check, and a regenerate or swipe drops the rerolled reply's Continuity Checkpoint (ADR-0017) inside the gate's pre-freeze window.
+Every prompt slot write and every commit crosses the Foreground Gate, one instance built at the composition root; the gate — not the writer — decides run-now, queue, or re-run. The renderers are plain writers with no freeze self-check.
 
 ## Considered Options
 
