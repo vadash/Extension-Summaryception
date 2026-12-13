@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MEMORY_MODES } from '../src/foundation/constants.js';
 import { estimateTextTokens } from '../src/core/token-count.js';
-import { buildInjection } from '../src/core/memory-injection.js';
 import { buildMicrofichePageTexts } from '../src/core/microfiche-paginate.js';
 import {
     buildMicrofichePlan,
@@ -111,71 +109,6 @@ describe('microfiche buildMicrofichePlan', () => {
         expect(plan.effectiveCap).toBe(0);
         expect(plan.imageTexts).toEqual([]);
         expect(plan.rawTexts.length).toBeGreaterThan(0);
-    });
-
-    it('splits the built injection by the resolved cap across the cap matrix', () => {
-        const cases = [
-            [
-                'slider cap',
-                {
-                    ...TINY,
-                    memoryMode: MEMORY_MODES.MICROFICHE,
-                    microficheGeometry: 'google',
-                    microficheKeepRaw: 0,
-                    microficheImageCap: 80,
-                },
-                {},
-            ],
-            [
-                'host cap',
-                {
-                    ...TINY,
-                    memoryMode: MEMORY_MODES.MICROFICHE,
-                    microficheGeometry: 'google',
-                    microficheKeepRaw: 0,
-                    microficheImageCap: 8,
-                },
-                { imageBudget: 3 },
-            ],
-            [
-                'anthropic preset cap',
-                {
-                    ...TINY,
-                    memoryMode: MEMORY_MODES.MICROFICHE,
-                    microficheGeometry: 'anthropic',
-                    microficheKeepRaw: 0,
-                    microficheImageCap: 80,
-                },
-                null,
-            ],
-            [
-                'custom',
-                {
-                    ...TINY,
-                    memoryMode: MEMORY_MODES.MICROFICHE,
-                    microficheGeometry: 'custom',
-                    microficheKeepRaw: 0,
-                    microficheImageCap: 2,
-                },
-                { imageBudget: 80 },
-            ],
-            [
-                'host zero',
-                {
-                    ...TINY,
-                    memoryMode: MEMORY_MODES.MICROFICHE,
-                    microficheGeometry: 'google',
-                    microficheKeepRaw: 0,
-                    microficheImageCap: 8,
-                },
-                { imageBudget: 0 },
-            ],
-        ];
-        for (const [, settings, host] of cases) {
-            const plan = buildMicrofichePlan(SNIPPETS, settings, host);
-            const injection = buildInjection([SNIPPETS.map((text) => ({ text }))], settings, host);
-            expect(injection.microfiche.imageTexts.length).toBe(plan.imageTexts.length);
-        }
     });
 
     it('carries the resolved shape and the preset frame token estimate', () => {

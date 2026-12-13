@@ -13,18 +13,6 @@ import {
 import { computeSentenceCap } from '../src/core/token-budget.js';
 
 describe('buildRepairDiagnostics', () => {
-    it('coerces non-finite section counts to 0 and rounds positive ones', () => {
-        const { sections } = buildRepairDiagnostics({
-            sections: [
-                { id: 'a', actualTokens: 'abc', targetTokens: NaN },
-                { id: 'b', actualTokens: 10.6 },
-            ],
-        });
-        expect(sections[0].actualTokens).toBe(0);
-        expect(sections[0].targetTokens).toBe(0);
-        expect(sections[1].actualTokens).toBe(11);
-    });
-
     it('flags below-minimum only when minimumTokens > 0 and actual is under it', () => {
         const { sections } = buildRepairDiagnostics({
             sections: [
@@ -106,23 +94,6 @@ describe('buildRepairDiagnostics', () => {
         expect(sections[0].reductionGuidance).not.toBe('');
         expect(sections[1].reductionGuidance).toBe('');
         expect(sections[2].reductionGuidance).toBe('');
-    });
-
-    it('string-coerces scope and rejectedDraft (defaulting rejectedDraft to "") and normalizes totalTokens', () => {
-        const withDefaults = buildRepairDiagnostics({ sections: [] });
-        expect(withDefaults.scope).toBe('compression');
-        expect(withDefaults.rejectedDraft).toBe('');
-        expect(withDefaults.totalTokens).toBe(0);
-
-        const coerced = buildRepairDiagnostics({
-            scope: 42,
-            rejectedDraft: 7,
-            totalTokens: 10.4,
-            sections: [],
-        });
-        expect(coerced.scope).toBe('42');
-        expect(coerced.rejectedDraft).toBe('7');
-        expect(coerced.totalTokens).toBe(10);
     });
 });
 

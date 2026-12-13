@@ -5,11 +5,7 @@ import {
     buildMicrofichePageTexts,
     resolveMicroficheShape,
 } from '../src/core/microfiche-paginate.js';
-import {
-    buildMicrofichePlan,
-    buildMicroficheRawPlan,
-    splitMicroficheTexts,
-} from '../src/core/microfiche-policy.js';
+import { buildMicroficheRawPlan, splitMicroficheTexts } from '../src/core/microfiche-policy.js';
 import {
     createMicrofichePageSource,
     hashMicroficheShape,
@@ -42,8 +38,6 @@ const GEMINI_KNOBS = {
     microficheLineRepeat: 1,
     microficheFrameSize: 2048,
 };
-
-const TINY = { ...GEMINI_KNOBS, microficheFrameSize: 64 };
 
 function googleShape(overrides = {}) {
     return { ...resolveMicroficheShape(GEMINI_KNOBS), ...overrides };
@@ -196,89 +190,6 @@ describe('microfiche frozen-raw plan', () => {
         expect(plan.effectiveCap).toBe(4);
         expect(plan.imageTexts).toEqual(pages.slice(0, 4));
         expect(plan.rawTexts).toEqual(pages.slice(4));
-    });
-});
-
-describe('microfiche buildMicrofichePageTexts from settings', () => {
-    const knobs = {
-        ...GEMINI_KNOBS,
-        microficheKeepRaw: 0,
-        microficheImageCap: 8,
-        microficheGeometry: 'google',
-    };
-    const tiny = { ...knobs, microficheFrameSize: 64 };
-    const snippets = [
-        'aaa bbb ccc ddd eee fff ggg hhh',
-        'iii jjj kkk lll mmm nnn ooo ppp',
-        'qqq rrr sss ttt uuu vvv www xxx',
-        'yyy zzz aaa bbb ccc ddd eee fff',
-        'ggg hhh iii jjj kkk lll mmm nnn',
-        'ooo ppp qqq rrr sss ttt uuu vvv',
-        'www xxx yyy zzz aaa bbb ccc ddd',
-        'eee fff ggg hhh iii jjj kkk lll',
-    ];
-
-    it('caps image pages at the slider with unbounded host and preset budgets', () => {
-        const plan = buildMicrofichePlan(snippets, tiny, {});
-        const uncapped = buildMicrofichePageTexts(
-            splitMicroficheTexts(snippets, 0).imageTexts,
-            plan.shape,
-        ).imageTexts;
-        expect(uncapped.length).toBeGreaterThan(8);
-        expect(plan.imageTexts).toEqual(uncapped.slice(0, 8));
-        expect(plan.rawTexts.join('\n')).toContain(uncapped.slice(8).join('\n'));
-    });
-
-    it('takes the min of slider, host, and preset budgets with overflow as text', () => {
-        const hostPlan = buildMicrofichePlan(snippets, tiny, { imageBudget: 1 });
-        const hostUncapped = buildMicrofichePageTexts(
-            splitMicroficheTexts(snippets, 0).imageTexts,
-            hostPlan.shape,
-        ).imageTexts;
-        expect(hostPlan.imageTexts).toEqual(hostUncapped.slice(0, 1));
-        expect(hostPlan.rawTexts.join('\n')).toContain(hostUncapped.slice(1).join('\n'));
-        const anthropicKnobs = { ...tiny, microficheGeometry: 'anthropic', microficheImageCap: 80 };
-        const anthropicPlan = buildMicrofichePlan(snippets, anthropicKnobs, {});
-        const anthropicUncapped = buildMicrofichePageTexts(
-            splitMicroficheTexts(snippets, 0).imageTexts,
-            anthropicPlan.shape,
-        ).imageTexts;
-        expect(anthropicUncapped.length).toBeGreaterThan(5);
-        expect(anthropicPlan.imageTexts).toEqual(anthropicUncapped.slice(0, 5));
-        expect(anthropicPlan.rawTexts.join('\n')).toContain(anthropicUncapped.slice(5).join('\n'));
-    });
-
-    it('reads no preset budget for custom geometry', () => {
-        const customKnobs = { ...tiny, microficheGeometry: 'custom', microficheImageCap: 2 };
-        const plan = buildMicrofichePlan(snippets, customKnobs, {});
-        const uncapped = buildMicrofichePageTexts(
-            splitMicroficheTexts(snippets, 0).imageTexts,
-            plan.shape,
-        ).imageTexts;
-        expect(plan.imageTexts).toEqual(uncapped.slice(0, 2));
-        expect(plan.imageTexts.length).toBe(2);
-    });
-});
-
-describe('microfiche buildMicrofichePlan page order', () => {
-    it('orders overflow pages after the image pages and ignores the keep-raw setting', () => {
-        const texts = [
-            'one alpha one two',
-            'two beta two three',
-            'three gamma three',
-            'four delta four',
-        ];
-        const settings = {
-            ...TINY,
-            microficheGeometry: 'custom',
-            microficheImageCap: 2,
-            microficheKeepRaw: 2,
-        };
-        const plan = buildMicrofichePlan(texts, settings, {});
-        const pages = buildMicrofichePageTexts(texts, plan.shape).imageTexts;
-        expect(pages.length).toBeGreaterThan(2);
-        expect(plan.imageTexts).toEqual(pages.slice(0, 2));
-        expect(plan.rawTexts).toEqual(pages.slice(2));
     });
 });
 

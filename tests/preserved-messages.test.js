@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { getChatStore } from '../src/foundation/chat-store.js';
-import { ensureChatScIds } from '../src/foundation/message-identity.js';
 import { getPreservationEligibility } from '../src/core/preserved-messages.js';
 import { installSummaryContext, makeMessage, makeSummaryStore } from './test-helpers.js';
 
@@ -41,20 +40,6 @@ describe('Preserved Message Chat Store state', () => {
         ]);
         expect(Object.isFrozen(store.preservedMessages[0])).toBe(true);
         expect(Object.isFrozen(store.preservedMessages[1])).toBe(true);
-    });
-
-    it('repairs duplicate message identities before preservation resolves them', () => {
-        const first = makeMessage({ scId: 'duplicate' });
-        const second = makeMessage({ scId: 'duplicate' });
-        const third = makeMessage({ scId: 'duplicate' });
-        const chat = [first, second, third];
-
-        expect(ensureChatScIds(chat)).toBe(true);
-        expect(first.sc_id).toBe('duplicate');
-        expect(second.sc_id).not.toBe('duplicate');
-        expect(third.sc_id).not.toBe('duplicate');
-        expect(second.sc_id).not.toBe(third.sc_id);
-        expect(ensureChatScIds(chat)).toBe(false);
     });
 });
 

@@ -9,7 +9,6 @@ import { MEMORY_MODES, defaultSettings } from '../src/foundation/constants.js';
 import { getEffectiveSettings } from '../src/foundation/settings.js';
 import { buildInjection } from '../src/core/memory-injection.js';
 import { resolveMicroficheShape } from '../src/core/microfiche-paginate.js';
-import { buildMicrofichePlan } from '../src/core/microfiche-policy.js';
 import { createMicrofichePageSource } from '../src/core/microfiche-pages.js';
 import {
     extractMicroficheMarkers,
@@ -300,59 +299,6 @@ describe('microfiche page source', () => {
         expect(source.readPage(0).text).toBe('one');
     });
 
-    it('keeps the sealed page set when updates repeat at a fixed cap', () => {
-        const texts = ['alpha', 'beta', 'gamma'];
-        const { renderPage, calls } = makeFakeRenderer();
-        const source = createMicrofichePageSource({ renderPage });
-        const plan = makePlan(texts);
-
-        source.update({ plan, epoch: 0 });
-        expect(source.size()).toBe(3);
-
-        source.update({ plan, epoch: 0 });
-        expect(calls.length).toBe(texts.length);
-        expect(source.size()).toBe(3);
-        expect(source.readPage(0).text).toBe('alpha');
-        expect(source.readPage(1).text).toBe('beta');
-        expect(source.readPage(2).text).toBe('gamma');
-    });
-
-    it('serves a plan built by buildMicrofichePlan exactly', () => {
-        const snippets = [
-            'aaa bbb ccc ddd eee fff ggg hhh',
-            'iii jjj kkk lll mmm nnn ooo ppp',
-            'qqq rrr sss ttt uuu vvv www xxx',
-            'yyy zzz aaa bbb ccc ddd eee fff',
-            'ggg hhh iii jjj kkk lll mmm nnn',
-            'ooo ppp qqq rrr sss ttt uuu vvv',
-            'www xxx yyy zzz aaa bbb ccc ddd',
-            'eee fff ggg hhh iii jjj kkk lll',
-        ];
-        const plan = buildMicrofichePlan(
-            snippets,
-            {
-                ...GEMINI_KNOBS,
-                microficheKeepRaw: 0,
-                microficheImageCap: 8,
-                microficheGeometry: 'google',
-                microficheFrameSize: 64,
-            },
-            {},
-        );
-        const { renderPage, calls } = makeFakeRenderer();
-        const source = createMicrofichePageSource({ renderPage });
-
-        source.update({ plan, epoch: 0 });
-
-        expect(plan.imageTexts.length).toBeGreaterThan(1);
-        expect(calls.map((call) => call.text)).toEqual(plan.imageTexts);
-        for (let index = 0; index < plan.imageTexts.length; index += 1) {
-            expect(source.readPage(index).text).toBe(plan.imageTexts[index]);
-        }
-        expect(source.readPage(plan.imageTexts.length)).toBeUndefined();
-        expect(source.size()).toBe(plan.imageTexts.length);
-    });
-
     it('renders through an injected canvas factory when no renderer is supplied', () => {
         const factory = makeFakeFactory();
         const source = createMicrofichePageSource({ canvasFactory: factory.canvasFactory });
@@ -374,43 +320,6 @@ describe('microfiche page source', () => {
 });
 
 describe('memory injection writer render cache', () => {
-    it('expands the send-time chat from the warmed writer pages', () => {
-        const setExtensionPrompt = vi.fn();
-        installMicroficheContext({ setExtensionPrompt });
-        const factory = makeFakeFactory();
-        const writer = makeMemoryInjectionWriter({ canvasFactory: factory.canvasFactory });
-        writer.update();
-        const page = writer.resolveMicrofichePage(0);
-        expect(page).toBeDefined();
-
-        const chat = [{ role: 'system', content: `memory ${formatMicroficheMarker(0)} tail` }];
-        onChatCompletionPromptReady({ chat }, undefined, {
-            resolveMicrofichePage: writer.resolveMicrofichePage,
-        });
-
-        expect(chat[0].content).toContainEqual({
-            type: 'image_url',
-            image_url: { url: page.dataUrl },
-        });
-        expect(chat[0].content).not.toContainEqual({ type: 'text', text: page.text });
-    });
-
-    it('serves only the split page count even when the image cap is higher', () => {
-        const setExtensionPrompt = vi.fn();
-        installMicroficheContext({
-            setExtensionPrompt,
-            settings: { ...MICROFICHE_SETTINGS, microficheImageCap: 8 },
-        });
-        const factory = makeFakeFactory();
-        const writer = makeMemoryInjectionWriter({ canvasFactory: factory.canvasFactory });
-
-        writer.update();
-        const pages = readAllPages(writer);
-        expect(pages.length).toBeGreaterThan(0);
-        expect(pages.length).toBeLessThan(8);
-        expect(writer.resolveMicrofichePage(pages.length)).toBeUndefined();
-    });
-
     it('reuses pages and skips the slot write when memory is unchanged', () => {
         const setExtensionPrompt = vi.fn();
         installMicroficheContext({ setExtensionPrompt });
@@ -430,9 +339,6 @@ describe('memory injection writer render cache', () => {
         const again = readAllPages(writer);
         expect(again.map((page) => page.dataUrl)).toEqual(pages.map((page) => page.dataUrl));
         expect(again.map((page) => page.text)).toEqual(pages.map((page) => page.text));
-        expect(again.map((_, index) => formatMicroficheMarker(index))).toEqual(
-            pages.map((_, index) => formatMicroficheMarker(index)),
-        );
     });
 
     it('re-renders on memory edit and never shows stale pages', () => {

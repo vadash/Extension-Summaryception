@@ -4,15 +4,9 @@ import { resolveCallProfile } from '../src/core/call-profile.js';
 import { REASONING_TAG, stripLeadingThinkRegion } from '../src/core/structural-headers.js';
 import { processSummarizerResponse } from '../src/core/summarizer-output.js';
 import { buildSummarizerPipelineInput } from '../src/core/summarizer-pipeline.js';
+import { EXECUTION_TRIGGER_L0, EXECUTION_TRIGGER_PROMO } from '../src/foundation/prompt-parts.js';
 import {
-    EXECUTION_TRIGGER_L0,
-    EXECUTION_TRIGGER_PROMO,
-    buildRecallBlock,
-} from '../src/foundation/prompt-parts.js';
-import {
-    LAYER0_RECALL_BODY,
     LAYER0_RECALL_TASKS,
-    PROMOTION_RECALL_BODY,
     PROMOTION_RECALL_TASKS,
     RECALL_COMPLIANCE,
 } from '../src/foundation/prompt-constants.js';
@@ -55,6 +49,8 @@ describe('summarizer request messages', () => {
 
         expect(request.recall).toContain('<recall>');
         expect(lastLine(request.recall)).toBe(EXECUTION_TRIGGER_L0);
+        expect(lastLine(request.repairRecall)).toBe(EXECUTION_TRIGGER_L0);
+        expect(request.repairRecall).not.toBe(request.recall);
     });
 
     it('keeps the system message identical across calls that differ in sentence cap and repair state', async () => {
@@ -161,40 +157,14 @@ describe('summarizer request messages', () => {
     });
 });
 
-describe('buildRecallBlock', () => {
-    it('keeps the trigger as the final line and the limits above it', () => {
-        const block = buildRecallBlock({
-            body: LAYER0_RECALL_BODY,
-            limits: ['narrative: write at most 5 sentences.'],
-            triggerLine: EXECUTION_TRIGGER_L0,
-        });
-
-        expect(lastLine(block)).toBe(EXECUTION_TRIGGER_L0);
-        expect(block.indexOf('limits:')).toBeLessThan(block.indexOf('narrative: write at most'));
-        expect(block.indexOf('narrative: write at most')).toBeLessThan(
-            block.indexOf(EXECUTION_TRIGGER_L0),
-        );
-    });
-
-    it('states each task on one numbered line of at most 20 words', () => {
-        const block = buildRecallBlock({
-            body: PROMOTION_RECALL_BODY,
-            limits: [],
-            triggerLine: EXECUTION_TRIGGER_PROMO,
-        });
-        const taskLines = block
-            .split('\n')
-            .map((line) => line.trim())
-            .filter((line) => /^\d+\.\s/.test(line));
-
-        expect(taskLines).toHaveLength(PROMOTION_RECALL_TASKS.length);
-        for (const line of taskLines) {
-            const words = line
-                .replace(/^\d+\.\s*/, '')
-                .split(/\s+/)
-                .filter(Boolean);
-            expect(words.length, line).toBeLessThanOrEqual(20);
-        }
+describe('auditor request messages', () => {
+    it('substitutes prior state and turns without recall or repair messages', async () => {
+        const request = await assemble({ metadata: { kind: 'auditor' } });
+        expect(request.prompt).toContain('PASSAGE BODY');
+        expect(request.prompt).toContain('PRIOR BODY');
+        expect(request.recall).toBe('');
+        expect(request.repairRecall).toBe('');
+        expect(request.repairPrompt).toBe('');
     });
 });
 

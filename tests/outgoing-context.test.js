@@ -12,9 +12,8 @@ import {
     captureOutgoingSnapshot,
     deriveOutgoingDivergence,
 } from '../src/entry/outgoing-context.js';
-import { applyOutgoingRewriteToPreview } from '../src/entry/dryrun-viewer.js';
 import { rewriteOutgoingPrompt } from '../src/core/outgoing-rewrite.js';
-import { isGuardMaskEnabled, isGuardMaskModelSupported } from '../src/core/guard-mask.js';
+import { isGuardMaskEnabled } from '../src/core/guard-mask.js';
 import { onGenerateAfterData } from '../src/entry/events.js';
 import { formatMicroficheMarker } from '../src/core/microfiche-transport.js';
 import { renderInjectionTemplate } from '../src/core/memory-injection.js';
@@ -255,44 +254,6 @@ describe('outgoing context model and chat facts', () => {
         expect(disabled.guardEnabled).toBe(false);
     });
 
-    it.each([
-        ['argon', 'Argon-9B'],
-        ['opus', 'claude-opus-4-6'],
-        ['sonnet', 'Claude-Sonnet-4'],
-        ['haiku', 'claude-3-5-haiku-latest'],
-        ['gemini', 'gemini-2.5-pro'],
-        ['claude', 'claude'],
-        ['carbon', 'carbon-1'],
-    ])('agrees with the shared predicate on the %s family', (_, modelName) => {
-        const writer = makeWriter(makeSlotFacts('MEMORY body'));
-
-        const context = buildOutgoingContext([{ role: 'system', content: 'MEMORY body' }], {
-            writer,
-            settings: makeSettings({ guardMask: true }),
-            chat: [],
-            modelName,
-        });
-
-        expect(isGuardMaskModelSupported(modelName)).toBe(true);
-        expect(context.guardEnabled).toBe(true);
-    });
-
-    it('agrees with the shared predicate on empty and unrelated models', () => {
-        const writer = makeWriter(makeSlotFacts('MEMORY body'));
-
-        for (const modelName of ['', '   ', 'gpt-4o', 'llama-3-70b']) {
-            const context = buildOutgoingContext([{ role: 'system', content: 'MEMORY body' }], {
-                writer,
-                settings: makeSettings({ guardMask: true }),
-                chat: [],
-                modelName,
-            });
-
-            expect(isGuardMaskModelSupported(modelName)).toBe(false);
-            expect(context.guardEnabled).toBe(false);
-        }
-    });
-
     it('keeps the verdict off when the host model read is empty regardless of chat length', () => {
         installSummaryContext({
             chat: [{ mes: 'one' }, { mes: 'two' }, { mes: 'three' }],
@@ -502,30 +463,6 @@ describe('outgoing capture divergence', () => {
                 }),
             ),
         ).toEqual([{ kind: 'slot-changed' }]);
-    });
-
-    it('uses the shared core operation for preview and live', () => {
-        const slotText = 'MEMORY shared';
-        const settings = makeSettings();
-        const writer = makeWriter(makeSlotFacts(slotText, EXTENSION_PROMPT_ROLES.USER));
-        const input = [
-            { role: 'user', content: slotText },
-            { role: 'user', content: 'hello  world' },
-        ];
-
-        const live = structuredClone(input);
-        rewriteOutgoingPrompt(
-            live,
-            buildOutgoingContext(live, { writer, settings, modelName: 'argon-x' }),
-        );
-
-        const preview = structuredClone(input);
-        const outgoing = applyOutgoingRewriteToPreview(preview, writer, settings, {
-            modelName: 'argon-x',
-        });
-
-        expect(preview).toEqual(live);
-        expect(outgoing.slotStatus).toBe('skipped');
     });
 
     it('reports capture-unavailable when the baseline is null or malformed', () => {

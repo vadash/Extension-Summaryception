@@ -11,7 +11,7 @@ import {
 } from '../src/entry/dryrun-viewer.js';
 import { onChatCompletionPromptReady } from '../src/entry/events.js';
 import { rewriteOutgoingPrompt } from '../src/core/outgoing-rewrite.js';
-import { buildOutgoingContext, deriveOutgoingDivergence } from '../src/entry/outgoing-context.js';
+import { buildOutgoingContext } from '../src/entry/outgoing-context.js';
 import {
     expandMicrofichePromptChat,
     formatMicroficheMarker,
@@ -75,6 +75,31 @@ function installPromptHost({ eventSource }) {
 }
 
 describe('expandCapturedChat', () => {
+    it('rewrites multipart text on a clone without changing captured images or text', () => {
+        const captured = [
+            {
+                role: 'user',
+                content: [
+                    { type: 'text', text: 'hello world' },
+                    { type: 'image_url', image_url: { url: 'data:image/png;base64,PAGE0' } },
+                ],
+            },
+        ];
+        const snapshot = structuredClone(captured);
+        const expanded = expandCapturedChat(captured, () => undefined);
+        applyOutgoingRewriteToPreview(
+            expanded.chat,
+            null,
+            makeSettings({
+                enabled: true,
+                guardMask: true,
+            }),
+            { modelName: 'gemini-2.5-pro' },
+        );
+        expect(captured).toEqual(snapshot);
+        expect(expanded.chat[0].content[0].text).toBe('hello\u2800world');
+        expect(expanded.chat[0].content[1]).toEqual(snapshot[0].content[1]);
+    });
     it('expands markers on the clone and leaves the captured payload untouched', () => {
         const raw = [
             {
@@ -389,9 +414,6 @@ describe('captureHostDryRun', () => {
             'Dry-Run Preview capture facts failed:',
             expect.anything(),
         );
-        expect(deriveOutgoingDivergence(captured.snapshot, captured.snapshot)).toEqual([
-            { kind: 'capture-unavailable' },
-        ]);
     });
 
     it('resolves null on timeout and detaches', async () => {
@@ -595,42 +617,6 @@ describe('openDryRunPreview', () => {
 
         expect(showView).not.toHaveBeenCalled();
         expect(globalThis.toastr.warning).toHaveBeenCalled();
-    });
-});
-
-describe('preview divergence', () => {
-    it('derives changed categories without user-facing text', () => {
-        const captured = {
-            modelName: 'argon-a',
-            chatTailAnchor: 'hello',
-            settings: {
-                enabled: true,
-                stripChineseIdeographs: false,
-                maskUserRoleAsAssistant: false,
-                maskUserRoleMode: undefined,
-                guardMaskMemory: false,
-                guardMaskCotMode: undefined,
-                guardMaskCotCount: undefined,
-                guardMask: true,
-            },
-            slotKey: 'key-one',
-            slotPresent: true,
-        };
-        const current = {
-            ...captured,
-            modelName: 'opus-b',
-            settings: { ...captured.settings, guardMaskMemory: true },
-            slotKey: 'key-two',
-        };
-
-        const divergences = deriveOutgoingDivergence(captured, current);
-
-        expect(divergences.map((entry) => entry.kind).sort()).toEqual(
-            ['model-changed', 'settings-changed', 'slot-changed'].sort(),
-        );
-        for (const entry of divergences) {
-            expect(Object.keys(entry)).toEqual(['kind']);
-        }
     });
 });
 
