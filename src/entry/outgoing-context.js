@@ -263,18 +263,7 @@ export function captureOutgoingSnapshot(options = {}) {
  */
 function pickSnapshotSettings(settings) {
     return {
-        enabled: Boolean(settings?.enabled),
-        stripChineseIdeographs: Boolean(settings?.stripChineseIdeographs),
-        maskUserRoleAsAssistant: Boolean(settings?.maskUserRoleAsAssistant),
-        maskUserRoleMode:
-            typeof settings?.maskUserRoleMode === 'string' ? settings.maskUserRoleMode : undefined,
-        guardMaskMemory: Boolean(settings?.guardMaskMemory),
-        guardMaskCotMode:
-            typeof settings?.guardMaskCotMode === 'string' ? settings.guardMaskCotMode : undefined,
-        guardMaskCotCount:
-            typeof settings?.guardMaskCotCount === 'number'
-                ? settings.guardMaskCotCount
-                : undefined,
+        ...projectCoreSettings(settings),
         guardMask: Boolean(settings?.guardMask),
     };
 }

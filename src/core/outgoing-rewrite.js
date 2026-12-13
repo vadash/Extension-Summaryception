@@ -5,12 +5,8 @@ import {
     SLIDER_LIMITS,
 } from '../foundation/constants.js';
 import { stripChineseIdeographs } from './cn-text.js';
-import {
-    maskGuardContentParts,
-    maskGuardText,
-    unmaskGuardContentParts,
-    unmaskGuardText,
-} from './guard-mask.js';
+import { maskGuardText, unmaskGuardText } from './guard-mask.js';
+import { transformMessageContent } from './message-content.js';
 import { clampInteger } from '../foundation/numeric.js';
 
 const COMPATIBILITY_MARKER_CONTENT = '[user-role compatibility marker]';
@@ -112,23 +108,7 @@ function scrubAssistantContent(messages, context) {
         if (!message || message.role !== 'assistant') {
             continue;
         }
-        const content = message.content;
-        if (typeof content === 'string') {
-            message.content = scrubText(content);
-            continue;
-        }
-        if (!Array.isArray(content)) {
-            continue;
-        }
-        for (const part of content) {
-            if (!part || typeof part !== 'object') {
-                continue;
-            }
-            const entry = /** @type {{ text?: unknown }} */ (part);
-            if (typeof entry.text === 'string') {
-                entry.text = scrubText(entry.text);
-            }
-        }
+        transformMessageContent(message, scrubText, false);
     }
 }
 
@@ -218,11 +198,7 @@ function applyGuardMask(messages, exempt, slotMessage) {
         if (slotMessage !== null && message === slotMessage) {
             continue;
         }
-        if (typeof message.content === 'string') {
-            message.content = maskGuardText(message.content);
-            continue;
-        }
-        maskGuardContentParts(message.content);
+        transformMessageContent(message, maskGuardText);
     }
 }
 
@@ -237,11 +213,7 @@ function applyGuardUnmask(messages) {
         if (!message || (message.role !== 'user' && message.role !== 'assistant')) {
             continue;
         }
-        if (typeof message.content === 'string') {
-            message.content = unmaskGuardText(message.content);
-            continue;
-        }
-        unmaskGuardContentParts(message.content);
+        transformMessageContent(message, unmaskGuardText);
     }
 }
 

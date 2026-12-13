@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
     isGuardMaskEnabled,
     isGuardMaskModelSupported,
-    maskGuardContentParts,
     maskGuardText,
-    unmaskGuardContentParts,
     unmaskGuardText,
 } from '../src/core/guard-mask.js';
+import { transformMessageContent } from '../src/core/message-content.js';
 
 const B = '\u2800';
 
@@ -138,7 +137,7 @@ describe('guard mask codec', () => {
         );
 
         const content = [{ type: 'text', text: `The${B}garlic═hits═the═pan$$now` }];
-        unmaskGuardContentParts(content);
+        transformMessageContent({ content }, unmaskGuardText);
         expect(content[0].text).toBe('The garlic hits the pan now');
     });
 
@@ -148,7 +147,7 @@ describe('guard mask codec', () => {
             { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
         ];
 
-        maskGuardContentParts(content);
+        transformMessageContent({ content }, maskGuardText);
 
         expect(content[0].text).toBe(`hello${B}world`);
         expect(content[1]).toEqual({
@@ -156,7 +155,7 @@ describe('guard mask codec', () => {
             image_url: { url: 'data:image/png;base64,AAAA' },
         });
 
-        unmaskGuardContentParts(content);
+        transformMessageContent({ content }, unmaskGuardText);
 
         expect(content[0].text).toBe('hello world');
         expect(content[1]).toEqual({

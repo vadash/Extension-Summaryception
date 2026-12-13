@@ -35,50 +35,6 @@ export function unmaskGuardText(text) {
 }
 
 /**
- * Fold every U+2800, U+2550, and legacy `$$` in each `text` part back to one
- * U+0020 each. Image URLs and any other part shape stay untouched.
- * @param {unknown} content - Message content array.
- * @returns {void}
- */
-export function unmaskGuardContentParts(content) {
-    if (!Array.isArray(content)) {
-        return;
-    }
-    for (const part of content) {
-        if (!part || typeof part !== 'object') {
-            continue;
-        }
-        const entry = /** @type {{ type?: unknown, text?: unknown }} */ (part);
-        if (entry.type !== 'text' || typeof entry.text !== 'string') {
-            continue;
-        }
-        entry.text = unmaskGuardText(entry.text);
-    }
-}
-
-/**
- * Mask every `text` part of a multipart content array. Image URLs and any
- * other part shape stay untouched.
- * @param {unknown} content - Message content array.
- * @returns {void}
- */
-export function maskGuardContentParts(content) {
-    if (!Array.isArray(content)) {
-        return;
-    }
-    for (const part of content) {
-        if (!part || typeof part !== 'object') {
-            continue;
-        }
-        const entry = /** @type {{ type?: unknown, text?: unknown }} */ (part);
-        if (entry.type !== 'text' || typeof entry.text !== 'string') {
-            continue;
-        }
-        entry.text = maskGuardText(entry.text);
-    }
-}
-
-/**
  * Match an active generation model name against the supported Guard Mask
  * families: `argon`, `opus`, `sonnet`, `haiku`, `gemini`, `claude`, and
  * `carbon`, case-insensitive as substrings. Every Guard Mask surface reads
