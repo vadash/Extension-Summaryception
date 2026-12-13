@@ -4,11 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 
-const configs = [
-    'repomix-source-full.json',
-    'repomix-source-hybrid.json',
-    'repomix-tests-full.json',
-];
+const configs = ['repomix-source-full.json', 'repomix-tests-full.json'];
 
 let failed = false;
 for (const config of configs) {
