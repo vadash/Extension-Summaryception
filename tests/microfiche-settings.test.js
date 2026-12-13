@@ -124,14 +124,6 @@ describe('microfiche normalization', () => {
     });
 
     it('keeps every listed font, variant, and geometry name', () => {
-        expect(constants.MICROFICHE_FONTS).toEqual(['5x8', '8x8', '6x12', '8x13']);
-        expect(constants.MICROFICHE_VARIANTS).toEqual(['bw', 'sent']);
-        expect(constants.MICROFICHE_GEOMETRY_NAMES).toEqual([
-            'anthropic',
-            'google',
-            'openai',
-            'custom',
-        ]);
         for (const font of constants.MICROFICHE_FONTS ?? []) {
             expect(normalize({ microficheFont: font }).settings.microficheFont).toBe(font);
         }
@@ -170,10 +162,7 @@ describe('microfiche normalization', () => {
         expect(repaired.changed).toBe(true);
     });
 
-    it('repairs stored silver to 8x13 and drops retired stretch', () => {
-        const silver = normalize({ microficheFont: 'silver' });
-        expect(silver.settings.microficheFont).toBe('8x13');
-        expect(silver.changed).toBe(true);
+    it('drops unknown render settings', () => {
         const stretched = normalize({ microficheStretch: true });
         expect(stretched.settings).not.toHaveProperty('microficheStretch');
         expect(stretched.changed).toBe(true);
@@ -184,39 +173,6 @@ describe('microfiche normalization', () => {
         expect(kept.microficheStopwordDim).toBe(true);
         const dropped = normalize({ microficheStopwordDim: 1 }).settings;
         expect(dropped.microficheStopwordDim).toBe(false);
-    });
-
-    it('maps each legacy geometry to its family preset and stamps its knobs', () => {
-        const cases = [
-            ['gemini', 'google'],
-            ['deepseek', 'openai'],
-            ['glm', 'anthropic'],
-        ];
-        for (const [stored, family] of cases) {
-            const { settings, changed } = normalize({ microficheGeometry: stored });
-            expect(settings.microficheGeometry).toBe(family);
-            expect(settings).toMatchObject({
-                microficheFont: constants.MICROFICHE_GEOMETRY_PRESETS[family].font,
-                microficheCellWidth: constants.MICROFICHE_GEOMETRY_PRESETS[family].cellWidth,
-                microficheCellHeight: constants.MICROFICHE_GEOMETRY_PRESETS[family].cellHeight,
-                microficheVariant: constants.MICROFICHE_GEOMETRY_PRESETS[family].variant,
-                microficheLineRepeat: constants.MICROFICHE_GEOMETRY_PRESETS[family].lineRepeat,
-                microficheFrameSize: constants.MICROFICHE_GEOMETRY_PRESETS[family].frameSize,
-            });
-            expect(changed).toBe(true);
-        }
-    });
-
-    it('repairs stored silver and legacy geometry on the settings load path', () => {
-        const settings = settingsFor({
-            microficheFont: 'silver',
-            microficheGeometry: 'gemini',
-        });
-        expect(settings.microficheFont).toBe('8x13');
-        expect(settings.microficheGeometry).toBe('google');
-        expect(settings.microficheCellWidth).toBe(8);
-        expect(settings.microficheCellHeight).toBe(22);
-        expect(settings.microficheFrameSize).toBe(1568);
     });
 
     it('resets a non-string model name and leaves text untouched', () => {

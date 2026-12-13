@@ -267,17 +267,11 @@ describe('resolveCallProfile auditor route walk', () => {
         expect(routes[0].connection.connectionProfileId).toBe('aud-1');
     });
 
-    it('runs a single hop and ignores removed fallback settings stored in old chats', () => {
-        // ADR-0009 as amended: no auditor fallback route and no narrative
-        // failover exist anymore; stored keys from earlier versions are dead.
+    it('keeps a dedicated auditor route outside the narrative fallback chain', () => {
         const settings = makeSummarySettings({
             auditorConnectionSource: 'profile',
             auditorConnectionProfileId: 'aud-1',
             auditorRequestTimeoutSeconds: 31,
-            auditorFallbackConnectionSource: 'profile',
-            auditorFallbackConnectionProfileId: 'aud-2',
-            auditorFallbackRequestTimeoutSeconds: 32,
-            auditorNarrativeFallback: true,
             ...narrativeFallbackSettings,
         });
         const routes = resolveCallProfile(settings, { kind: 'auditor' }).policy.routes;

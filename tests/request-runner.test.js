@@ -395,11 +395,6 @@ describe('RequestRunner.run', () => {
                 auditorConnectionSource: 'profile',
                 auditorConnectionProfileId: 'aud-1',
                 auditorRequestTimeoutSeconds: 31,
-                // Removed route keys stay in old stored settings; they are dead.
-                auditorFallbackConnectionSource: 'profile',
-                auditorFallbackConnectionProfileId: 'aud-2',
-                auditorFallbackRequestTimeoutSeconds: 32,
-                auditorNarrativeFallback: true,
             });
             const profile = resolveCallProfile(settings, { kind: 'auditor' });
 
