@@ -1,6 +1,6 @@
 import { getChat, getGroupId, getName1, isDryRunEvent } from '../foundation/context.js';
 import { isTraceEnabled, trace, warn } from '../foundation/logger.js';
-import { ensureChatScIds } from '../foundation/message-identity.js';
+import { createSerializedTask } from '../foundation/serialized-task.js';
 import { getChatStore } from '../foundation/chat-store.js';
 import { getEffectiveSettings } from '../foundation/settings.js';
 import { refreshFull, refreshPreview, refreshUi } from '../foundation/refresh.js';
@@ -15,9 +15,12 @@ import { evaluateStaleCacheAdvice, isProviderCacheMode } from '../core/cache-sta
 import { buildChatWindowPlan } from '../core/chat-window-planner.js';
 import { updateContinuityInjection } from '../features/continuity-injection.js';
 import { updateContinuityMarker } from './continuity-marker.js';
-import { flushPendingChatSave, persistChatState } from '../core/persist-state.js';
+import { flushPendingChatSave } from '../core/persist-state.js';
 import { pauseMemoryToastForGeneration, showStaleCacheAdvice } from './ui-dialogs.js';
-import { syncPreservedMessageActions } from './preserved-message-actions.js';
+import {
+    reconcilePreservedMessageActions,
+    syncPreservedMessageActions,
+} from './preserved-message-actions.js';
 
 let previousPromptSectionHashes = [];
 
@@ -134,8 +137,17 @@ function stableSerialize(value) {
 }
 
 let reconcileTimer = null;
-let reconcilePromise = null;
-let reconcileQueued = false;
+const runSerializedReconciliation = createSerializedTask(
+    /**
+     * @param {import('../core/foreground-gate.js').ForegroundGate} gate
+     * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
+     */
+    async (gate, queue) => {
+        await reconcileLoadedChatState(gate);
+        refreshUi();
+        await checkStaleCacheAdvice(queue);
+    },
+);
 let promptFreezeRecoveryBound = false;
 
 /**
@@ -204,7 +216,6 @@ export function onChatChanged({ gate, queue, resetMicrofichePages }) {
     resetMicrofichePages();
     recoverPromptFreeze('chat change', gate);
     scheduleLoadedChatReconciliation(gate, queue);
-    syncPreservedMessageActions();
 }
 
 /**
@@ -214,7 +225,6 @@ export function onChatChanged({ gate, queue, resetMicrofichePages }) {
 export async function onAppReady({ gate, queue }) {
     gate.reset();
     await runSerializedReconciliation(gate, queue);
-    syncPreservedMessageActions();
 }
 
 /**
@@ -398,13 +408,9 @@ function recoverPromptFreeze(reason, gate) {
  * @param {import('../core/foreground-gate.js').ForegroundGate} gate
  */
 async function reconcileLoadedChatState(gate) {
-    const chat = getChat();
-    if (ensureChatScIds(chat)) {
-        await persistChatState();
-    }
+    await reconcilePreservedMessageActions({ refresh: false });
     refreshPreview();
     await syncGhosting({ gate });
-    syncPreservedMessageActions();
 }
 
 /**
@@ -421,40 +427,6 @@ function scheduleLoadedChatReconciliation(gate, queue) {
         reconcileTimer = null;
         void runSerializedReconciliation(gate, queue);
     }, 100);
-}
-
-/**
- * Run loaded-chat reconciliation serially, coalescing queued requests.
- * @param {import('../core/foreground-gate.js').ForegroundGate} gate
- * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
- * @returns {Promise<void>}
- */
-async function runSerializedReconciliation(gate, queue) {
-    if (reconcilePromise) {
-        reconcileQueued = true;
-        return await reconcilePromise;
-    }
-
-    reconcilePromise = drainReconciliationQueue(gate, queue);
-    try {
-        await reconcilePromise;
-    } finally {
-        reconcilePromise = null;
-    }
-}
-
-/**
- * @param {import('../core/foreground-gate.js').ForegroundGate} gate
- * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
- * @returns {Promise<void>}
- */
-async function drainReconciliationQueue(gate, queue) {
-    do {
-        reconcileQueued = false;
-        await reconcileLoadedChatState(gate);
-        refreshUi();
-    } while (reconcileQueued);
-    await checkStaleCacheAdvice(queue);
 }
 
 /**

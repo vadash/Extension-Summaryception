@@ -16,6 +16,7 @@ import {
     getPreservedMessages,
 } from '../core/preserved-messages.js';
 import { persistChatState } from '../core/persist-state.js';
+import { createSerializedTask } from '../foundation/serialized-task.js';
 
 const PRESERVE_ACTION_SELECTOR = '.sc-preserve-verbatim';
 const DEFAULT_PRESERVE_RENDER_OPTIONS = Object.freeze({
@@ -30,9 +31,6 @@ let actionApproval = null;
 let boundDocument = null;
 /** @type {MutationObserver | null} */
 let chatObserver = null;
-/** @type {Promise<void> | null} */
-let reconciliationPromise = null;
-let reconciliationQueued = false;
 
 /**
  * @param {{ gate?: import('../core/foreground-gate.js').ForegroundGate, queue?: import('../core/summarizer-queue.js').SummarizerQueue, preservedApproval?: { approve: (request: object) => Promise<object> } }} deps
@@ -105,33 +103,21 @@ export function syncPreservedMessageActions() {
  * operations that may not emit CHAT_CHANGED.
  * @returns {Promise<void>}
  */
-export function reconcilePreservedMessageActions() {
-    if (reconciliationPromise) {
-        reconciliationQueued = true;
-        return reconciliationPromise;
-    }
-    reconciliationPromise = drainPreservedMessageReconciliation().finally(() => {
-        reconciliationPromise = null;
-    });
-    return reconciliationPromise;
-}
-
-/** @returns {Promise<void>} */
-async function drainPreservedMessageReconciliation() {
-    do {
-        reconciliationQueued = false;
+export const reconcilePreservedMessageActions = createSerializedTask(
+    async ({ refresh = true } = {}) => {
         const chat = getChat();
         const identitiesChanged = ensureChatScIds(chat);
         const store = getChatStore();
         const preservedChanged = reconcilePreservedMessages(chat, store);
         if (identitiesChanged || preservedChanged) {
-            syncPreservedMessageActions();
             await persistChatState({ chatSave: 'deferred' });
-            refreshFull();
+            if (refresh) {
+                refreshFull();
+            }
         }
         syncPreservedMessageActions();
-    } while (reconciliationQueued);
-}
+    },
+);
 
 /** @returns {void} */
 function bindHostLifecycleEvents() {

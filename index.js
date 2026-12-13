@@ -51,7 +51,6 @@ import {
 import { registerSlashCommands } from './src/entry/commands.js';
 import { getChatIdentity } from './src/core/summarizer-snapshot.js';
 import { createPreservedMessageApproval } from './src/core/preserved-messages.js';
-import { syncPreservedMessageActions } from './src/entry/preserved-message-actions.js';
 
 (async function init() {
     const ctx = getContext();
@@ -148,10 +147,7 @@ import { syncPreservedMessageActions } from './src/entry/preserved-message-actio
             });
         },
         updateContinuityMarker,
-        updateUI: () => {
-            updateUI();
-            syncPreservedMessageActions();
-        },
+        updateUI,
         updatePreview: () => {
             const settings = getEffectiveSettings();
             const injection = buildUiInjection(getChatStore(), settings);
