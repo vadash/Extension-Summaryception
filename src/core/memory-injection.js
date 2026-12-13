@@ -4,7 +4,7 @@ import { normalizePreservedMessages } from '../foundation/chat-store.js';
 import { getMessageIndexByScId } from '../foundation/message-identity.js';
 import { getEffectiveSettings } from '../foundation/settings.js';
 import { buildMicrofichePlan, buildMicroficheRawPlan } from './microfiche-policy.js';
-import { formatAnchoredSnippetNarrative } from './snippet-metadata.js';
+import { formatAnchoredSnippetNarrative, formatCompactAnchor } from './snippet-metadata.js';
 import { isGuardMaskEnabled, maskGuardText } from './guard-mask.js';
 import { countTextTokens } from './token-count.js';
 
@@ -236,8 +236,8 @@ export function buildMemoryInjectionParts(layers, { chat = null, preservedMessag
     // The injection template legend names the section, so the body carries no heading.
     const chronologyText = chronologyParts.map((part) => part.text).join('\n');
     const entries = orderMemoryEntries(
-        collectSnippetEntries(layers, sourceChat),
-        collectPreservedEntries(sourceChat, preservedMessages),
+        collectSnippetEntries(layers, messageIndices),
+        collectPreservedEntries(messageIndices, preservedMessages),
     );
     const snippetText = entries
         .filter((entry) => entry.kind === 'snippet')
@@ -287,11 +287,10 @@ function resolveSourceChat(chat) {
 
 /**
  * @param {Array<Array<{ text: string }>>} layers
- * @param {ChatMessage[]} chat
+ * @param {Map<string, number>} messageIndices
  * @returns {MemorySnippetEntry[]}
  */
-function collectSnippetEntries(layers, chat) {
-    const messageIndices = getMessageIndexByScId(chat);
+function collectSnippetEntries(layers, messageIndices) {
     /** @type {MemorySnippetEntry[]} */
     const entries = [];
     let order = 0;
@@ -332,42 +331,17 @@ function formatSnippetEntry(snippet, messageIndices) {
         })
         .sort((left, right) => left - right);
     const text = formatAnchoredSnippetNarrative(snippet, (source) =>
-        formatSnippetAnchor(source, indices),
+        formatCompactAnchor(indices, source.currentDateTime),
     );
     return { text, indices };
 }
 
 /**
- * @param {{ currentDateTime?: string }} snippet
- * @param {number[]} indices
- * @returns {string}
- */
-function formatSnippetAnchor(snippet, indices) {
-    if (indices.length === 0) {
-        return '';
-    }
-    const sceneTime = formatCompactSceneTime(snippet.currentDateTime);
-    const time = sceneTime && sceneTime.toLowerCase() !== 'unknown' ? `@${sceneTime}` : '';
-    return `[${indices[0]}-${indices.at(-1)}${time}]`;
-}
-
-/**
- * @param {unknown} value
- * @returns {string}
- */
-function formatCompactSceneTime(value) {
-    const rawTime = typeof value === 'string' ? value.trim() : '';
-    const compact = /^(\d{4}-\d{2}-\d{2})\s+(\d{2})(?:\s+[a-z]{3})?$/i.exec(rawTime);
-    return compact ? `${compact[1]}T${compact[2]}` : rawTime;
-}
-
-/**
- * @param {ChatMessage[]} chat
+ * @param {Map<string, number>} messageIndices
  * @param {SummaryceptionPreservedMessage[] | null | undefined} preservedMessages
  * @returns {MemoryPreservedEntry[]}
  */
-function collectPreservedEntries(chat, preservedMessages) {
-    const messageIndices = getMessageIndexByScId(chat);
+function collectPreservedEntries(messageIndices, preservedMessages) {
     /** @type {MemoryPreservedEntry[]} */
     const entries = [];
     let order = 0;
@@ -387,9 +361,7 @@ function collectPreservedEntries(chat, preservedMessages) {
 }
 
 function formatPreservedBlock(record, index) {
-    const sceneTime = formatCompactSceneTime(record.currentDateTime);
-    const time = sceneTime && sceneTime.toLowerCase() !== 'unknown' ? `@${sceneTime}` : '';
-    return `[${index}-${index}${time}] <preserved>${record.text}</preserved>`;
+    return `${formatCompactAnchor([index], record.currentDateTime)} <preserved>${record.text}</preserved>`;
 }
 
 /**

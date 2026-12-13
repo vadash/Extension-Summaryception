@@ -206,8 +206,20 @@ export function formatSnippetAnchor(snippet = {}) {
         return '';
     }
 
-    const rangeText = `${range[0]}-${range[1]}`;
-    const current = formatCompactCurrentDateTime(meta.currentDateTime);
+    return formatCompactAnchor(range, meta.currentDateTime);
+}
+
+/**
+ * @param {number[]} indices - Resolved source indexes in ascending order.
+ * @param {string} [currentDateTime] - Stored scene time, if known.
+ * @returns {string} Compact source/time anchor, or empty without resolved sources.
+ */
+export function formatCompactAnchor(indices, currentDateTime) {
+    if (indices.length === 0) {
+        return '';
+    }
+    const rangeText = `${indices[0]}-${indices.at(-1)}`;
+    const current = formatCompactCurrentDateTime(currentDateTime);
     return current ? `[${rangeText}@${current}]` : `[${rangeText}]`;
 }
 
