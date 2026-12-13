@@ -7,6 +7,7 @@ import {
 import { getChat, getActiveModelName } from '../foundation/context.js';
 import { warn } from '../foundation/logger.js';
 import { readOperationMode } from '../foundation/operation-mode.js';
+import { AUDITOR_DISABLED } from '../foundation/auditor-switch.js';
 import { getChatStore } from '../foundation/chat-store.js';
 import { getEffectiveSettings, getSettings } from '../foundation/settings.js';
 import { countGhostedMessages } from '../core/ghosting.js';
@@ -139,7 +140,8 @@ export function syncEnabledContent(view) {
     $('#sc_off_content').toggle(view.off);
     $('#sc_easy_content').toggle(view.easyPanel);
     $('#sc_enabled_content').toggle(view.advancedPanel);
-    $('#sc_continuity_section').toggle(view.continuitySection);
+    $('#sc_continuity_section').toggle(!AUDITOR_DISABLED && view.continuitySection);
+    $('#sc_continuity_connections, [data-sc-prompt-tab="auditor"]').toggle(!AUDITOR_DISABLED);
     $('#sc_stop_summarize, #sc_easy_stop_summarize').toggle(view.stop);
     $('#sc_resume_summarize, #sc_easy_resume_summarize').toggle(view.resume);
 }

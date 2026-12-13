@@ -28,7 +28,7 @@ const MEMORY_MODE_HELP = Object.freeze({
     prefix_cache: {
         title: 'Prefix Cache',
         short: 'For normal caches that can reuse the unchanged start of a prompt even when the tail changes.',
-        controlsText: 'Lets live chat grow to 32k before flushing older chat in one commit.',
+        controlsText: 'Lets live chat grow to 36k before flushing older chat in one commit.',
         when: 'Use it when cached input is cheaper and your provider can reuse a partial prompt prefix.',
         risk: 'The prompt is larger, and a summary flush starts a new cache prefix. Normal lorebooks need no changes.',
     },
@@ -36,7 +36,7 @@ const MEMORY_MODE_HELP = Object.freeze({
         title: 'Microfiche',
         short: 'Renders retained context as images instead of text.',
         controlsText:
-            'Keeps the Prefix Cache 32k retention budgets and images memory without a toggle. Older chat can image too through Old Chat Photos.',
+            'Keeps the Prefix Cache 36k retention budgets and images memory without a toggle. Older chat can image too through Old Chat Photos.',
         when: 'Use it when the host can inline images and the geometry has curated readers.',
         risk: 'Custom geometry has no curated readers and blocks the mode instead of falling back to text.',
     },
@@ -373,7 +373,7 @@ const HELP_ENTRIES = [
                 'The target size for the <narrative> section of a single Layer 0 summary. Auto-derived from Model context; override it here.',
             higher: 'preserves more chronological detail in each Layer 0 narrative.',
             lower: 'compresses each narrative harder and leaves more room in the memory budget.',
-            defaultText: '200; auto-derived from Model context.',
+            defaultText: '280; auto-derived from Model context.',
         }),
     ],
     [
