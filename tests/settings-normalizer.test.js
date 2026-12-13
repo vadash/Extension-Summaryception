@@ -14,20 +14,14 @@ import { normalizeSettings } from '../src/foundation/settings-normalizer.js';
  * stored settings object is the entire fixture: no installed SillyTavern
  * context, no chat metadata.
  */
-function normalize(overrides = {}, stored = { hadMaskUserRoleMode: true }) {
+function normalize(overrides = {}) {
     const settings = { ...defaultSettings, ...overrides };
-    return { settings, changed: normalizeSettings(settings, stored) };
+    return { settings, changed: normalizeSettings(settings) };
 }
 
 describe('normalizeSettings', () => {
     it('reports no change for a legal stored object', () => {
         expect(normalize().changed).toBe(false);
-    });
-
-    it('repairs the role mask reported as never stored', () => {
-        const { settings, changed } = normalize({}, { hadMaskUserRoleMode: false });
-        expect(changed).toBe(true);
-        expect(settings.maskUserRoleMode).toBe(defaultSettings.maskUserRoleMode);
     });
 
     it('clamps without reporting a change, so the load path persists on repair only', () => {
@@ -45,24 +39,24 @@ describe('normalizeSettings', () => {
         expect(normalize({ continuityEnabled: true }).settings.continuityEnabled).toBe(true);
     });
 
-    it('remaps persisted append-only mode to prefix_cache and resets invalid modes', () => {
+    it('resets unsupported memory modes to the current default', () => {
         expect(normalize({ memoryMode: 'append_only' }).settings.memoryMode).toBe(
-            MEMORY_MODES.PREFIX_CACHE,
+            MEMORY_MODES.BALANCED,
         );
         expect(normalize({ memoryMode: 'not-a-mode' }).settings.memoryMode).toBe(
             MEMORY_MODES.BALANCED,
         );
     });
 
-    it('moves the stored legacy placement pair to the chat-start default', () => {
+    it('keeps a supported prompt placement at depth zero', () => {
         const { settings, changed } = normalize({
             customMemoryPosition: MEMORY_POSITIONS.IN_PROMPT,
             customMemoryDepth: 0,
         });
 
-        expect(changed).toBe(true);
-        expect(settings.customMemoryPosition).toBe(MEMORY_POSITIONS.IN_CHAT);
-        expect(settings.customMemoryDepth).toBe(SLIDER_LIMITS.customMemoryDepth.MAX);
+        expect(changed).toBe(false);
+        expect(settings.customMemoryPosition).toBe(MEMORY_POSITIONS.IN_PROMPT);
+        expect(settings.customMemoryDepth).toBe(0);
     });
 
     it('keeps an explicit non-default placement or depth', () => {

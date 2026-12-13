@@ -11,9 +11,9 @@ import { normalizeSettings } from '../src/foundation/settings-normalizer.js';
 import { getSettings, resetSettingsToDefaults } from '../src/foundation/settings.js';
 import { installSummaryContext } from './test-helpers.js';
 
-function normalize(overrides = {}, stored = { hadMaskUserRoleMode: true }) {
+function normalize(overrides = {}) {
     const settings = { ...defaultSettings, ...overrides };
-    return { settings, changed: normalizeSettings(settings, stored) };
+    return { settings, changed: normalizeSettings(settings) };
 }
 
 function settingsFor(overrides = {}) {

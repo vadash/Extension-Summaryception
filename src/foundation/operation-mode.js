@@ -88,12 +88,11 @@ export function selectOff(settings) {
  * leave the gate alone are not persisted here, matching the normalizer's
  * change-report contract.
  * @param {ExtensionSettings} settings
- * @param {{ hadUiMode: boolean }} stored - Whether the raw settings carried a mode.
  * @returns {boolean}
  */
-export function repairOperationMode(settings, { hadUiMode }) {
-    if (!hadUiMode || !isOneOf(UI_MODE_VALUES, settings.uiMode)) {
-        settings.uiMode = settings.enabled === false ? UI_MODES.OFF : defaultSettings.uiMode;
+export function repairOperationMode(settings) {
+    if (!isOneOf(UI_MODE_VALUES, settings.uiMode)) {
+        settings.uiMode = defaultSettings.uiMode;
     }
 
     if (
@@ -105,7 +104,7 @@ export function repairOperationMode(settings, { hadUiMode }) {
     }
 
     const nextEnabled = settings.uiMode !== UI_MODES.OFF;
-    const changed = !hadUiMode || settings.enabled !== nextEnabled;
+    const changed = settings.enabled !== nextEnabled;
     settings.enabled = nextEnabled;
     return changed;
 }

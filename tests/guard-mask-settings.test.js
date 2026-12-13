@@ -205,7 +205,7 @@ describe('guard mask Preset CoT normalization', () => {
      */
     function normalize(overrides) {
         const settings = { ...defaultSettings, ...overrides };
-        return { settings, changed: normalizeSettings(settings, { hadMaskUserRoleMode: true }) };
+        return { settings, changed: normalizeSettings(settings) };
     }
 
     it('repairs an unknown CoT mode to the auto default', () => {

@@ -101,25 +101,25 @@ describe('mode intents', () => {
 });
 
 describe('repairOperationMode', () => {
-    it('seeds the mode from a stored disabled gate when no mode was stored', () => {
+    it('uses the current default when the mode is missing', () => {
         const settings = makeSettings({ uiMode: undefined, enabled: false });
 
-        expect(repairOperationMode(settings, { hadUiMode: false })).toBe(true);
-        expect(settings.uiMode).toBe(UI_MODES.OFF);
-        expect(settings.enabled).toBe(false);
+        expect(repairOperationMode(settings)).toBe(true);
+        expect(settings.uiMode).toBe(UI_MODES.EASY);
+        expect(settings.enabled).toBe(true);
     });
 
     it('forces the stored gate to follow the mode', () => {
         const settings = makeSettings({ uiMode: UI_MODES.OFF, enabled: true });
 
-        expect(repairOperationMode(settings, { hadUiMode: true })).toBe(true);
+        expect(repairOperationMode(settings)).toBe(true);
         expect(settings.enabled).toBe(false);
     });
 
     it('repairs an unusable stored mode to the default without moving the gate', () => {
         const settings = makeSettings({ uiMode: 'nonsense' });
 
-        expect(repairOperationMode(settings, { hadUiMode: true })).toBe(false);
+        expect(repairOperationMode(settings)).toBe(false);
         expect(settings.uiMode).toBe(UI_MODES.EASY);
         expect(settings.enabled).toBe(true);
     });
@@ -127,7 +127,7 @@ describe('repairOperationMode', () => {
     it('repairs an unusable Complexity Mode memory to the default', () => {
         const settings = makeSettings({ configMode: 'nonsense' });
 
-        repairOperationMode(settings, { hadUiMode: true });
+        repairOperationMode(settings);
 
         expect(settings.configMode).toBe(UI_MODES.EASY);
     });
@@ -136,9 +136,6 @@ describe('repairOperationMode', () => {
         expect(
             repairOperationMode(
                 makeSettings({ uiMode: UI_MODES.ADVANCED, configMode: 'advanced' }),
-                {
-                    hadUiMode: true,
-                },
             ),
         ).toBe(false);
     });

@@ -24,17 +24,13 @@ export function getSettings() {
         /** @type {unknown} */ (settings)
     );
     const defaultsRecord = /** @type {Record<string, unknown>} */ (defaultSettings);
-    // Capture before the backfill: the repair passes need to know which keys
-    // the stored object carried, not which it has now.
-    const hadUiMode = Object.hasOwn(settings, 'uiMode');
-    const hadMaskUserRoleMode = Object.hasOwn(settings, 'maskUserRoleMode');
     for (const key of Object.keys(defaultSettings)) {
         if (!Object.hasOwn(settings, key)) {
             settingsRecord[key] = defaultsRecord[key];
         }
     }
-    const modeSettingsNormalized = repairOperationMode(settings, { hadUiMode });
-    const settingsNormalized = normalizeSettings(settings, { hadMaskUserRoleMode });
+    const modeSettingsNormalized = repairOperationMode(settings);
+    const settingsNormalized = normalizeSettings(settings);
     if (modeSettingsNormalized || settingsNormalized) {
         saveSettingsDebounced();
     }

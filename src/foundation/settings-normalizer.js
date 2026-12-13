@@ -83,13 +83,12 @@ const PROMPT_PRESET_VALUES = Object.freeze(['narrative', 'continuity', 'custom']
  * because the load path persisted them unconditionally before this pass
  * existed.
  * @param {ExtensionSettings} settings - Settings object mutated in place.
- * @param {{ hadMaskUserRoleMode: boolean }} stored - Whether the stored object carried the role-mask key at all.
  * @returns {boolean} Whether a setting the caller persists changed.
  */
-export function normalizeSettings(settings, { hadMaskUserRoleMode }) {
+export function normalizeSettings(settings) {
     const memorySettingsNormalized = normalizeMemorySettings(settings);
     const microficheSettingsNormalized = normalizeMicroficheSettings(settings);
-    const roleMaskSettingsNormalized = normalizeRoleMaskSettings(settings, hadMaskUserRoleMode);
+    const roleMaskSettingsNormalized = normalizeRoleMaskSettings(settings);
     const guardMaskCotSettingsNormalized = normalizeGuardMaskCotSettings(settings);
     normalizeVerbatimWindowSettings(settings);
     normalizeRequestTimeouts(settings);
@@ -133,16 +132,11 @@ function dropUnknownSettings(settings) {
 function normalizeMemorySettings(settings) {
     const settingsRecord = asSettingsRecord(settings);
     let changed = false;
-    if (settings.memoryMode === 'append_only') {
-        settings.memoryMode = MEMORY_MODES.PREFIX_CACHE;
-        changed = true;
-    }
     const validModes = [MEMORY_MODES.BALANCED, MEMORY_MODES.PREFIX_CACHE, MEMORY_MODES.MICROFICHE];
     if (!isSettingValue(validModes, settings.memoryMode)) {
         settings.memoryMode = defaultSettings.memoryMode;
         changed = true;
     }
-    // Old stores backfilled false would drop prefix_cache users to the standard route (R6).
     const atomicPartitions = MEMORY_MODE_PRESETS[settings.memoryMode]?.atomicPartitions === true;
     if (settings.atomicPartitions !== atomicPartitions) {
         settings.atomicPartitions = atomicPartitions;
@@ -153,19 +147,6 @@ function normalizeMemorySettings(settings) {
             settingsRecord[route.sourceKey] = route.defaultSource;
             changed = true;
         }
-    }
-    // The former shipped default pinned the slot in the prompt at depth 0, which
-    // keeps the memory and raw pages ahead of every preset block. Repair that
-    // exact pair to the chat-start default so stored profiles reach the same
-    // chronological wire order as fresh ones. Any other position or a nonzero
-    // depth is an explicit choice, so it passes through.
-    if (
-        settings.customMemoryPosition === MEMORY_POSITIONS.IN_PROMPT &&
-        settings.customMemoryDepth === SLIDER_LIMITS.customMemoryDepth.MIN
-    ) {
-        settings.customMemoryPosition = defaultSettings.customMemoryPosition;
-        settings.customMemoryDepth = defaultSettings.customMemoryDepth;
-        changed = true;
     }
     if (!isSettingValue(Object.values(MEMORY_POSITIONS), settings.customMemoryPosition)) {
         settings.customMemoryPosition = defaultSettings.customMemoryPosition;
@@ -190,12 +171,13 @@ function normalizeMemorySettings(settings) {
 /**
  * Normalize request-only user-role masking settings in place.
  * @param {ExtensionSettings} settings
- * @param {boolean} hadMode
  * @returns {boolean} Whether settings were changed.
  */
-function normalizeRoleMaskSettings(settings, hadMode) {
-    const validMode =
-        hadMode && isSettingValue(Object.values(MASK_USER_ROLE_MODES), settings.maskUserRoleMode);
+function normalizeRoleMaskSettings(settings) {
+    const validMode = isSettingValue(
+        Object.values(MASK_USER_ROLE_MODES),
+        settings.maskUserRoleMode,
+    );
     if (validMode) {
         return false;
     }
