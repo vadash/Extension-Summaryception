@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { onChatCompletionPromptReady } from '../src/entry/events.js';
 import {
-    clearMicroficheStubPages,
     expandMicroficheContent,
     expandMicrofichePromptChat,
     extractMicroficheMarkers,
     formatMicroficheMarker,
     formatMicroficheRawMarker,
+} from '../src/core/microfiche-transport.js';
+import {
+    clearMicroficheStubPages,
     registerMicroficheStubPage,
     resolveMicroficheStubPage,
-} from '../src/core/microfiche-transport.js';
+} from './helpers/microfiche-stubs.js';
 
 const { logger } = globalThis.summaryceptionFoundationMocks;
 
@@ -115,7 +117,7 @@ describe('expandMicroficheContent', () => {
     it('swaps each registered marker for image-only parts in order', () => {
         registerStubPages();
         const content = `before ${formatMicroficheMarker(0)} between ${formatMicroficheMarker(1)} after`;
-        const result = expandMicroficheContent(content);
+        const result = expandMicroficheContent(content, resolveMicroficheStubPage);
         expect(result.swapped).toBe(2);
         const images = result.content.filter((part) => part.type === 'image_url');
         expect(images.map((part) => part.image_url.url)).toEqual([
@@ -133,7 +135,10 @@ describe('expandMicroficheContent', () => {
 
     it('pins the OpenAI image-only part shape as the stub contract', () => {
         registerStubPages();
-        const result = expandMicroficheContent(formatMicroficheMarker(0));
+        const result = expandMicroficheContent(
+            formatMicroficheMarker(0),
+            resolveMicroficheStubPage,
+        );
         expect(result.swapped).toBe(1);
         expect(result.content).toEqual([
             { type: 'image_url', image_url: { url: STUB_ZERO.dataUrl } },
@@ -163,7 +168,7 @@ describe('expandMicroficheContent', () => {
         registerStubPages();
         const kept = { type: 'image_url', image_url: { url: 'data:keep' } };
         const content = [{ type: 'text', text: `a ${formatMicroficheMarker(1)}` }, kept];
-        const result = expandMicroficheContent(content);
+        const result = expandMicroficheContent(content, resolveMicroficheStubPage);
         expect(result.swapped).toBe(1);
         expect(result.content).toEqual([
             { type: 'text', text: 'a ' },
@@ -182,7 +187,7 @@ describe('expandMicroficheContent', () => {
         const preserved = '[2-2] <preserved>Assistant: exact body</preserved>';
         const content = `${formatMicroficheMarker(0)}\n${preserved}\n${formatMicroficheMarker(1)}`;
 
-        const result = expandMicroficheContent(content);
+        const result = expandMicroficheContent(content, resolveMicroficheStubPage);
 
         expect(result.swapped).toBe(2);
         expect(
@@ -212,7 +217,7 @@ describe('expandMicrofichePromptChat', () => {
 
     it('returns 0 and keeps string content identical without markers', () => {
         const chat = [{ role: 'user', content: 'hello' }];
-        expect(expandMicrofichePromptChat(chat)).toBe(0);
+        expect(expandMicrofichePromptChat(chat, resolveMicroficheStubPage)).toBe(0);
         expect(chat[0].content).toBe('hello');
     });
 
@@ -222,7 +227,7 @@ describe('expandMicrofichePromptChat', () => {
             { role: 'system', content: `mem ${formatMicroficheMarker(0)} tail` },
             { role: 'user', content: `ask ${formatMicroficheMarker(1)} now` },
         ];
-        expect(expandMicrofichePromptChat(chat)).toBe(2);
+        expect(expandMicrofichePromptChat(chat, resolveMicroficheStubPage)).toBe(2);
         expect(chat[0].content.filter((part) => part.type === 'image_url')).toEqual([
             { type: 'image_url', image_url: { url: STUB_ZERO.dataUrl } },
         ]);
@@ -270,7 +275,7 @@ describe('expandMicrofichePromptChat', () => {
         registerStubPages();
         const unknown = formatMicroficheMarker(9);
         const chat = [{ role: 'system', content: `${formatMicroficheMarker(0)} ${unknown}` }];
-        expect(expandMicrofichePromptChat(chat)).toBe(1);
+        expect(expandMicrofichePromptChat(chat, resolveMicroficheStubPage)).toBe(1);
         const text = chat[0].content
             .filter((part) => part.type === 'text')
             .map((part) => part.text)
@@ -281,7 +286,7 @@ describe('expandMicrofichePromptChat', () => {
 
     it('leaves non-string content alone', () => {
         const chat = [{ role: 'user', content: 42 }];
-        expect(expandMicrofichePromptChat(chat)).toBe(0);
+        expect(expandMicrofichePromptChat(chat, resolveMicroficheStubPage)).toBe(0);
         expect(chat[0].content).toBe(42);
     });
 });
@@ -290,7 +295,9 @@ describe('onChatCompletionPromptReady microfiche transport', () => {
     it('expands marker chat on real prompt events and keeps prefix bookkeeping', () => {
         registerStubPages();
         const chat = [{ role: 'system', content: `mem ${formatMicroficheMarker(0)} tail` }];
-        onChatCompletionPromptReady({ chat });
+        onChatCompletionPromptReady({ chat }, undefined, {
+            resolveMicrofichePage: resolveMicroficheStubPage,
+        });
         expect(chat[0].content).toEqual([
             { type: 'text', text: 'mem ' },
             { type: 'image_url', image_url: { url: STUB_ZERO.dataUrl } },

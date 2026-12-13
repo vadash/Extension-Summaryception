@@ -44,8 +44,6 @@ export function resolveMicroficheRegion(region) {
  * @property {MicroficheRegion} region - Page region the marker names.
  */
 
-const stubPages = new Map();
-
 /**
  * Format the text-only slot marker for one microfiche page.
  * @param {number} pageIndex - Zero-based page index.
@@ -97,50 +95,6 @@ export function extractMicroficheMarkers(text) {
 }
 
 /**
- * Stage one stub page for send-time expansion. Test and preview seam only;
- * the real renderer registers its own pages in a later ticket. Raw pages use
- * their own key space so a raw stub never resolves a memory page.
- * @param {number} pageIndex - Zero-based page index.
- * @param {{ dataUrl: string, text: string }} page - Stub image URL and page text.
- * @param {MicroficheRegion} [region] - Page region; memory by default.
- * @returns {void}
- */
-export function registerMicroficheStubPage(pageIndex, page, region = 'memory') {
-    validatePageIndex(pageIndex);
-    if (!isPlainObject(page) || typeof page.dataUrl !== 'string' || typeof page.text !== 'string') {
-        throw new TypeError('Microfiche stub page must carry a string dataUrl and string text');
-    }
-    stubPages.set(stubKey(pageIndex, region), { dataUrl: page.dataUrl, text: page.text });
-}
-
-/**
- * Forget every staged stub page.
- * @returns {void}
- */
-export function clearMicroficheStubPages() {
-    stubPages.clear();
-}
-
-/**
- * Read one staged stub page without disturbing the registry.
- * @param {number} pageIndex - Zero-based page index.
- * @param {MicroficheRegion} [region] - Page region; memory by default.
- * @returns {{ dataUrl: string, text: string } | undefined} Staged page or undefined.
- */
-export function resolveMicroficheStubPage(pageIndex, region = 'memory') {
-    return stubPages.get(stubKey(pageIndex, region));
-}
-
-/**
- * @param {number} pageIndex - Zero-based page index.
- * @param {MicroficheRegion} region - Page region the stub names.
- * @returns {string} Cache key.
- */
-function stubKey(pageIndex, region) {
-    return `${resolveMicroficheRegion(region).key}:${pageIndex}`;
-}
-
-/**
  * @param {number} pageIndex - Candidate page index.
  * @returns {void}
  */
@@ -163,7 +117,7 @@ function validatePageIndex(pageIndex) {
  * @param {(index: number, region?: MicroficheRegion) => ({ dataUrl: string, text: string } | undefined)} [resolvePage] - Page reader.
  * @returns {{ content: unknown, swapped: number }} Expanded content and swap count.
  */
-export function expandMicroficheContent(content, resolvePage = resolveMicroficheStubPage) {
+export function expandMicroficheContent(content, resolvePage = () => undefined) {
     if (typeof content === 'string') {
         return expandStringContent(content, resolvePage);
     }
@@ -182,7 +136,7 @@ export function expandMicroficheContent(content, resolvePage = resolveMicrofiche
  * @param {(index: number, region?: MicroficheRegion) => ({ dataUrl: string, text: string } | undefined)} [resolvePage] - Page reader.
  * @returns {number} Resolved marker count; 0 leaves the payload untouched.
  */
-export function expandMicrofichePromptChat(chat, resolvePage = resolveMicroficheStubPage) {
+export function expandMicrofichePromptChat(chat, resolvePage = () => undefined) {
     if (!Array.isArray(chat) || !chat.every(isPlainObject)) {
         return 0;
     }
@@ -218,8 +172,6 @@ function expandStringContent(text, resolvePage) {
         }
         const start = typeof match.index === 'number' ? match.index : cursor;
         pushTextPart(parts, text.slice(cursor, start));
-        // OpenAI chat-compatible image part; the stub dataUrl stands in for
-        // the real renderer output until that ticket lands.
         parts.push({ type: 'image_url', image_url: { url: page.dataUrl } });
         cursor = start + match[0].length;
         swapped += 1;

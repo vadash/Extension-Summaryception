@@ -2,10 +2,7 @@ import { getActiveModelName, getChat } from '../foundation/context.js';
 import { getEffectiveSettings } from '../foundation/settings.js';
 import { EXTENSION_PROMPT_POSITIONS, EXTENSION_PROMPT_ROLES } from '../foundation/constants.js';
 import { isGuardMaskModelSupported } from '../core/guard-mask.js';
-import {
-    expandMicroficheContent,
-    resolveMicroficheStubPage,
-} from '../core/microfiche-transport.js';
+import { expandMicroficheContent } from '../core/microfiche-transport.js';
 
 /**
  * @typedef {object} OutgoingSlotFacts
@@ -179,7 +176,7 @@ function readResolvePage(options, writer) {
     if (writer && typeof writer.resolveMicrofichePage === 'function') {
         return writer.resolveMicrofichePage;
     }
-    return resolveMicroficheStubPage;
+    return () => undefined;
 }
 
 /**
@@ -393,7 +390,7 @@ function resolveSlotIdentity(messages, slotFacts, { resolvePage, settings } = {}
     const prompt = /** @type {Array<Record<string, unknown>>} */ (messages);
     const expectedRole = roleString(placement.role);
     const stringCandidates = collectStringCandidates(prompt, placement.text, expectedRole);
-    const reader = typeof resolvePage === 'function' ? resolvePage : resolveMicroficheStubPage;
+    const reader = typeof resolvePage === 'function' ? resolvePage : () => undefined;
     const expansion = expandSlotExpectation(placement.text, reader);
     if (expansion.kind === 'string') {
         return decideStringOnly(stringCandidates, placement.text);

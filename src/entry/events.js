@@ -10,10 +10,7 @@ import { discardCheckpoint } from '../core/continuity-checkpoint.js';
 import { rewriteOutgoingPrompt } from '../core/outgoing-rewrite.js';
 import { buildOutgoingContext } from './outgoing-context.js';
 import { isPlainObject } from '../foundation/objects.js';
-import {
-    expandMicrofichePromptChat,
-    resolveMicroficheStubPage,
-} from '../core/microfiche-transport.js';
+import { expandMicrofichePromptChat } from '../core/microfiche-transport.js';
 import { evaluateStaleCacheAdvice, isProviderCacheMode } from '../core/cache-staleness.js';
 import { buildChatWindowPlan } from '../core/chat-window-planner.js';
 import { updateContinuityInjection } from '../features/continuity-injection.js';
@@ -31,13 +28,13 @@ let previousPromptSectionHashes = [];
  * writer's page reader so expansion swaps the pages the writer already sealed.
  * @param {unknown} eventData - CHAT_COMPLETION_PROMPT_READY event payload.
  * @param {unknown} [dryRun] - Dry-run flag from the event signature.
- * @param {{ resolveMicrofichePage?: (pageIndex: number, region?: 'memory' | 'raw') => ({ dataUrl: string, text: string } | undefined) }} [deps] - Page reader; defaults to the stub registry.
+ * @param {{ resolveMicrofichePage?: (pageIndex: number, region?: 'memory' | 'raw') => ({ dataUrl: string, text: string } | undefined) }} [deps] - Page reader; absent readers leave markers unchanged.
  * @returns {void}
  */
 export function onChatCompletionPromptReady(
     eventData,
     dryRun,
-    { resolveMicrofichePage = resolveMicroficheStubPage } = {},
+    { resolveMicrofichePage = () => undefined } = {},
 ) {
     if (isDryRunEvent(eventData, dryRun) || !eventData || typeof eventData !== 'object') {
         return;
