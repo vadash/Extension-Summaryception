@@ -318,6 +318,9 @@ export function createJQueryHarness({ attributes = {}, collections = {}, message
     };
 
     const documentWrapper = {
+        off() {
+            return documentWrapper;
+        },
         on(eventNames, selector, handler) {
             for (const eventName of splitEventNames(eventNames)) {
                 handlers.push({ type: 'delegated', eventName, selector, handler });
@@ -327,11 +330,11 @@ export function createJQueryHarness({ attributes = {}, collections = {}, message
     };
 
     const $ = vi.fn((target) => {
-        if (target === globalThis.document) {
+        if (target === globalThis.document || target === globalThis.window) {
             return documentWrapper;
         }
-        if (nodeElements.has(target)) {
-            return nodeElements.get(target);
+        if (harnessNodeElements.has(target)) {
+            return harnessNodeElements.get(target);
         }
         if (target?.__summaryceptionJqueryHarness) {
             return target;
@@ -364,7 +367,7 @@ export function createJQueryHarness({ attributes = {}, collections = {}, message
             }
             return element(target);
         }
-        return target;
+        return target ?? createJQueryHarnessCollection([]);
     });
 
     const chat = element('#chat');
@@ -473,6 +476,45 @@ function createJQueryHarnessCollection(wrappers) {
         nodes,
         ids,
         length: nodes.length,
+        0: nodes[0],
+        first() {
+            return createJQueryHarnessCollection(wrappers.slice(0, 1));
+        },
+        last() {
+            return createJQueryHarnessCollection(wrappers.slice(-1));
+        },
+        children(selector) {
+            return createJQueryHarnessCollection(
+                wrappers.flatMap((wrapper) =>
+                    wrapper.children(selector).nodes.map((node) => harnessNodeElements.get(node)),
+                ),
+            );
+        },
+        not(other) {
+            return createJQueryHarnessCollection(
+                wrappers.filter((wrapper) =>
+                    typeof other === 'string'
+                        ? !wrapper.matches(other)
+                        : !other.nodes.includes(wrapper[0]),
+                ),
+            );
+        },
+        is(selector) {
+            return wrappers.some((wrapper) => wrapper.is(selector));
+        },
+        addClass(classNames) {
+            wrappers.forEach((wrapper) => wrapper.addClass(classNames));
+            return api;
+        },
+        text(value) {
+            if (arguments.length === 0) return wrappers[0]?.text();
+            wrappers.forEach((wrapper) => wrapper.text(value));
+            return api;
+        },
+        append(child) {
+            wrappers[0]?.append(child);
+            return api;
+        },
         each(callback) {
             wrappers.forEach((wrapper, index) => {
                 callback.call(wrapper[0], index, wrapper[0]);
@@ -514,7 +556,9 @@ function createJQueryHarnessCollection(wrappers) {
         },
         find(selector) {
             return createJQueryHarnessCollection(
-                wrappers.flatMap((wrapper) => wrapper.find(selector)),
+                wrappers.flatMap((wrapper) =>
+                    wrapper.find(selector).nodes.map((node) => harnessNodeElements.get(node)),
+                ),
             );
         },
         closest(selector) {
@@ -605,8 +649,19 @@ function createJQueryHarnessElement({ selector, attributes = {}, handlers, visib
             state.props[name] = nextValue;
             return api;
         },
+        first() {
+            return api;
+        },
+        last() {
+            return api;
+        },
+        off() {
+            return api;
+        },
         is(selector) {
-            return selector === ':checkbox' && state.attrs.type === 'checkbox';
+            return selector === ':checkbox'
+                ? state.attrs.type === 'checkbox'
+                : api.matches(selector);
         },
         attr(name, nextValue) {
             if (arguments.length === 1) {
@@ -650,8 +705,25 @@ function createJQueryHarnessElement({ selector, attributes = {}, handlers, visib
             return api;
         },
         appendTo(parent) {
-            parent.append(api);
+            (typeof parent === 'string' ? globalThis.$(parent) : parent).append(api);
             return api;
+        },
+        insertAfter(target) {
+            const parent = target?.getParent?.();
+            if (parent) parent.append(api);
+            return api;
+        },
+        getParent() {
+            return state.parent;
+        },
+        children(selector) {
+            return createJQueryHarnessCollection(
+                state.children.filter(
+                    (child) =>
+                        child?.__summaryceptionJqueryHarness &&
+                        (!selector || child.matches(selector)),
+                ),
+            );
         },
         empty() {
             for (const child of state.children) {
@@ -683,13 +755,26 @@ function createJQueryHarnessElement({ selector, attributes = {}, handlers, visib
             return createJQueryHarnessCollection(matches);
         },
         closest(selector) {
-            return state.parent?.matches(selector) ? state.parent : state.parent?.closest(selector);
+            if (api.matches(selector)) return api;
+            return state.parent?.closest(selector) ?? createJQueryHarnessCollection([]);
         },
         matches(selector) {
-            if (selector.startsWith('.')) {
-                return state.classes.has(selector.slice(1));
-            }
-            return selector === node.tagName;
+            return String(selector)
+                .split(',')
+                .some((part) => {
+                    const candidate = part.trim();
+                    if (candidate.startsWith('.')) return state.classes.has(candidate.slice(1));
+                    if (candidate.startsWith('#'))
+                        return candidate.slice(1) === (state.attrs.id ?? node.id);
+                    const attr = /^(\w+)?\[([\w-]+)(?:="([^"]*)")?\]$/.exec(candidate);
+                    if (attr)
+                        return (
+                            (!attr[1] || attr[1].toUpperCase() === node.tagName) &&
+                            Object.hasOwn(state.attrs, attr[2]) &&
+                            (attr[3] === undefined || state.attrs[attr[2]] === attr[3])
+                        );
+                    return candidate.toUpperCase() === node.tagName;
+                });
         },
         isRemoved() {
             return state.removed;
