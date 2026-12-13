@@ -37,7 +37,7 @@ import {
 export async function runLayer0(routePlan, { notify, gate, dispatch }) {
     const progress = createBatchProgress(notify);
     try {
-        return await runPassages({ routePlan, notify, progress, gate, dispatch });
+        return await runLayer0Passage({ routePlan, notify, progress, gate, dispatch });
     } catch (err) {
         trace('  CAUGHT EXCEPTION:', {
             ...serializeError(err),
@@ -58,7 +58,7 @@ export async function runLayer0(routePlan, { notify, gate, dispatch }) {
  * @param {import('./summarizer-request.js').SummarizerDispatch['call']} p.dispatch - Summarizer Dispatch every passage request goes through.
  * @returns {Promise<import('./run-outcome.js').SummarizationRunOutcome>}
  */
-async function runPassages({ routePlan, notify, progress, gate, dispatch }) {
+async function runLayer0Passage({ routePlan, notify, progress, gate, dispatch }) {
     const chat = getChat();
     const identitiesChanged = ensureChatScIds(chat);
     const store = getChatStore();
@@ -71,7 +71,7 @@ async function runPassages({ routePlan, notify, progress, gate, dispatch }) {
     const boundary = getCurrentSummarizedBoundary(chat, store);
     const turns = Array.isArray(routePlan?.batchTurns) ? routePlan.batchTurns : [];
     const batch = turns.filter((turn) => turn.index > boundary);
-    const passage = resolvePassages(routePlan, { boundary, batch, chat, store })[0];
+    const passage = resolvePassage(routePlan, { boundary, batch, chat, store });
 
     if (!passage) {
         await repairGhosting(turns, boundary, notify, gate);
@@ -91,7 +91,6 @@ async function runPassages({ routePlan, notify, progress, gate, dispatch }) {
         contextText: buildFullContext(0),
         notify,
         progress,
-        total: 1,
         dispatch,
     });
     if (result.status !== 'completed') {
@@ -105,7 +104,7 @@ async function runPassages({ routePlan, notify, progress, gate, dispatch }) {
     progress.update(1);
     const commit = await commitLayer0({
         kind: commitKindFor(routePlan),
-        entries: [entry],
+        entry,
         notify,
         progress,
         gate,
@@ -138,9 +137,9 @@ function verdictFor(status) {
  * hard boundaries, so a stale or discontinuous plan cannot leap across one.
  * @param {import('./summarization-routes.js').SummaryRoutePlan} routePlan
  * @param {{ boundary: number, batch: import('./chatutils.js').AssistantTurn[], chat: ChatMessage[], store: SummaryceptionStore }} context
- * @returns {{ startIdx: number, endIdx: number }[]}
+ * @returns {{ startIdx: number, endIdx: number } | null}
  */
-function resolvePassages(routePlan, { boundary, batch, chat, store }) {
+function resolvePassage(routePlan, { boundary, batch, chat, store }) {
     if (routePlan?.commitMode === SUMMARY_COMMIT_MODES.ATOMIC_PARTITIONS) {
         for (const partition of routePlan.partitions || []) {
             if (!partition?.turns?.some((turn) => turn.index > boundary)) {
@@ -152,13 +151,13 @@ function resolvePassages(routePlan, { boundary, batch, chat, store }) {
                 startIdx: partition.sourceStartIdx,
                 endIdx: partition.sourceEndIdx,
             });
-            return passage ? [passage] : [];
+            return passage;
         }
-        return [];
+        return null;
     }
 
     if (batch.length === 0) {
-        return [];
+        return null;
     }
     const endIdx = getSourceEndIdx(batch[batch.length - 1].index, routePlan?.sourceEndIdx);
     const passage = buildContiguousPassage(chat, store, {
@@ -167,7 +166,7 @@ function resolvePassages(routePlan, { boundary, batch, chat, store }) {
         startIdx: routePlan?.sourceStartIdx ?? boundary + 1,
         endIdx,
     });
-    return passage ? [passage] : [];
+    return passage;
 }
 
 /**
@@ -205,22 +204,22 @@ function buildContiguousPassage(
 }
 
 /**
- * Commit a run's Passages as one transaction as soon as the Foreground Gate
+ * Commit the Passage as one transaction as soon as the Foreground Gate
  * allows. A queued commit settles the shared progress when it flushes, so the
  * handle outlives the run that opened it.
  * @param {object} p
  * @param {string} p.kind
- * @param {{snapshot: import('./summarizer-snapshot.js').SummarizationJobSnapshot, snippet: SummaryceptionSnippet}[]} p.entries
+ * @param {{snapshot: import('./summarizer-snapshot.js').SummarizationJobSnapshot, snippet: SummaryceptionSnippet}} p.entry
  * @param {import('./notify.js').NotifyAdapter | undefined} p.notify
  * @param {BatchProgressOwner} p.progress
  * @param {import('./foreground-gate.js').ForegroundGate} p.gate
  * @returns {Promise<import('./foreground-gate.js').CommitResult>}
  */
-async function commitLayer0({ kind, entries, notify, progress, gate }) {
+async function commitLayer0({ kind, entry, notify, progress, gate }) {
     return await gate.commitWhenSafe({
         kind,
         apply: async () => {
-            const committed = await commitLayer0Snippets({ entries, notify, gate });
+            const committed = await commitLayer0Snippet({ entry, notify, gate });
             progress.settle(committed ? BATCH_PROGRESS.UPDATED : BATCH_PROGRESS.FAILED);
             return committed;
         },
@@ -318,23 +317,13 @@ function createBatchProgress(notify) {
  * @param {ChatMessage[]} p.chat
  * @param {SummaryceptionStore} p.store
  * @param {{ startIdx: number, endIdx: number }} p.passage
- * @param {string} p.contextText - Prebuilt pending context for later passages
+ * @param {string} p.contextText - Prebuilt summary context
  * @param {import('./notify.js').NotifyAdapter | undefined} p.notify
  * @param {BatchProgressOwner} p.progress - Shared batch progress owner for this run
- * @param {number} p.total
  * @param {import('./summarizer-request.js').SummarizerDispatch['call']} p.dispatch - Summarizer Dispatch the request goes through.
  * @returns {Promise<{status: 'completed', snapshot: import('./summarizer-snapshot.js').SummarizationJobSnapshot, summary: string} | {status: 'idle' | 'aborted' | 'failed'}>}
  */
-async function runPassage({
-    chat,
-    store,
-    passage,
-    contextText,
-    notify,
-    progress,
-    total,
-    dispatch,
-}) {
+async function runPassage({ chat, store, passage, contextText, notify, progress, dispatch }) {
     const snapshot = await captureLayer0Snapshot({
         chat,
         store,
@@ -348,10 +337,8 @@ async function runPassage({
         return { status: 'idle' };
     }
 
-    progress.open(total);
+    progress.open(1);
 
-    // Every failure routes through the owner so the run's handle settles
-    // exactly once, whether this run owns it or shares it across passages.
     let outcome;
     try {
         outcome = await dispatch({
@@ -438,17 +425,16 @@ async function captureLayer0Snapshot({ chat, store, passageStart, endIdx, contex
 }
 
 /**
- * Commit validated Layer 0 entries as one Snippet Commit transaction, restoring
- * the chat array when post-mutation persistence fails. Every entry's snapshot
- * is re-checked here so no caller can commit against a changed chat.
+ * Restore the chat array when post-mutation persistence fails. Re-check the
+ * snapshot so a queued result cannot commit against a changed chat.
  * @param {object} p
- * @param {{snapshot: import('./summarizer-snapshot.js').SummarizationJobSnapshot, snippet: SummaryceptionSnippet}[]} p.entries - Snapshot and prebuilt snippet pairs.
+ * @param {{snapshot: import('./summarizer-snapshot.js').SummarizationJobSnapshot, snippet: SummaryceptionSnippet}} p.entry
  * @param {import('./notify.js').NotifyAdapter} [p.notify] - Notify adapter threaded to ghosting
  * @param {import('./foreground-gate.js').ForegroundGate} p.gate - Foreground Gate the Ghosting step defers a hide through.
  * @returns {Promise<boolean>}
  */
-async function commitLayer0Snippets({ entries, notify, gate }) {
-    if (entries.length === 0 || !entries.every(({ snapshot }) => isLayer0SnapshotValid(snapshot))) {
+async function commitLayer0Snippet({ entry: { snapshot, snippet }, notify, gate }) {
+    if (!isLayer0SnapshotValid(snapshot)) {
         return false;
     }
 
@@ -459,9 +445,7 @@ async function commitLayer0Snippets({ entries, notify, gate }) {
     await commitSnippetMutation(
         store,
         () => {
-            for (const { snippet } of entries) {
-                store.layers[0].push(snippet);
-            }
+            store.layers[0].push(snippet);
             latchPreservedHandoffs(chat, store);
             trace('  Added Layer 0 snippets for current source IDs.');
         },
