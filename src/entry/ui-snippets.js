@@ -97,7 +97,7 @@ export function updateSnippetBrowser() {
  * @param {ReturnType<typeof getChatStore>} store
  * @returns {SnippetBrowserView}
  */
-export function buildSnippetBrowserViewModel(store) {
+function buildSnippetBrowserViewModel(store) {
     const layers = listNonEmptyLayers(store).map(({ index, layer }) => ({
         key: getSnippetLayerKey(index),
         index,
@@ -112,7 +112,7 @@ export function buildSnippetBrowserViewModel(store) {
  * @param {number} snippetIndex
  * @returns {string}
  */
-export function getSnippetBrowserRowKey(layerIndex, snippetIndex) {
+function getSnippetBrowserRowKey(layerIndex, snippetIndex) {
     return `snippet:${layerIndex}:${snippetIndex}`;
 }
 

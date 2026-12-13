@@ -92,7 +92,7 @@ export function buildSnapshotBasis({ chatRef, store, ctx }) {
  * @param {object} ctx
  * @returns {boolean}
  */
-export function isSameChatSnapshot(snapshot, ctx) {
+function isSameChatSnapshot(snapshot, ctx) {
     const snap = /** @type {{ chatId?: unknown, chatRef?: unknown }} */ (snapshot);
     const context = /** @type {{ chat?: unknown }} */ (ctx);
     return snap.chatId === getChatIdentity(ctx) && snap.chatRef === context.chat;

@@ -188,7 +188,7 @@ function reloadAfterManualRun(outcome) {
 /**
  * @returns {void}
  */
-export function reloadPage() {
+function reloadPage() {
     const reload = globalThis.location?.reload;
     if (typeof reload === 'function') {
         reload.call(globalThis.location);

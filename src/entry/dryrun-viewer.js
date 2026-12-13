@@ -468,7 +468,7 @@ function divergenceText(divergence) {
  * @param {DryRunPromptView} view - View model.
  * @returns {object} jQuery root element.
  */
-export function buildDryRunView(view) {
+function buildDryRunView(view) {
     const $root = $('<div class="sc-dryrun"></div>');
 
     const $header = $('<div class="sc-dryrun-header"></div>');

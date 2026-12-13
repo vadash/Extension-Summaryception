@@ -161,7 +161,7 @@ export function readString($element) {
  * @param {object} $element jQuery-wrapped element
  * @returns {string}
  */
-export function readTrimmedString($element) {
+function readTrimmedString($element) {
     return readString($element).trim();
 }
 
@@ -169,7 +169,7 @@ export function readTrimmedString($element) {
  * @param {object} $element jQuery-wrapped element
  * @returns {number}
  */
-export function readIntegerOrZero($element) {
+function readIntegerOrZero($element) {
     return Number.parseInt(readString($element), 10) || 0;
 }
 

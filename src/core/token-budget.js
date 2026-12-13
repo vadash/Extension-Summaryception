@@ -111,11 +111,11 @@ export function describeMicroficheBilling(injection = null, settings = null) {
 
 // One source of per-layer size policy: Layer 0 output bounds, promotion
 // quotas, and the repair ceiling all derive from these ratios.
-export const TOKENS_PER_SENTENCE = 35;
+const TOKENS_PER_SENTENCE = 35;
 export const LAYER_MIN_RATIO = { l0: 0.4, l1: 0.4, l2: 0.3 };
 export const LAYER_HARD_MAX_RATIO = { l0: 1.5, l1: 1.75, l2: 1.5 };
 export const LAYER0_REPAIR_RATIO = 1.65;
-export const LAYER_SAFETY_MULTIPLIER = { l0: 0.85, l1: 0.5, l2: 0.5 };
+const LAYER_SAFETY_MULTIPLIER = { l0: 0.85, l1: 0.5, l2: 0.5 };
 
 /**
  * Source token count above which a summarizer output must clear a minimum

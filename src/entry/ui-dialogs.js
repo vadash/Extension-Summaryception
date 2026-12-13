@@ -31,7 +31,7 @@ export function showBusySummaryToast() {
 /**
  * @returns {void}
  */
-export function showForegroundActiveToast() {
+function showForegroundActiveToast() {
     toastr.warning('Foreground generation is active. Try again once it completes.', TOAST_TITLE);
 }
 

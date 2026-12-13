@@ -110,7 +110,7 @@ export function buildStructuralRepairFeedback(diagnostics = {}, sourceBudget = {
 }
 
 /** Floor for the Layer 0 retry sentence cap: retries tighten but never below this. */
-export const LAYER0_RETRY_CAP_FLOOR = 5;
+const LAYER0_RETRY_CAP_FLOOR = 5;
 
 /**
  * Resolve the Layer 0 retry sentence cap for a zero-based attempt index.

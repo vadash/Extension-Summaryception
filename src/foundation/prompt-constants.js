@@ -19,13 +19,13 @@ export const AUDITOR_NOTE_TOTAL_CAP = 24;
  * The budget sentence the Auditor prompt carries, built from the caps so a
  * rebalanced budget updates the prompt with it.
  */
-export const AUDITOR_NOTE_BUDGET = `at most ${AUDITOR_NOTE_KIND_CAPS.R} [R] reminders, ${AUDITOR_NOTE_KIND_CAPS.T} [T] threads, and ${AUDITOR_NOTE_KIND_CAPS.S} [S] secrets (${AUDITOR_NOTE_TOTAL_CAP} notes total)`;
+const AUDITOR_NOTE_BUDGET = `at most ${AUDITOR_NOTE_KIND_CAPS.R} [R] reminders, ${AUDITOR_NOTE_KIND_CAPS.T} [T] threads, and ${AUDITOR_NOTE_KIND_CAPS.S} [S] secrets (${AUDITOR_NOTE_TOTAL_CAP} notes total)`;
 
 /**
  * Where each Continuity State fact lives, so retiring a field cannot push its
  * content into an unrelated section instead of deleting it (ADR-0029).
  */
-export const AUDITOR_FACT_ROUTING_RULE =
+const AUDITOR_FACT_ROUTING_RULE =
     'routing: goal, progress, and on-screen state -> agendas; physical condition and positioning -> physics; who knows what -> [S] notes.';
 
 /**
@@ -40,10 +40,10 @@ fact in an agenda task, step, or status -> omit from notes, physical condition -
 static card lore and backstory -> omit.
 off-screen or single-witness event -> [S] stating who knows and who is ignorant.`;
 
-export const AUDITOR_NAME_RULE =
+const AUDITOR_NAME_RULE =
     'JSON keys copy each character\'s name exactly as the character card spells it (Latin spelling), canonical spelling only; the player is always "User"; bond pair keys are "<Name>↔User".';
 
-export const AUDITOR_DISCOVERY_RULE =
+const AUDITOR_DISCOVERY_RULE =
     'first appearance in the exchanges initializes the agenda (task from context, step 1/N); a pair absent from prior state is judged from context.';
 
 /**
@@ -227,7 +227,7 @@ export const RECALL_COMPLIANCE =
  * The one-forward-pass leash: the recall block is a single visit per task, not
  * a place to draft.
  */
-export const RECALL_LEASH = 'leash: one pass, max 20 words per line, answers only, then write.';
+const RECALL_LEASH = 'leash: one pass, max 20 words per line, answers only, then write.';
 
 /** Layer 0 recall tasks, in the settled order; each line answers one. */
 export const LAYER0_RECALL_TASKS = Object.freeze([
@@ -295,7 +295,7 @@ export const DEFAULT_PROMOTION_USER_PROMPT = buildUserPrompt({
  * Repair retries answer the same tasks with the failure first; only the Layer 0
  * family has one.
  */
-export const LAYER0_REPAIR_RECALL_TASKS = Object.freeze([
+const LAYER0_REPAIR_RECALL_TASKS = Object.freeze([
     'retry: previous Layer 0 draft failed validation; read <in> in full first.',
     'beats: per <task>, durable **firsts**, **shifts**, **breaks**, and **unpaid choices** with cause-to-effect chains.',
     'prior: per <task>, passage changes only, restated <prior> beats omitted.',
@@ -303,7 +303,7 @@ export const LAYER0_REPAIR_RECALL_TASKS = Object.freeze([
     'out: per <out>, one <narrative> envelope and one current_date_time line within limits below.',
 ]);
 
-export const PROMOTION_REPAIR_RECALL_TASKS = Object.freeze([
+const PROMOTION_REPAIR_RECALL_TASKS = Object.freeze([
     'retry: previous promotion draft failed compression validation, span from <in> intact.',
     'skeleton: per <task>, durable macro chronology, current position, and relationship shifts.',
     'threads: per <task>, open hooks, debts, and promises revised in place, resolved ones omitted.',

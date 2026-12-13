@@ -4,9 +4,6 @@ import {
     NOTIFY_EVENTS,
 } from '../foundation/constants.js';
 
-/** Host capability the gate reads from its injected adapter, never the connection registry. */
-export const MICROFICHE_READER_CAPABILITY = 'image-inline';
-
 /**
  * @param {ExtensionSettings | null | undefined} settings
  * @returns {boolean}

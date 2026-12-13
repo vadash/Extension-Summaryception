@@ -24,7 +24,7 @@ export function getPreservedMessages(store = getChatStore()) {
  * @param {SummaryceptionStore} [store]
  * @returns {string[]}
  */
-export function getPreservedMessageIds(store = getChatStore()) {
+function getPreservedMessageIds(store = getChatStore()) {
     return getPreservedMessages(store).map((record) => record.id);
 }
 

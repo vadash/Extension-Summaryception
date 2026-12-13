@@ -46,7 +46,7 @@ export function initSettingsHelp() {
  * @param {number} p.viewportHeight
  * @returns {{left: number, top: number}}
  */
-export function calculateHelpTooltipPosition({
+function calculateHelpTooltipPosition({
     anchorRect,
     settingsRect,
     tooltipWidth,

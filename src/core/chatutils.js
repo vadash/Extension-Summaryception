@@ -137,7 +137,7 @@ export function isSummarizerConversationMessage(message, store = getChatStore())
  * @param {(message: ChatMessage) => boolean} predicate - Inclusion predicate
  * @returns {AssistantTurn[]} Matching assistant turns
  */
-export function collectAssistantTurns(chat, predicate) {
+function collectAssistantTurns(chat, predicate) {
     const turns = [];
     for (let i = 0; i < chat.length; i++) {
         const m = chat[i];
@@ -302,7 +302,7 @@ export async function buildPassageFromRangeWithStats(
  * @param {ChatMessage | undefined} message
  * @returns {boolean}
  */
-export function isSummaryceptionOwnedMessage(message, store = getChatStore()) {
+function isSummaryceptionOwnedMessage(message, store = getChatStore()) {
     if (!store || typeof store !== 'object') {
         store = getChatStore();
     }

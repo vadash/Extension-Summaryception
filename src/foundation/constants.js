@@ -253,7 +253,7 @@ function microficheShape(id, label, preset, match) {
         ...MICROFICHE_GEOMETRY_PRESETS[preset],
     });
 }
-export const MICROFICHE_SHAPES = Object.freeze([
+const MICROFICHE_SHAPES = Object.freeze([
     microficheShape('anthropic', 'Anthropic', 'anthropic', ['anthropic', 'claude', 'glm']),
     microficheShape('google', 'Google', 'google', ['google', 'gemini']),
     microficheShape('openai', 'OpenAI', 'openai', ['openai', 'gpt', 'deepseek']),

@@ -11,12 +11,6 @@ import { isWideCodePoint } from './microfiche-wide.js';
  */
 
 /**
- * @typedef {object} MicroficheRenderability
- * @property {boolean} isSafe - true when at most 5% of graphics hit '?'.
- * @property {number} unrenderableRatio - Fallback share of graphic characters.
- */
-
-/**
  * Zero-width ink toggles: text between them prints dim without a cell.
  * Facts shared with the reader path, so dim spans survive pagination.
  * @type {string}
@@ -205,19 +199,19 @@ function foldBoxDrawing(codePoint) {
  * @param {string} ch - One Unicode character.
  * @param {number} codePoint - Its code point.
  * @param {import('./microfiche-fonts.js').MicroficheFont | null} font - Parsed font for the shape, if loaded.
- * @returns {{ glyph: string, fallback: boolean } | null} Glyph or null to drop.
+ * @returns {string | null} Glyph or null to drop.
  */
 function foldNonAscii(ch, codePoint, font) {
     const emoji = EMOJI_FOLD[ch];
     if (emoji !== undefined) {
-        return { glyph: emoji, fallback: false };
+        return emoji;
     }
     const fold = CHAR_FOLD[ch];
     if (fold !== undefined) {
-        return { glyph: fold, fallback: false };
+        return fold;
     }
     if (codePoint >= 0x2500 && codePoint <= 0x257f) {
-        return { glyph: foldBoxDrawing(codePoint), fallback: false };
+        return foldBoxDrawing(codePoint);
     }
     if (
         font !== null &&
@@ -225,28 +219,28 @@ function foldNonAscii(ch, codePoint, font) {
         !EMOJI_PICTOGRAPH.test(ch) &&
         font.glyphs.has(codePoint)
     ) {
-        return { glyph: ch, fallback: false };
+        return ch;
     }
     const folded = foldToAscii(ch);
     if (folded !== undefined) {
-        return { glyph: folded, fallback: false };
+        return folded;
     }
     if (EMOJI_PICTOGRAPH.test(ch) || UNRENDERABLE.test(ch)) {
         return null;
     }
-    return { glyph: '?', fallback: true };
+    return '?';
 }
 
 /**
  * Strip ANSI sequences, collapse whitespace runs, and fold unsupported
  * symbols to printable ASCII. Box drawing maps to -|+ so tables survive,
  * kept Unicode prints through, decorative emoji drops, and unknown glyphs
- * become '?' with stats for the renderability scan.
+ * become '?'.
  * @param {string} text - Raw snippet text.
  * @param {MicroficheNormalizeOptions} [options] - Font hint for coverage.
- * @returns {{ text: string, totalGraphics: number, fallbackCount: number }} Folded text with fallback stats.
+ * @returns {string} Folded printable text.
  */
-function normalizeWithStats(text, options = {}) {
+function normalizeText(text, options = {}) {
     const font = getMicroficheFont(String(options.font ?? ''));
     const stripped = String(text).replace(ANSI_RE, '');
     const collapsed = stripped
@@ -255,8 +249,6 @@ function normalizeWithStats(text, options = {}) {
         )
         .replace(EDGE_RUNS, '');
     const out = [];
-    let totalGraphics = 0;
-    let fallbackCount = 0;
     for (const ch of collapsed) {
         const codePoint = ch.codePointAt(0);
         if (codePoint === undefined) {
@@ -264,7 +256,6 @@ function normalizeWithStats(text, options = {}) {
         }
         if (isAsciiOrLatin1(codePoint)) {
             out.push(ch);
-            totalGraphics += 1;
             continue;
         }
         if (ch === DIM_ON || ch === DIM_OFF || ch === NEWLINE_GLYPH) {
@@ -277,24 +268,15 @@ function normalizeWithStats(text, options = {}) {
             (font === null || font.glyphs.has(codePoint))
         ) {
             out.push(ch);
-            totalGraphics += 1;
             continue;
         }
         const folded = foldNonAscii(ch, codePoint, font);
         if (folded === null) {
             continue;
         }
-        out.push(folded.glyph);
-        totalGraphics += 1;
-        if (folded.fallback) {
-            fallbackCount += 1;
-        }
+        out.push(folded);
     }
-    return {
-        text: out.join('').replace(/ +/g, ' ').replace(EDGE_RUNS, ''),
-        totalGraphics,
-        fallbackCount,
-    };
+    return out.join('').replace(/ +/g, ' ').replace(EDGE_RUNS, '');
 }
 
 /**
@@ -308,24 +290,7 @@ export function normalize(text, options = {}) {
     if (typeof text !== 'string') {
         return '';
     }
-    return normalizeWithStats(text, options).text;
-}
-
-/**
- * Scan text on the same folding path as normalize; unsafe means more than
- * 5% of graphic characters would hit the '?' fallback.
- * @param {unknown} text - Raw snippet text; non-strings scan as safe.
- * @param {MicroficheNormalizeOptions} [options] - Font hint for glyph coverage.
- * @returns {MicroficheRenderability} Safety verdict and fallback ratio.
- */
-export function scanRenderability(text, options = {}) {
-    if (typeof text !== 'string') {
-        return { isSafe: true, unrenderableRatio: 0 };
-    }
-    const counted = normalizeWithStats(text, options);
-    const unrenderableRatio =
-        counted.totalGraphics > 0 ? counted.fallbackCount / counted.totalGraphics : 0;
-    return { isSafe: unrenderableRatio <= 0.05, unrenderableRatio };
+    return normalizeText(text, options);
 }
 
 /**
