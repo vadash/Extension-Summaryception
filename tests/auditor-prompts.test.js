@@ -1,45 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    AUDITOR_PROMPT_PRESETS,
-    AUDITOR_SYSTEM_PROMPT_PRESETS,
-    PROMPT_SETTING_KEYS,
-    defaultSettings,
-} from '../src/foundation/constants.js';
+import { defaultSettings } from '../src/foundation/constants.js';
 import { getSettings } from '../src/foundation/settings.js';
 import { installSummaryContext } from './test-helpers.js';
 
-describe('auditor prompt profile wiring', () => {
-    it('registers the auditor pairs after the promotion pairs', () => {
-        const bySettingKey = (settingKey) =>
-            PROMPT_SETTING_KEYS.find((key) => key.settingKey === settingKey);
-        expect(bySettingKey('auditorSystemPrompt')).toEqual({
-            presetKey: 'auditorSystemPromptPreset',
-            settingKey: 'auditorSystemPrompt',
-        });
-        expect(bySettingKey('auditorUserPrompt')).toEqual({
-            presetKey: 'auditorPromptPreset',
-            settingKey: 'auditorUserPrompt',
-        });
-        const indexOfSetting = (settingKey) =>
-            PROMPT_SETTING_KEYS.findIndex((key) => key.settingKey === settingKey);
-        const promotionIndex = indexOfSetting('promotionRepairPrompt');
-        const systemIndex = indexOfSetting('auditorSystemPrompt');
-        const userIndex = indexOfSetting('auditorUserPrompt');
-        expect(promotionIndex).toBeGreaterThanOrEqual(0);
-        expect(systemIndex).toBeGreaterThan(promotionIndex);
-        expect(userIndex).toBeGreaterThan(systemIndex);
-    });
-
-    it('defaults both auditor presets to continuity', () => {
-        expect(defaultSettings.auditorSystemPromptPreset).toBe('continuity');
-        expect(defaultSettings.auditorPromptPreset).toBe('continuity');
-        expect(AUDITOR_SYSTEM_PROMPT_PRESETS.continuity).toBe(defaultSettings.auditorSystemPrompt);
-        expect(AUDITOR_PROMPT_PRESETS.continuity).toBe(defaultSettings.auditorUserPrompt);
-        expect(AUDITOR_SYSTEM_PROMPT_PRESETS.custom).toBeNull();
-        expect(AUDITOR_PROMPT_PRESETS.custom).toBeNull();
-    });
-
+describe('auditor prompt profiles', () => {
     it('normalizes invalid auditor presets back to the registered defaults', () => {
         installSummaryContext({
             settings: {

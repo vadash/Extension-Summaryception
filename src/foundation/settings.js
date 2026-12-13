@@ -1,19 +1,4 @@
-import {
-    AUDITOR_PROMPT_PRESETS,
-    AUDITOR_SYSTEM_PROMPT_PRESETS,
-    MEMORY_MODE_PRESETS,
-    MODULE_NAME,
-    PROMOTION_PROMPT_PRESETS,
-    PROMOTION_REPAIR_PROMPT_PRESETS,
-    PROMOTION_SYSTEM_PROMPT_PRESETS,
-    PROMOTION_RECALL_PRESETS,
-    PROMPT_PRESETS,
-    PROMPT_SETTING_KEYS,
-    SUMMARIZER_REPAIR_PROMPT_PRESETS,
-    SUMMARIZER_SYSTEM_PROMPT_PRESETS,
-    LAYER0_RECALL_PRESETS,
-    defaultSettings,
-} from './constants.js';
+import { MEMORY_MODE_PRESETS, MODULE_NAME, PROMPT_PROFILES, defaultSettings } from './constants.js';
 import { getExtensionSettings, saveSettingsDebounced } from './context.js';
 import { isPlainObject } from './objects.js';
 import { getAllRouteSettingKeys } from './connection-routes.js';
@@ -89,39 +74,21 @@ const RESET_PRESERVED_KEYS = new Set([
     'debugMode',
 ]);
 
-const PROMPT_PRESET_TABLES = Object.freeze({
-    summarizerSystemPromptPreset: SUMMARIZER_SYSTEM_PROMPT_PRESETS,
-    promptPreset: PROMPT_PRESETS,
-    summarizerRepairPromptPreset: SUMMARIZER_REPAIR_PROMPT_PRESETS,
-    layer0RecallPreset: LAYER0_RECALL_PRESETS,
-    promotionSystemPromptPreset: PROMOTION_SYSTEM_PROMPT_PRESETS,
-    promotionPromptPreset: PROMOTION_PROMPT_PRESETS,
-    promotionRepairPromptPreset: PROMOTION_REPAIR_PROMPT_PRESETS,
-    promotionRecallPreset: PROMOTION_RECALL_PRESETS,
-    auditorSystemPromptPreset: AUDITOR_SYSTEM_PROMPT_PRESETS,
-    auditorPromptPreset: AUDITOR_PROMPT_PRESETS,
-});
-
 /**
  * Custom preset selections keep their edited text.
  * @param {ExtensionSettings} settings - Settings object mutated in place.
  * @returns {void}
  */
 function resetPromptValues(settings) {
-    const defaultsRecord = /** @type {Record<string, unknown>} */ (
-        /** @type {unknown} */ (defaultSettings)
-    );
     const settingsRecord = /** @type {Record<string, unknown>} */ (
         /** @type {unknown} */ (settings)
     );
-    for (const { presetKey, settingKey } of PROMPT_SETTING_KEYS) {
+    for (const { presetKey, settingKey, defaultPreset, defaultText } of PROMPT_PROFILES) {
         if (settingsRecord[presetKey] === 'custom') {
             continue;
         }
-        const defaultPreset = defaultsRecord[presetKey];
         settingsRecord[presetKey] = defaultPreset;
-        settingsRecord[settingKey] =
-            PROMPT_PRESET_TABLES[presetKey][defaultPreset] || defaultsRecord[settingKey];
+        settingsRecord[settingKey] = defaultText;
     }
 }
 
@@ -133,7 +100,7 @@ function resetPromptValues(settings) {
 export function resetSettingsToDefaults() {
     const s = getSettings();
     const promptKeys = new Set(
-        PROMPT_SETTING_KEYS.flatMap(({ presetKey, settingKey }) => [presetKey, settingKey]),
+        PROMPT_PROFILES.flatMap(({ presetKey, settingKey }) => [presetKey, settingKey]),
     );
     for (const key of Object.keys(defaultSettings)) {
         if (RESET_PRESERVED_KEYS.has(key) || promptKeys.has(key)) {

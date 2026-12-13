@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-    LAYER0_RECALL_PRESETS,
-    PROMPT_PRESETS,
-    defaultSettings,
-} from '../src/foundation/constants.js';
+import { defaultSettings } from '../src/foundation/constants.js';
 import { bindPromptProfiles } from '../src/entry/ui-prompts.js';
 import { getSettings } from '../src/foundation/settings.js';
 import { createJQueryHarness, installSummaryContext } from './test-helpers.js';
@@ -36,8 +32,10 @@ describe('prompt profile bindings', () => {
 
         const s = getSettings();
         expect(s.promptPreset).toBe('narrative');
-        expect(s.summarizerUserPrompt).toBe(PROMPT_PRESETS.narrative);
-        expect(dom.element('#sc_summarizer_user_prompt').val()).toBe(PROMPT_PRESETS.narrative);
+        expect(s.summarizerUserPrompt).toBe(defaultSettings.summarizerUserPrompt);
+        expect(dom.element('#sc_summarizer_user_prompt').val()).toBe(
+            defaultSettings.summarizerUserPrompt,
+        );
         expect(saveSettingsDebounced).toHaveBeenCalledTimes(1);
     });
 
@@ -78,8 +76,8 @@ describe('prompt profile bindings', () => {
 
         const s = getSettings();
         expect(s.layer0RecallPreset).toBe('narrative');
-        expect(s.layer0RecallBody).toBe(LAYER0_RECALL_PRESETS.narrative);
-        expect(dom.element('#sc_layer0_recall_body').val()).toBe(LAYER0_RECALL_PRESETS.narrative);
+        expect(s.layer0RecallBody).toBe(defaultSettings.layer0RecallBody);
+        expect(dom.element('#sc_layer0_recall_body').val()).toBe(defaultSettings.layer0RecallBody);
     });
 
     it('flips the layer0 recall profile to custom when its textarea is edited', () => {

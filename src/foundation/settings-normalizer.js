@@ -8,7 +8,7 @@ import {
     MICROFICHE_FONTS,
     MICROFICHE_GEOMETRY_NAMES,
     MICROFICHE_VARIANTS,
-    PROMPT_SETTING_KEYS,
+    PROMPT_PROFILES,
     SLIDER_LIMITS,
     defaultSettings,
 } from './constants.js';
@@ -408,7 +408,7 @@ export function deriveAdvancedEngineTuning(settings) {
 
 function normalizePromptSettings(settings) {
     let changed = false;
-    for (const binding of PROMPT_SETTING_KEYS) {
+    for (const binding of PROMPT_PROFILES) {
         const defaults = /** @type {Record<string, unknown>} */ (defaultSettings);
         const settingsRecord = /** @type {Record<string, unknown>} */ (
             /** @type {unknown} */ (settings)

@@ -549,92 +549,82 @@ export const defaultSettings = Object.freeze({
 
 // ─── Prompt Presets ──────────────────────────────────────────────────
 
-export const PROMPT_PRESETS = {
-    narrative: defaultSettings.summarizerUserPrompt,
-    custom: null, // Uses whatever is in the textarea
-};
-
-export const SUMMARIZER_SYSTEM_PROMPT_PRESETS = {
-    narrative: defaultSettings.summarizerSystemPrompt,
-    custom: null,
-};
-
-export const SUMMARIZER_REPAIR_PROMPT_PRESETS = {
-    narrative: defaultSettings.summarizerRepairPrompt,
-    custom: null,
-};
-
-export const LAYER0_RECALL_PRESETS = {
-    narrative: defaultSettings.layer0RecallBody,
-    custom: null, // Uses whatever is in the textarea
-};
-
-export const PROMOTION_PROMPT_PRESETS = {
-    narrative: defaultSettings.promotionUserPrompt,
-    custom: null, // Uses whatever is in the textarea
-};
-
-export const PROMOTION_SYSTEM_PROMPT_PRESETS = {
-    narrative: defaultSettings.promotionSystemPrompt,
-    custom: null,
-};
-
-export const PROMOTION_REPAIR_PROMPT_PRESETS = {
-    narrative: defaultSettings.promotionRepairPrompt,
-    custom: null,
-};
-
-export const PROMOTION_RECALL_PRESETS = {
-    narrative: defaultSettings.promotionRecallBody,
-    custom: null, // Uses whatever is in the textarea
-};
-
-export const AUDITOR_PROMPT_PRESETS = {
-    continuity: defaultSettings.auditorUserPrompt,
-    custom: null, // Uses whatever is in the textarea
-};
-
-export const AUDITOR_SYSTEM_PROMPT_PRESETS = {
-    continuity: defaultSettings.auditorSystemPrompt,
-    custom: null,
-};
-
-export const DEFAULT_PROMPT_PRESET = 'narrative';
-export const DEFAULT_PROMOTION_PROMPT_PRESET = 'narrative';
-
 /**
- * The ten (presetKey, settingKey) prompt pairs shared by persistence
- * normalization and the prompt UI bindings. Order defines UI field order, so
- * a family's recall pair sits after its payload pair.
- * @type {ReadonlyArray<{ presetKey: string, settingKey: string }>}
+ * @type {ReadonlyArray<Readonly<{ presetKey: string, settingKey: string, presetSelect: string, textarea: string, defaultPreset: string, defaultText: string }>>}
  */
-export const PROMPT_SETTING_KEYS = Object.freeze([
-    Object.freeze({
-        presetKey: 'summarizerSystemPromptPreset',
-        settingKey: 'summarizerSystemPrompt',
-    }),
-    Object.freeze({ presetKey: 'promptPreset', settingKey: 'summarizerUserPrompt' }),
-    Object.freeze({
-        presetKey: 'summarizerRepairPromptPreset',
-        settingKey: 'summarizerRepairPrompt',
-    }),
-    Object.freeze({ presetKey: 'layer0RecallPreset', settingKey: 'layer0RecallBody' }),
-    Object.freeze({
-        presetKey: 'promotionSystemPromptPreset',
-        settingKey: 'promotionSystemPrompt',
-    }),
-    Object.freeze({ presetKey: 'promotionPromptPreset', settingKey: 'promotionUserPrompt' }),
-    Object.freeze({
-        presetKey: 'promotionRepairPromptPreset',
-        settingKey: 'promotionRepairPrompt',
-    }),
-    Object.freeze({ presetKey: 'promotionRecallPreset', settingKey: 'promotionRecallBody' }),
-    Object.freeze({
-        presetKey: 'auditorSystemPromptPreset',
-        settingKey: 'auditorSystemPrompt',
-    }),
-    Object.freeze({ presetKey: 'auditorPromptPreset', settingKey: 'auditorUserPrompt' }),
+export const PROMPT_PROFILES = Object.freeze([
+    promptProfile(
+        'summarizerSystemPromptPreset',
+        'summarizerSystemPrompt',
+        'sc_summarizer_system_prompt_preset',
+        'sc_summarizer_system_prompt',
+    ),
+    promptProfile(
+        'promptPreset',
+        'summarizerUserPrompt',
+        'sc_prompt_preset',
+        'sc_summarizer_user_prompt',
+    ),
+    promptProfile(
+        'summarizerRepairPromptPreset',
+        'summarizerRepairPrompt',
+        'sc_summarizer_repair_prompt_preset',
+        'sc_summarizer_repair_prompt',
+    ),
+    promptProfile(
+        'layer0RecallPreset',
+        'layer0RecallBody',
+        'sc_layer0_recall_preset',
+        'sc_layer0_recall_body',
+    ),
+    promptProfile(
+        'promotionSystemPromptPreset',
+        'promotionSystemPrompt',
+        'sc_promotion_system_prompt_preset',
+        'sc_promotion_system_prompt',
+    ),
+    promptProfile(
+        'promotionPromptPreset',
+        'promotionUserPrompt',
+        'sc_promotion_prompt_preset',
+        'sc_promotion_user_prompt',
+    ),
+    promptProfile(
+        'promotionRepairPromptPreset',
+        'promotionRepairPrompt',
+        'sc_promotion_repair_prompt_preset',
+        'sc_promotion_repair_prompt',
+    ),
+    promptProfile(
+        'promotionRecallPreset',
+        'promotionRecallBody',
+        'sc_promotion_recall_preset',
+        'sc_promotion_recall_body',
+    ),
+    promptProfile(
+        'auditorSystemPromptPreset',
+        'auditorSystemPrompt',
+        'sc_auditor_system_prompt_preset',
+        'sc_auditor_system_prompt',
+    ),
+    promptProfile(
+        'auditorPromptPreset',
+        'auditorUserPrompt',
+        'sc_auditor_prompt_preset',
+        'sc_auditor_user_prompt',
+    ),
 ]);
+
+function promptProfile(presetKey, settingKey, presetSelect, textarea) {
+    return Object.freeze({
+        presetKey,
+        settingKey,
+        presetSelect: `#${presetSelect}`,
+        textarea: `#${textarea}`,
+        defaultPreset: defaultSettings[presetKey],
+        defaultText: defaultSettings[settingKey],
+    });
+}
 
 // ─── Retry Configuration ─────────────────────────────────────────────
 
