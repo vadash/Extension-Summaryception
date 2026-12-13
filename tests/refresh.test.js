@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { onGenerationEnded } from '../src/entry/events.js';
+import { createJQueryHarness } from './test-helpers.js';
+
 import {
     initRefreshPort,
     refreshFull,
@@ -18,6 +21,24 @@ describe('refresh port', () => {
         updatePreview = vi.fn();
         initRefreshPort({ updateInjection, updateUI, updatePreview });
     });
+
+    it.each([false, true])(
+        'refreshes once after generation settlement, rejected queue=%s',
+        async (reject) => {
+            globalThis.$ = createJQueryHarness().$;
+            onGenerationEnded({
+                gate: { isFrozen: () => true, endGeneration: async () => {} },
+                queue: {
+                    isRequestLive: () => false,
+                    request: async () => {
+                        if (reject) throw new Error('queue failed');
+                    },
+                },
+            });
+            await vi.waitFor(() => expect(updateUI).toHaveBeenCalledTimes(1));
+            expect(updateInjection).toHaveBeenCalledTimes(1);
+        },
+    );
 
     it('refreshUi fires only the UI effect', () => {
         refreshUi();

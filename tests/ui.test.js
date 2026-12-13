@@ -23,29 +23,36 @@ vi.mock('../src/entry/ui.js', async (importOriginal) => ({
 }));
 
 describe('live settings panels', () => {
-    it('updates Easy payload budgets during slider input without waiting for blur', () => {
-        installSummaryContext({ settings: { uiMode: 'easy' } });
-        const slider = 'input[type="range"][data-sc-slider-setting]';
-        const dom = createJQueryHarness({
-            attributes: {
-                [slider]: {
-                    type: 'range',
-                    id: 'sc_memory_token_budget',
-                    'data-sc-slider-setting': 'memoryTokenBudget',
-                    'data-sc-partner-input': '#sc_memory_token_budget_val',
+    it.each([
+        ['memoryTokenBudget', 'memory', 24000, '24k'],
+        ['verbatimTokenBudget', 'verbatim', 20000, '20k'],
+        ['queuedTokenBudget', 'queued', 12000, '12k'],
+    ])(
+        'updates Easy %s during slider input without waiting for blur',
+        (key, field, value, label) => {
+            installSummaryContext({ settings: { uiMode: 'easy' } });
+            const slider = 'input[type="range"][data-sc-slider-setting]';
+            const dom = createJQueryHarness({
+                attributes: {
+                    [slider]: {
+                        type: 'range',
+                        id: 'sc_memory_token_budget',
+                        'data-sc-slider-setting': key,
+                        'data-sc-partner-input': '#sc_memory_token_budget_val',
+                    },
+                    '#sc_memory_token_budget': { type: 'range', id: 'sc_memory_token_budget' },
+                    '#sc_memory_token_budget_val': { type: 'text' },
                 },
-                '#sc_memory_token_budget': { type: 'range', id: 'sc_memory_token_budget' },
-                '#sc_memory_token_budget_val': { type: 'text' },
-            },
-        });
-        globalThis.$ = dom.$;
-        globalThis.document = {};
-        bindUIEvents({ notify: {}, gate: {}, queue: {}, manualRunnerDeps: {} });
-        dom.element('#sc_memory_token_budget').val('24000');
-        dom.trigger('input', '#sc_memory_token_budget');
-        expect(getSettings().memoryTokenBudget).toBe(24000);
-        expect(dom.element('#sc_easy_payload_memory_budget').text()).toBe('24k');
-    });
+            });
+            globalThis.$ = dom.$;
+            globalThis.document = {};
+            bindUIEvents({ notify: {}, gate: {}, queue: {}, manualRunnerDeps: {} });
+            dom.element('#sc_memory_token_budget').val(String(value));
+            dom.trigger('input', '#sc_memory_token_budget');
+            expect(getSettings()[key]).toBe(value);
+            expect(dom.element(`#sc_easy_payload_${field}_budget`).text()).toBe(label);
+        },
+    );
 
     it('defers snippet rows until Memory opens and skips them in Easy mode', () => {
         installSummaryContext({ settings: { uiMode: 'advanced' } });
