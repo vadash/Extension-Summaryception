@@ -5,7 +5,6 @@ import {
     MEMORY_MODES,
     MEMORY_MODE_PRESETS,
     SLIDER_LIMITS,
-    defaultSettings,
 } from '../src/foundation/constants.js';
 import { installMicroficheFonts } from '../src/core/microfiche-font-cache.js';
 import { MICROFICHE_FONT_FILES, parseMicroficheFont } from '../src/core/microfiche-fonts.js';
@@ -18,6 +17,14 @@ import { getChat, getContext, isGeneratingFlagSet } from '../src/foundation/cont
 import { getEffectiveSettings } from '../src/foundation/settings.js';
 import { getChatIdentity } from '../src/core/summarizer-snapshot.js';
 import { createPreservedMessageApproval } from '../src/core/preserved-messages.js';
+import { installSummaryContext, makeSummarySettings, makeSummaryStore } from './test-context.js';
+export {
+    installSummaryContext,
+    installSillyTavernStub,
+    makeContext,
+    makeSummarySettings,
+    makeSummaryStore,
+} from './test-context.js';
 
 /**
  * Shared test helpers for SillyTavern extension unit tests.
@@ -200,29 +207,6 @@ export function messageLineTokens(isUser, mesLength) {
     return (isUser ? 'Player: ' : 'Assistant: ').length + mesLength;
 }
 
-/** Baseline summarization settings; every preset helper overrides it. */
-export function makeSummarySettings(overrides = {}) {
-    return {
-        enabled: true,
-        uiMode: 'advanced',
-        memoryMode: 'balanced',
-        atomicPartitions: false,
-        customMemoryPosition: defaultSettings.customMemoryPosition,
-        customMemoryRole: defaultSettings.customMemoryRole,
-        customMemoryDepth: defaultSettings.customMemoryDepth,
-        applyRegexScripts: false,
-        hideNonTextMessages: true,
-        maxSummaryTurns: 5,
-        minSummaryBudget: 6000,
-        verbatimTokenBudget: 16000,
-        queuedTokenBudget: 6000,
-        memoryTokenBudget: 10000,
-        snippetsPerLayer: 24,
-        snippetsPerPromotion: 3,
-        ...overrides,
-    };
-}
-
 /** Settings preset for provider prefix-cache / stale-advice tests. */
 export function cacheSettings(overrides = {}) {
     return makeSummarySettings({
@@ -257,16 +241,6 @@ export function readySettings(memoryMode) {
         maxL0SourceTokens: 4000,
         minSummaryTurns: 1,
     });
-}
-
-/** Build a normalized Summaryception metadata store. */
-export function makeSummaryStore(overrides = {}) {
-    return {
-        layers: [],
-        ghostedMessageIds: [],
-        mutationEpoch: 0,
-        ...overrides,
-    };
 }
 
 export function makeToastrMock() {
@@ -435,58 +409,6 @@ export function createJQueryHarness({ attributes = {}, collections = {}, message
             return entry.handler.call(target, { type: eventName });
         },
     };
-}
-
-/** Build a stub SillyTavern context with configurable chat and metadata. */
-export function makeContext({
-    chat = [],
-    metadata = {},
-    settings = {},
-    executeSlashCommandsWithOptions = async () => {},
-    saveChat,
-    setExtensionPrompt = () => {},
-    getTokenCountAsync,
-    ...rest
-} = {}) {
-    const ctx = {
-        chat,
-        chatMetadata: metadata,
-        extensionSettings: { summaryception: settings },
-        name1: 'Player1',
-        saveSettingsDebounced: () => {},
-        saveMetadata: async () => {},
-        executeSlashCommandsWithOptions,
-        setExtensionPrompt,
-        ...rest,
-    };
-    if (saveChat) {
-        ctx.saveChat = saveChat;
-    }
-    if (getTokenCountAsync) {
-        ctx.getTokenCountAsync = getTokenCountAsync;
-    }
-    return ctx;
-}
-
-/** Install a fresh SillyTavern stub and return its context. */
-export function installSillyTavernStub(opts = {}) {
-    const ctx = makeContext(opts);
-    globalThis.SillyTavern = {
-        getContext: () => ctx,
-    };
-    return ctx;
-}
-
-/** Install a Summaryception-ready SillyTavern context. */
-export function installSummaryContext(opts = {}) {
-    const { chat = [], metadata, settings = {}, getTokenCountAsync, ...rest } = opts;
-    return installSillyTavernStub({
-        chat,
-        metadata: metadata || { summaryception: makeSummaryStore() },
-        settings: makeSummarySettings(settings),
-        getTokenCountAsync: getTokenCountAsync || (async (text) => String(text || '').length),
-        ...rest,
-    });
 }
 
 /**

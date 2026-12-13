@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { installSummaryContext } from './test-helpers.js';
+import { installSummaryContext } from './test-context.js';
 import { initChatPersistence } from '../src/core/persist-state.js';
 
 const foundationMocks = vi.hoisted(() => {

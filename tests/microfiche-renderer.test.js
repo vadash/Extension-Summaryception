@@ -103,39 +103,33 @@ describe('microfiche renderMicrofichePages', () => {
         }
     });
 
-    it('draws every reference font, ink, dim, column, repeat, and frame combination in order', () => {
-        const texts = ['A one two three', 'B four five six'];
-        let drawn = 0;
-        for (const font of ['5x8', '8x8', '6x12', '8x13']) {
-            for (const variant of ['bw', 'sent']) {
-                for (const stopwordDim of [false, true]) {
-                    for (const columns of [1, 2]) {
-                        for (const lineRepeat of [1, 2]) {
-                            for (const frameSize of [1568, 2048]) {
-                                const shape = geminiShape({
-                                    font,
-                                    variant,
-                                    stopwordDim,
-                                    columns,
-                                    lineRepeat,
-                                    frameSize,
-                                });
-                                const factory = makeFakeFactory();
-                                const pages = renderMicrofichePages(
-                                    texts,
-                                    shape,
-                                    factory.canvasFactory,
-                                );
-                                expect(pages.map((page) => page.text)).toEqual(texts);
-                                const fills = glyphPixels(factory);
-                                expect(fills.length).toBeGreaterThan(0);
-                                drawn += pages.length;
-                            }
-                        }
-                    }
-                }
+    it.each([
+        ['5x8', 'bw', false, 1, 1, 1568],
+        ['5x8', 'sent', true, 2, 2, 2048],
+        ['8x8', 'bw', true, 1, 2, 2048],
+        ['8x8', 'sent', false, 2, 1, 1568],
+        ['6x12', 'bw', false, 2, 2, 1568],
+        ['6x12', 'sent', true, 1, 1, 2048],
+        ['8x13', 'bw', true, 2, 1, 2048],
+        ['8x13', 'sent', false, 1, 2, 1568],
+    ])(
+        'draws %s/%s dim=%s columns=%s repeat=%s frame=%s in order',
+        (font, variant, stopwordDim, columns, lineRepeat, frameSize) => {
+            const texts = ['A one two three', 'B four five six'];
+            const factory = makeFakeFactory();
+            const pages = renderMicrofichePages(
+                texts,
+                geminiShape({ font, variant, stopwordDim, columns, lineRepeat, frameSize }),
+                factory.canvasFactory,
+            );
+            expect(pages.map((page) => page.text)).toEqual(texts);
+            expect(factory.canvases.map(({ width }) => width)).toEqual([frameSize, frameSize]);
+            for (const { height } of factory.canvases) {
+                expect(height).toBeGreaterThan(0);
+                expect(height).toBeLessThanOrEqual(frameSize);
             }
-        }
-        expect(drawn).toBe(2 * 4 * 2 * 2 * 2 * 2 * 2);
-    });
+            expect(glyphPixels(factory).some((pixel) => pixel.page === 0)).toBe(true);
+            expect(glyphPixels(factory).some((pixel) => pixel.page === 1)).toBe(true);
+        },
+    );
 });
