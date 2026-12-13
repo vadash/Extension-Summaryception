@@ -30,7 +30,7 @@ import {
     updateAttemptLogState,
 } from './request-attempt-log.js';
 import { processSummarizerResponse } from './summarizer-output.js';
-import { countTextTokens, formatTokenCount, formatTokenValue } from './token-count.js';
+import { countTextTokens, formatTokenCount } from './token-count.js';
 import { buildLayer0RetryTighteningLine, resolveL0RetryBaseCap } from './repair-diagnostics.js';
 
 /**
@@ -936,12 +936,7 @@ async function checkEasyContextGuard(profile, prompt) {
 }
 
 function buildEasyContextGuardError(guard) {
-    const label = guard.label;
-    const message =
-        `Easy mode blocked ${label}: summarizer request is ` +
-        `${formatTokenValue(guard.tokens.count, guard.tokens.estimated)} tokens, above the ` +
-        `${formatTokenValue(guard.limit)} Easy Summarizer Context cap. ` +
-        'Raise the Easy context slider or switch to Advanced.';
+    const message = `Easy context cap exceeded (${guard.label}: ${guard.tokens.count} > ${guard.limit} tokens)`;
     const error = /** @type {ConnectionError & { easyContextGuard?: boolean }} */ (
         new ConnectionError(message, { retryable: false })
     );
