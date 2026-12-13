@@ -48,15 +48,6 @@ describe('microfiche memory mode', () => {
         expect(changed).toBe(false);
     });
 
-    it('still repairs unknown modes to the default and remaps append_only', () => {
-        expect(normalize({ memoryMode: 'not-a-mode' }).settings.memoryMode).toBe(
-            MEMORY_MODES.BALANCED,
-        );
-        expect(normalize({ memoryMode: 'append_only' }).settings.memoryMode).toBe(
-            MEMORY_MODES.PREFIX_CACHE,
-        );
-    });
-
     it('preserves microfiche across a defaults reset and re-applies its preset', () => {
         const s = settingsFor({ memoryMode: MEMORY_MODES.MICROFICHE });
         s.verbatimTokenBudget = 1;

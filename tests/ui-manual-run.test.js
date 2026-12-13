@@ -39,6 +39,10 @@ describe('manual run failure handling', () => {
     });
 
     it('logs a failed manual run, shows an error toast, and restores the button', async () => {
+        summarizerMocks.runManual.mockImplementation(async () => {
+            expect(button.prop('disabled')).toBe(true);
+            throw new Error('provider exploded');
+        });
         await dom.trigger('click', '#sc_force_summarize, #sc_easy_force_summarize', button);
 
         expect(summarizerMocks.runManual).toHaveBeenCalledTimes(1);
