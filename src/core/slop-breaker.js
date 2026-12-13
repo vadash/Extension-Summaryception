@@ -1,5 +1,4 @@
 import { getCurrentSummarizedBoundary } from './snippet-provenance.js';
-import { reconcilePreservedMessages } from './preserved-messages.js';
 import { findLastMessage, getAssistantTurns, isSummarizerPassageMessage } from './chatutils.js';
 import { buildLayer0Partitions } from './partition-planner.js';
 
@@ -23,7 +22,6 @@ import { buildLayer0Partitions } from './partition-planner.js';
  * @returns {Promise<SlopBreakerPlan>}
  */
 export async function getSlopBreakerPlan(chat, store, settings, { targetIndex } = {}) {
-    reconcilePreservedMessages(chat, store);
     const summarizedBoundary = getCurrentSummarizedBoundary(chat, store);
     const resolvedTargetIndex = resolveSlopTargetIndex(
         chat,

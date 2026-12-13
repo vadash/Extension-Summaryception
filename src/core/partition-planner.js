@@ -1,6 +1,6 @@
 import { defaultSettings } from '../foundation/constants.js';
 import { getChatStore } from '../foundation/chat-store.js';
-import { getPreservedMessageIndices, reconcilePreservedMessages } from './preserved-messages.js';
+import { getPreservedMessageIndices } from './preserved-messages.js';
 import { countedChatMessages } from './chatutils.js';
 import { addBudgetStats, createBudgetStats } from './token-count.js';
 
@@ -38,7 +38,6 @@ export async function buildLayer0Partitions({
     finalSourceEndIdx,
     store = getChatStore(),
 }) {
-    reconcilePreservedMessages(chat, store);
     const maxEnd =
         typeof finalSourceEndIdx === 'number' && Number.isInteger(finalSourceEndIdx)
             ? finalSourceEndIdx

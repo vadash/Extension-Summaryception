@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { buildChatWindowPlan } from '../src/core/chat-window-planner.js';
 import { buildMicroficheRawSlice } from '../src/core/microfiche-raw-slice.js';
-import { countSourceRangeTokens } from '../src/core/partition-planner.js';
+import { buildLayer0Partitions, countSourceRangeTokens } from '../src/core/partition-planner.js';
+import { getSlopBreakerPlan } from '../src/core/slop-breaker.js';
 import {
     buildForceSummaryRoutePlan,
     buildSlopSummaryRoutePlan,
@@ -197,6 +198,44 @@ describe('Preserved Message exclusion and segmentation', () => {
         expect(store.layers[0][0].sourceMessageIds).toEqual(['u2', 'a3']);
         expect(dispatch.mock.calls[0][0].storyTxt).not.toContain('PRESERVED');
     });
+
+    it.each(['window', 'partitions', 'slop'])(
+        'keeps %s planning read-only with deleted preservation sources',
+        async (kind) => {
+            const chat = workedChat();
+            const store = makeSummaryStore({
+                preservedMessages: [preserved('m2'), preserved('deleted')],
+                mutationEpoch: 4,
+            });
+            installSummaryContext({ chat, metadata: { summaryception: store } });
+            const before = structuredClone(store);
+            const records = store.preservedMessages;
+            const settings = forceSettings();
+            let partitions;
+            if (kind === 'window') {
+                partitions = (
+                    await buildChatWindowPlan(chat, store, settings, { ignoreReadiness: true })
+                ).partitions;
+            } else if (kind === 'slop') {
+                partitions = (await getSlopBreakerPlan(chat, store, settings)).partitions;
+            } else {
+                partitions = await buildLayer0Partitions({
+                    chat,
+                    store,
+                    settings,
+                    sourceStartIdx: 0,
+                    assistantTurns: getAssistantTurns(chat, store),
+                });
+            }
+
+            expect(partitions.map((part) => [part.sourceStartIdx, part.sourceEndIdx])).toEqual([
+                [0, 1],
+                [3, 6],
+            ]);
+            expect(store).toEqual(before);
+            expect(store.preservedMessages).toBe(records);
+        },
+    );
 
     it('prunes deleted sources during reconciliation and bumps the Mutation Epoch', async () => {
         const chat = [makeMessage({ scId: 'live', mes: 'live' })];

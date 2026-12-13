@@ -1,5 +1,5 @@
 import { getCurrentSummarizedBoundary } from './snippet-provenance.js';
-import { getPreservedMessageIndices, reconcilePreservedMessages } from './preserved-messages.js';
+import { getPreservedMessageIndices } from './preserved-messages.js';
 import { countedChatMessages, getAssistantTurns, toAssistantTurn } from './chatutils.js';
 import { readSealedMicrofichePlans } from './microfiche-pages.js';
 import { buildLayer0Partitions } from './partition-planner.js';
@@ -45,7 +45,6 @@ const toTokenBudget = (value) => Number(value) || 0;
  * @returns {Promise<ChatWindowPlan>}
  */
 export async function buildChatWindowPlan(chat, store, settings, { ignoreReadiness = false } = {}) {
-    reconcilePreservedMessages(chat, store);
     const boundary = getCurrentSummarizedBoundary(chat, store);
     const preservedIndices = new Set(getPreservedMessageIndices(chat, store));
     const sourceStartIdx = findSourceStartIdx(chat, store, boundary, preservedIndices);
