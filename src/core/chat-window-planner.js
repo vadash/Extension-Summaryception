@@ -1,7 +1,6 @@
 import { getCurrentSummarizedBoundary } from './snippet-provenance.js';
 import { getPreservedMessageIndices } from './preserved-messages.js';
 import { countedChatMessages, getAssistantTurns, toAssistantTurn } from './chatutils.js';
-import { readSealedMicrofichePlans } from './microfiche-pages.js';
 import { buildLayer0Partitions } from './partition-planner.js';
 import { describeMicroficheBilling } from './token-budget.js';
 import { addBudgetStats, createBudgetStats } from './token-count.js';
@@ -41,17 +40,22 @@ const toTokenBudget = (value) => Number(value) || 0;
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {ExtensionSettings} settings
- * @param {{ ignoreReadiness?: boolean }} [opts]
+ * @param {{ ignoreReadiness?: boolean, sealedPlans?: import('./microfiche-pages.js').MicroficheSealedPlans | null }} [opts]
  * @returns {Promise<ChatWindowPlan>}
  */
-export async function buildChatWindowPlan(chat, store, settings, { ignoreReadiness = false } = {}) {
+export async function buildChatWindowPlan(
+    chat,
+    store,
+    settings,
+    { ignoreReadiness = false, sealedPlans = null } = {},
+) {
     const boundary = getCurrentSummarizedBoundary(chat, store);
     const preservedIndices = new Set(getPreservedMessageIndices(chat, store));
     const sourceStartIdx = findSourceStartIdx(chat, store, boundary, preservedIndices);
     const data = await collectLiveData(chat, sourceStartIdx, { settings, store });
     const verbatimBudget = toTokenBudget(settings.verbatimTokenBudget);
     const queuedBudget = toTokenBudget(settings.queuedTokenBudget);
-    const rawBilling = readSealedRawBilling(settings);
+    const rawBilling = readSealedRawBilling(settings, sealedPlans);
     const tokenBudgetExceeded = exceedsTriggerBudget(
         data.liveStats.finalTokens,
         rawBilling,
@@ -183,14 +187,15 @@ function exceedsTriggerBudget(liveTokens, rawBilling, bucketTokens) {
  * unknown and the raw text keeps billing at full price rather than inventing a
  * saving. Off or unsealed regions spend nothing.
  * @param {ExtensionSettings} settings - Settings carrying the frozen-raw toggle and budgets.
+ * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {{ overCap: boolean, imageTokens: number, heldTokens: number }}
  */
-export function readSealedRawBilling(settings) {
+export function readSealedRawBilling(settings, sealedPlans = null) {
     const noSpend = { overCap: false, imageTokens: 0, heldTokens: 0 };
     if (settings?.microficheFrozenRawImages !== true) {
         return noSpend;
     }
-    const plan = readSealedMicrofichePlans()?.microficheRaw;
+    const plan = sealedPlans?.microficheRaw;
     if (plan === null || plan === undefined) {
         return noSpend;
     }

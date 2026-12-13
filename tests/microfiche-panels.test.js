@@ -9,7 +9,6 @@ import {
     lookupModelShapes,
 } from '../src/foundation/constants.js';
 import { buildInjection } from '../src/core/memory-injection.js';
-import { readSealedMicrofichePlans } from '../src/core/microfiche-pages.js';
 import { buildMicroficheRawSlice } from '../src/core/microfiche-raw-slice.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../src/core/token-budget.js';
 import { getChatStore } from '../src/foundation/chat-store.js';
@@ -92,12 +91,20 @@ describe('microfiche panels', () => {
         const writer = makeMemoryInjectionWriter();
         writer.update();
         const { buildUiInjection } = await import('../src/entry/ui.js');
-        const before = buildUiInjection(getChatStore(), getEffectiveSettings());
+        const before = buildUiInjection(
+            getChatStore(),
+            getEffectiveSettings(),
+            writer.getSealedPlans(),
+        );
         const sealedBefore = before.microficheRaw.imageTexts.length;
 
         chat.push(...makeMessages(12, { mes: 'lorem ipsum dolor sit amet '.repeat(170) }));
         writer.update();
-        const after = buildUiInjection(getChatStore(), getEffectiveSettings());
+        const after = buildUiInjection(
+            getChatStore(),
+            getEffectiveSettings(),
+            writer.getSealedPlans(),
+        );
 
         expect(sealedBefore).toBeGreaterThan(0);
         expect(after.microficheRaw.imageTexts.length).toBeGreaterThan(sealedBefore);
@@ -123,14 +130,18 @@ describe('microfiche panels', () => {
         });
         const writer = makeMemoryInjectionWriter();
         writer.update();
-        const sealed = readSealedMicrofichePlans();
+        const sealed = writer.getSealedPlans();
         expect(sealed.microficheRaw.imageTexts.length).toBeGreaterThan(0);
 
         // Chat growth after the seal: the writer has not updated, so billing
         // must keep the sealed pages even though a fresh slice is now longer.
         chat.push(...makeMessages(12, { mes: 'lorem ipsum dolor sit amet '.repeat(170) }));
         const { buildUiInjection } = await import('../src/entry/ui.js');
-        const injection = buildUiInjection(getChatStore(), getEffectiveSettings());
+        const injection = buildUiInjection(
+            getChatStore(),
+            getEffectiveSettings(),
+            writer.getSealedPlans(),
+        );
 
         expect(injection.microficheRaw.imageTexts).toEqual(sealed.microficheRaw.imageTexts);
         const fresh = buildInjection(getChatStore().layers, getEffectiveSettings(), null, {
@@ -170,13 +181,13 @@ describe('microfiche panels', () => {
         });
         const writer = makeMemoryInjectionWriter();
         writer.update();
-        const sealed = readSealedMicrofichePlans();
+        const sealed = writer.getSealedPlans();
         expect(sealed.microfiche.imageTexts.length).toBeGreaterThan(0);
         expect(sealed.microficheRaw.imageTexts.length).toBeGreaterThan(0);
 
         const { buildUiInjection } = await import('../src/entry/ui.js');
         const off = { ...getEffectiveSettings(), microficheFrozenRawImages: false };
-        const billed = buildUiInjection(getChatStore(), off);
+        const billed = buildUiInjection(getChatStore(), off, writer.getSealedPlans());
         expect(billed.microfiche.imageTexts).toEqual(sealed.microfiche.imageTexts);
         expect(billed.microficheRaw).toBeNull();
     });

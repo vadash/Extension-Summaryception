@@ -16,7 +16,7 @@ import { formatCompactTokenCount } from '../core/token-count.js';
 import { describeAutoWork } from '../core/summarization-routes.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../core/token-budget.js';
 import { buildInjection, measureInjection } from '../core/memory-injection.js';
-import { readSealedMicrofichePlans, selectSealedRegions } from '../core/microfiche-pages.js';
+import { selectSealedRegions } from '../core/microfiche-pages.js';
 import {
     syncAllSettingsToDOM,
     syncGuardMaskCotControl,
@@ -43,15 +43,16 @@ const CONTEXT_COLOR_CLASSES = 'sc-ctx-safe sc-ctx-warn sc-ctx-caution sc-ctx-dan
  * Re-render the entire Summaryception UI from current settings and chat store.
  * Entry re-renders through the Refresh Port; the queue stays with the
  * composition root and no longer feeds the status header.
+ * @param {import('../core/microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {Promise<void>}
  */
-export async function updateUI() {
+export async function updateUI(sealedPlans = null) {
     try {
         const s = getSettings();
         const effectiveSettings = getEffectiveSettings();
         const store = getChatStore();
 
-        const memoryInjection = buildUiInjection(store, effectiveSettings);
+        const memoryInjection = buildUiInjection(store, effectiveSettings, sealedPlans);
         syncSettingsInputs(s, effectiveSettings, memoryInjection);
         const enabledContent = buildEnabledContentModel(readOperationMode(s), {
             autoPaused: s.autoPaused,
@@ -62,7 +63,9 @@ export async function updateUI() {
         syncGuardMaskMemoryControl(Boolean(s.guardMask));
         syncGuardMaskCotControl(Boolean(s.guardMask), s.guardMaskCotMode);
         syncGuardMaskModelStatus(getActiveModelName());
-        const work = await describeAutoWork(getChat(), store, effectiveSettings).catch(() => null);
+        const work = await describeAutoWork(getChat(), store, effectiveSettings, sealedPlans).catch(
+            () => null,
+        );
         const ghostedCount = countGhostedMessages();
         const metrics = {
             totalSnippets: listNonEmptyLayers(store).reduce((n, { layer }) => n + layer.length, 0),
@@ -101,14 +104,16 @@ export async function updateUI() {
  * holds their pages.
  * @param {SummaryceptionStore} store - Store owning memory layers and boundary.
  * @param {ExtensionSettings} settings - Effective settings.
+ * @param {import('../core/microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {import('../core/memory-injection.js').MemoryInjection}
  */
-export function buildUiInjection(store, settings) {
+export function buildUiInjection(store, settings, sealedPlans = null) {
     const injection = buildInjection(store.layers, settings, null, {
         chat: getChat(),
         preservedMessages: store.preservedMessages,
+        sealedPlans: selectSealedRegions(sealedPlans, settings),
     });
-    return { ...injection, ...selectSealedRegions(readSealedMicrofichePlans(), settings) };
+    return injection;
 }
 
 /**

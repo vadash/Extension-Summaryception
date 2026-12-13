@@ -141,11 +141,12 @@ const runSerializedReconciliation = createSerializedTask(
     /**
      * @param {import('../core/foreground-gate.js').ForegroundGate} gate
      * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
+     * @param {() => import('../core/microfiche-pages.js').MicroficheSealedPlans | null} [getSealedPlans]
      */
-    async (gate, queue) => {
+    async (gate, queue, getSealedPlans) => {
         await reconcileLoadedChatState(gate);
         refreshUi();
-        await checkStaleCacheAdvice(queue);
+        await checkStaleCacheAdvice(queue, getSealedPlans?.());
     },
 );
 let promptFreezeRecoveryBound = false;
@@ -208,23 +209,23 @@ function gatherAuditInputs(gate, notify) {
  * Reconciles the loaded chat before any automatic cycle can read it. The
  * switch also clears the Microfiche page source, because mutation epochs are
  * per chat and the new chat can repeat the epoch the previous chat sealed.
- * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, resetMicrofichePages: () => void }} deps
+ * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, resetMicrofichePages: () => void, getSealedPlans?: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null }} deps
  * @returns {void}
  */
-export function onChatChanged({ gate, queue, resetMicrofichePages }) {
+export function onChatChanged({ gate, queue, resetMicrofichePages, getSealedPlans }) {
     trace('Chat changed.');
     resetMicrofichePages();
     recoverPromptFreeze('chat change', gate);
-    scheduleLoadedChatReconciliation(gate, queue);
+    scheduleLoadedChatReconciliation(gate, queue, getSealedPlans);
 }
 
 /**
- * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue }} deps
+ * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, getSealedPlans?: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null }} deps
  * @returns {Promise<void>}
  */
-export async function onAppReady({ gate, queue }) {
+export async function onAppReady({ gate, queue, getSealedPlans }) {
     gate.reset();
-    await runSerializedReconciliation(gate, queue);
+    await runSerializedReconciliation(gate, queue, getSealedPlans);
 }
 
 /**
@@ -419,13 +420,13 @@ async function reconcileLoadedChatState(gate) {
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
  * @returns {void}
  */
-function scheduleLoadedChatReconciliation(gate, queue) {
+function scheduleLoadedChatReconciliation(gate, queue, getSealedPlans) {
     if (reconcileTimer) {
         clearTimeout(reconcileTimer);
     }
     reconcileTimer = setTimeout(() => {
         reconcileTimer = null;
-        void runSerializedReconciliation(gate, queue);
+        void runSerializedReconciliation(gate, queue, getSealedPlans);
     }, 100);
 }
 
@@ -435,14 +436,14 @@ function scheduleLoadedChatReconciliation(gate, queue) {
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
  * @returns {Promise<void>}
  */
-async function checkStaleCacheAdvice(queue) {
+async function checkStaleCacheAdvice(queue, sealedPlans) {
     try {
         const settings = getEffectiveSettings();
         if (!settings.enabled || !isProviderCacheMode(settings) || queue.isRequestLive()) {
             return;
         }
         const chat = getChat();
-        const plan = await buildChatWindowPlan(chat, getChatStore(), settings);
+        const plan = await buildChatWindowPlan(chat, getChatStore(), settings, { sealedPlans });
         const advice = evaluateStaleCacheAdvice({ chat, plan, settings });
         if (!advice.advise) {
             return;

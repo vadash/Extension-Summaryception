@@ -99,6 +99,7 @@ import { createPreservedMessageApproval } from './src/core/preserved-messages.js
         dispatch,
         usage,
         microficheHost,
+        getSealedPlans: writer.getSealedPlans,
     });
     const preservedApproval = createPreservedMessageApproval({
         getChat,
@@ -147,10 +148,10 @@ import { createPreservedMessageApproval } from './src/core/preserved-messages.js
             });
         },
         updateContinuityMarker,
-        updateUI,
+        updateUI: () => updateUI(writer.getSealedPlans()),
         updatePreview: () => {
             const settings = getEffectiveSettings();
-            const injection = buildUiInjection(getChatStore(), settings);
+            const injection = buildUiInjection(getChatStore(), settings, writer.getSealedPlans());
             syncLLMContextPreview(injection, settings);
             syncMicroficheBilling(injection, settings);
         },
@@ -190,7 +191,12 @@ import { createPreservedMessageApproval } from './src/core/preserved-messages.js
         }),
     );
     eventSource.on(eventTypes.CHAT_CHANGED, () =>
-        onChatChanged({ gate, queue, resetMicrofichePages: writer.resetMicrofichePages }),
+        onChatChanged({
+            gate,
+            queue,
+            resetMicrofichePages: writer.resetMicrofichePages,
+            getSealedPlans: writer.getSealedPlans,
+        }),
     );
     eventSource.on(eventTypes.GENERATION_STARTED, (...args) =>
         onGenerationStarted(args, { gate, queue }),
@@ -216,7 +222,7 @@ import { createPreservedMessageApproval } from './src/core/preserved-messages.js
     registerSlashCommands();
 
     eventSource.on(eventTypes.APP_READY, async () => {
-        await onAppReady({ gate, queue });
+        await onAppReady({ gate, queue, getSealedPlans: writer.getSealedPlans });
         console.log(LOG_PREFIX, 'loaded. Connection Settings available');
     });
 })();

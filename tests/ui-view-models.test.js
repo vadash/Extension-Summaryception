@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { MEMORY_MODES, defaultSettings } from '../src/foundation/constants.js';
 import { buildInjection, measureInjection } from '../src/core/memory-injection.js';
 import { describeAutoWork } from '../src/core/summarization-routes.js';
-import { readSealedMicrofichePlans } from '../src/core/microfiche-pages.js';
 import {
     buildAutoWorkBudgetParts,
     buildBacklogSplitModel,
@@ -344,9 +343,9 @@ async function sealRawPages() {
     installSummaryContext({ chat, metadata: { summaryception: store }, settings });
     const writer = makeMemoryInjectionWriter();
     writer.update();
-    const sealed = readSealedMicrofichePlans();
+    const sealed = writer.getSealedPlans();
     expect(sealed.microficheRaw.imageTexts).toHaveLength(2);
-    return { work: await describeAutoWork(chat, store, settings), live };
+    return { work: await describeAutoWork(chat, store, settings, sealed), live };
 }
 
 describe('enabled content model', () => {

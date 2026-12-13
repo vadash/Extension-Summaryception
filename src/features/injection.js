@@ -11,11 +11,7 @@ import { getEffectiveSettings } from '../foundation/settings.js';
 import { debug, isDebugEnabled, warn } from '../foundation/logger.js';
 import { buildInjection, renderInjectionTemplate } from '../core/memory-injection.js';
 import { countTextTokens, formatTokenCount } from '../core/token-count.js';
-import {
-    bindWriterMicrofichePageSource,
-    createMicrofichePageSource,
-    selectSealedRegions,
-} from '../core/microfiche-pages.js';
+import { createMicrofichePageSource, selectSealedRegions } from '../core/microfiche-pages.js';
 import { formatMicroficheMarker, formatMicroficheRawMarker } from '../core/microfiche-transport.js';
 import { isGuardMaskEnabled, maskGuardText } from '../core/guard-mask.js';
 
@@ -35,9 +31,7 @@ const MEMORY_MACRO_NAME = 'summaryception_memory';
 /**
  * Build the Memory Injection writer: one instance owns the prompt slot's
  * last-written key, its committed snapshot, and the macro registration flag.
- * The composition root constructs it once (ADR-0031) and construction binds
- * its page source for the sealed-plan readers; a test builds its own
- * instance and rebinds by constructing. The instance also holds the
+ * The composition root constructs it once (ADR-0031). The instance holds the
  * Microfiche page source: tab memory only, sealed per Mutation Epoch, and
  * cleared on epoch or geometry drift. A chat switch clears it explicitly
  * because each chat's epoch starts at zero and can repeat the sealed one. The
@@ -52,6 +46,7 @@ const MEMORY_MACRO_NAME = 'summaryception_memory';
  *   options: (settings?: ExtensionSettings) => { position: number, depth: number, scan: boolean, role: number },
  *   resolveMicrofichePage: (pageIndex: number, region?: 'memory' | 'raw') => { dataUrl: string, text: string } | undefined,
  *   resetMicrofichePages: () => void,
+ *   getSealedPlans: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null,
  *   getSlotFacts: () => { text: string, options: { position: number, depth: number, scan: boolean, role: number }, hasSlot: boolean, lastInjectionKey: string },
  * }}
  */
@@ -64,7 +59,6 @@ export function createMemoryInjectionWriter({ canvasFactory = null, host = null 
         memoryMacroRegistered: false,
         pageSource: createMicrofichePageSource({ canvasFactory }),
     };
-    bindWriterMicrofichePageSource(state.pageSource);
 
     return {
         update: (updateOptions) => updateMemoryInjection(state, updateOptions, host),
@@ -74,6 +68,7 @@ export function createMemoryInjectionWriter({ canvasFactory = null, host = null 
         resolveMicrofichePage: (pageIndex, region) =>
             resolveMemoryMicrofichePage(state, pageIndex, region),
         resetMicrofichePages: () => resetMemoryMicrofichePages(state),
+        getSealedPlans: state.pageSource.getSealedPlans,
         getSlotFacts: () => getMemorySlotFacts(state),
     };
 }

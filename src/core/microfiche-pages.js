@@ -69,35 +69,6 @@ const SHAPE_HASH_KEYS = [
  */
 
 /**
- * Page source the Memory Injection writer built. The composition root builds
- * one writer per tab and that writer binds once at construction, so this is
- * entry-owned wiring (same class as `viewerDeps`): UI billing and the engine
- * trigger read the seal through it instead of rebuilding a raw slice. Tests
- * construct a writer per case and rebind per case.
- * @type {MicrofichePageSource | null}
- */
-let writerPageSource = null;
-
-/**
- * Register the writer's page source so readers can reach the sealed plans.
- * Entry construction calls this once per writer; tests once per writer built.
- * @param {MicrofichePageSource} source - Page source owned by the writer.
- * @returns {void}
- */
-export function bindWriterMicrofichePageSource(source) {
-    writerPageSource = source;
-}
-
-/**
- * Read the plans the writer sealed for its current epoch. A null result means
- * the writer has not sealed once yet, so no pages ship to bill or trigger on.
- * @returns {MicroficheSealedPlans | null} Sealed plans, or null before the first update.
- */
-export function readSealedMicrofichePlans() {
-    return writerPageSource?.getSealedPlans() ?? null;
-}
-
-/**
  * Pick the sealed regions to bill and place. Microfiche always images memory,
  * so the memory plan ships whenever the writer sealed one; the Old Chat Photos
  * toggle alone can drop the raw region.

@@ -52,6 +52,7 @@ export const ELASTIC_STRATEGIES = Object.freeze({
 /**
  * Options the automatic cycle threads through to the Microfiche gate.
  * @typedef {object} ElasticAutoCycleOptions
+ * @property {() => import('./microfiche-pages.js').MicroficheSealedPlans | null} [getSealedPlans] - Reads the current writer seal.
  * @property {() => void} [refreshUi] - Refreshes visible extension UI state.
  * @property {import('./notify.js').NotifyAdapter} [notify] - Adapter for progress notices; absent runs stay silent.
  * @property {import('./foreground-gate.js').ForegroundGate} gate - Foreground Gate the automatic cycle crosses.
@@ -66,7 +67,14 @@ export const ELASTIC_STRATEGIES = Object.freeze({
  */
 export async function runElasticAutoCycle(
     queue,
-    { refreshUi, notify, gate, dispatch, microficheHost = { canInlineImages: false } },
+    {
+        refreshUi,
+        notify,
+        gate,
+        dispatch,
+        microficheHost = { canInlineImages: false },
+        getSealedPlans,
+    },
 ) {
     if ((await gate.promptWorkGate('auto worker', { refreshUi })) === 'blocked') {
         queue.setPhase('paused');
@@ -96,7 +104,12 @@ export async function runElasticAutoCycle(
         return promotion;
     }
 
-    const routePlan = await buildAutoSummaryRoutePlan(prepared.chat, prepared.store, s);
+    const routePlan = await buildAutoSummaryRoutePlan(
+        prepared.chat,
+        prepared.store,
+        s,
+        getSealedPlans?.(),
+    );
     logRoutePlan(routePlan, s);
 
     if (!routePlan.ready) {

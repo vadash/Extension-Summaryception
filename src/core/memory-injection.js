@@ -82,14 +82,14 @@ export function buildMemoryBody(layers) {
  * @param {Array<Array<{ text: string }>>} layers
  * @param {ExtensionSettings} [settings]
  * @param {{ imageBudget?: unknown } | null} [host] - Injected host adapter budget, if any.
- * @param {{ rawTexts?: string[] | null, chat?: ChatMessage[] | null, preservedMessages?: SummaryceptionPreservedMessage[] | null }} [options] - Raw slice plus live source identity and approved records.
+ * @param {{ rawTexts?: string[] | null, chat?: ChatMessage[] | null, preservedMessages?: SummaryceptionPreservedMessage[] | null, sealedPlans?: import('./microfiche-pages.js').MicroficheSealedPlans | null }} [options] - Raw slice, source identity, approved records, or existing sealed plans.
  * @returns {MemoryInjection}
  */
 export function buildInjection(
     layers,
     settings = getEffectiveSettings(),
     host = null,
-    { rawTexts = null, chat = null, preservedMessages = null } = {},
+    { rawTexts = null, chat = null, preservedMessages = null, sealedPlans } = {},
 ) {
     const source = settings ?? {};
     const { chronologyParts, entries, memoryText, snippetText, preservedText } =
@@ -99,7 +99,7 @@ export function buildInjection(
         source.enabled && source.guardMaskMemory && isGuardMaskEnabled(source),
     );
     const text = memoryText ? renderInjectionTemplate({ memoryText, snippetText }, source) : '';
-    const split = buildMicroficheSplit(source, host, {
+    const split = resolveInjectionPlans(sealedPlans, source, host, {
         entries,
         maskMemory,
         rawTexts,
@@ -118,9 +118,23 @@ export function buildInjection(
 }
 
 /**
+ * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null | undefined} sealedPlans
  * @param {ExtensionSettings} settings
- * @param {{ imageBudget?: unknown } | null} [host] - Injected host adapter budget, if any.
- * @param {{ entries?: Array<{ kind: 'snippet' | 'preserved', text: string }>, maskMemory?: boolean, rawTexts?: unknown }} [options] - Ordered memory entries, slot masking, and frozen raw-chat slice.
+ * @param {{ imageBudget?: unknown } | null} host
+ * @param {{ entries?: Array<{ kind: 'snippet' | 'preserved', text: string }>, maskMemory?: boolean, rawTexts?: unknown }} options
+ * @returns {{ microfiche: import('./microfiche-policy.js').MicrofichePlan | null, microficheRaw: import('./microfiche-policy.js').MicroficheRawPlan | null }}
+ */
+function resolveInjectionPlans(sealedPlans, settings, host, options) {
+    if (sealedPlans !== undefined) {
+        return sealedPlans ?? { microfiche: null, microficheRaw: null };
+    }
+    return buildMicroficheSplit(settings, host, options);
+}
+
+/**
+ * @param {ExtensionSettings} settings
+ * @param {{ imageBudget?: unknown } | null} host
+ * @param {{ entries?: Array<{ kind: 'snippet' | 'preserved', text: string }>, maskMemory?: boolean, rawTexts?: unknown }} options
  * @returns {{ microfiche: import('./microfiche-policy.js').MicrofichePlan | null, microficheRaw: import('./microfiche-policy.js').MicroficheRawPlan | null }}
  */
 function buildMicroficheSplit(

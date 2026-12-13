@@ -9,7 +9,6 @@
 
 import { MEMORY_MODES, TOAST_TITLE } from '../foundation/constants.js';
 import {
-    getChat,
     getEventSource,
     getEventTypes,
     getMainApi,
@@ -26,14 +25,12 @@ import {
     extractMicroficheMarkers,
     resolveMicroficheRegion,
 } from '../core/microfiche-transport.js';
-import { buildInjection } from '../core/memory-injection.js';
 import { rewriteOutgoingPrompt } from '../core/outgoing-rewrite.js';
 import {
     buildOutgoingContext,
     captureOutgoingSnapshot,
     deriveOutgoingDivergence,
 } from './outgoing-context.js';
-import { createMicrofichePageSource } from '../core/microfiche-pages.js';
 
 /** Guard against a host dry run that never emits its prompt-ready event. */
 const CAPTURE_TIMEOUT_MS = 15000;
@@ -90,50 +87,6 @@ let viewerDeps = null;
  */
 export function initDryRunViewer(deps) {
     viewerDeps = { warmPages: () => refreshInjection(), ...deps };
-}
-
-/**
- * Fallback page reader for callers without writer access (tests and headless
- * wiring). It binds the same page source seam as the writer: the source seals
- * the Raw Seal and renders each plan once, then every read returns that sealed
- * state, so the pixels match the writer's for this Mutation Epoch. The
- * composition root normally injects `writer.resolveMicrofichePage` instead.
- * @param {ExtensionSettings} settings - Effective settings.
- * @returns {(pageIndex: number, region?: import('../core/microfiche-transport.js').MicroficheRegion) => MicrofichePageRef | undefined} Page reader.
- */
-export function createPlanPageReader(settings) {
-    const pageSource = createMicrofichePageSource({ canvasFactory: createBrowserCanvas });
-    let bound = false;
-    const bindSealedPages = () => {
-        if (bound) {
-            return pageSource;
-        }
-        bound = true;
-        const store = getChatStore();
-        const epoch = getSummaryStoreMutationEpoch(store);
-        const rawTexts = pageSource.sealRaw({ chat: getChat(), store, settings, epoch });
-        const injection = buildInjection(store.layers, settings, null, { rawTexts });
-        pageSource.update({
-            plan: injection.microfiche,
-            rawPlan: injection.microficheRaw,
-            epoch,
-        });
-        return pageSource;
-    };
-    return (pageIndex, region = 'memory') => bindSealedPages().readPage(pageIndex, region);
-}
-
-/**
- * Browser canvas source for one Microfiche page render.
- * @param {number} width - Canvas width in pixels.
- * @param {number} height - Canvas height in pixels.
- * @returns {{ canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: object }} Draw target.
- */
-function createBrowserCanvas(width, height) {
-    const canvas = /** @type {HTMLCanvasElement} */ (document.createElement('canvas'));
-    canvas.width = width;
-    canvas.height = height;
-    return { canvas, ctx: canvas.getContext('2d') };
 }
 
 /**
@@ -814,9 +767,7 @@ async function warmPreviewPages(deps) {
 function buildPreviewView(captured, deps, writer) {
     const settings = deps.getSettings?.() ?? getEffectiveSettings();
     const resolvePage =
-        deps.resolveMicrofichePage ??
-        writer?.resolveMicrofichePage ??
-        createPlanPageReader(settings);
+        deps.resolveMicrofichePage ?? writer?.resolveMicrofichePage ?? (() => undefined);
     const expanded = expandCapturedChat(captured.chat, resolvePage);
     const outgoing = applyOutgoingRewriteToPreview(expanded.chat, writer, settings);
     const current = captureOutgoingSnapshot({ writer, settings });

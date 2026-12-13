@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { MEMORY_MODES, defaultSettings } from '../src/foundation/constants.js';
 import { buildChatWindowPlan } from '../src/core/chat-window-planner.js';
-import { readSealedMicrofichePlans } from '../src/core/microfiche-pages.js';
 import {
     installSummaryContext,
     makeMemoryInjectionWriter,
@@ -181,11 +180,11 @@ describe('buildChatWindowPlan', () => {
         installSummaryContext({ chat, metadata: { summaryception: store }, settings });
         const writer = makeMemoryInjectionWriter();
         writer.update();
-        const sealed = readSealedMicrofichePlans();
+        const sealed = writer.getSealedPlans();
         expect(sealed.microficheRaw.overCap).toBe(true);
         expect(sealed.microficheRaw.imageTexts).toHaveLength(5);
 
-        const plan = await buildChatWindowPlan(chat, store, settings);
+        const plan = await buildChatWindowPlan(chat, store, settings, { sealedPlans: sealed });
 
         // Text alone stays below the shared bucket; only the over-cap image
         // spend makes the trigger fire.
@@ -217,7 +216,7 @@ describe('buildChatWindowPlan', () => {
         installSummaryContext({ chat, metadata: { summaryception: store }, settings });
         const writer = makeMemoryInjectionWriter();
         writer.update();
-        const sealed = readSealedMicrofichePlans();
+        const sealed = writer.getSealedPlans();
         const imageTokens =
             sealed.microficheRaw.imageTexts.length * sealed.microficheRaw.frameTokenEstimate;
         expect(sealed.microficheRaw.overCap).toBe(false);
@@ -225,7 +224,7 @@ describe('buildChatWindowPlan', () => {
         // so the span needs two pages.
         expect(imageTokens).toBe(2240);
 
-        const plan = await buildChatWindowPlan(chat, store, settings);
+        const plan = await buildChatWindowPlan(chat, store, settings, { sealedPlans: sealed });
 
         // The raw span plus its frames would cross the bucket, but each frame
         // holds 3479 tokens of that span, so the billed frames stay below it

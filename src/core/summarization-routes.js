@@ -47,10 +47,11 @@ export const SUMMARY_COMMIT_MODES = Object.freeze({
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {ExtensionSettings} settings
+ * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {Promise<SummaryRoutePlan>}
  */
-export async function buildAutoSummaryRoutePlan(chat, store, settings) {
-    const plan = await buildChatWindowPlan(chat, store, settings);
+export async function buildAutoSummaryRoutePlan(chat, store, settings, sealedPlans = null) {
+    const plan = await buildChatWindowPlan(chat, store, settings, { sealedPlans });
     const atomic = settings.atomicPartitions === true;
     if (atomic) {
         return {
@@ -97,14 +98,15 @@ export async function buildAutoSummaryRoutePlan(chat, store, settings) {
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {ExtensionSettings} settings
+ * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {Promise<AutoWorkReadModel>}
  */
-export async function describeAutoWork(chat, store, settings) {
-    const plan = await buildAutoSummaryRoutePlan(chat, store, settings);
+export async function describeAutoWork(chat, store, settings, sealedPlans = null) {
+    const plan = await buildAutoSummaryRoutePlan(chat, store, settings, sealedPlans);
     return {
         ready: plan.ready,
         backlog: Math.max(plan.batchTurns.length, plan.overflowCount),
-        ...describeBilledSpans(plan.tokenStats, readSealedRawBilling(settings)),
+        ...describeBilledSpans(plan.tokenStats, readSealedRawBilling(settings, sealedPlans)),
     };
 }
 
