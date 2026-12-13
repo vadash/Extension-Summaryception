@@ -1,0 +1,32 @@
+# UI changes
+
+- Use jQuery for settings queries, delegated events, and rendering.
+- Data attributes declare setting bindings and slider value pairs.
+- Bind each control through one owner. Duplicate bindings cause double saves and double refreshes.
+- Settings checkbox → owner list `src/entry/ui-events.js`, sync `src/entry/ui-bind.js`, keys `types/globals.d.ts`.
+- Derive panel visibility in the render pass, not in change handlers.
+- Compute route plans and metric counts once per refresh. Pass them to renderers as parameters.
+- Status panels read the auto work read model; entry renders scalars.
+- Sliders save on input. Text and numeric controls save on change or blur.
+- Operating mode gates runtime behavior. Complexity mode selects the visible panel.
+- Mode transitions cross the Operation Mode module (src/foundation/operation-mode.js). Nothing writes uiMode, configMode, or enabled by hand.
+- Bind plain settings through the data-attribute engine. Hand-bind only controls with special semantics.
+- Bindings that change injected prompt text call `refreshFull` in `afterSave`; the custom placement handlers are the pattern.
+- Prompt Profiles bind through src/entry/ui-prompts.js; defaults reset lives in foundation/settings.js resetSettingsToDefaults.
+- One layer-label helper serves status panel, snippet browser, and slash commands.
+- Keep the selected panel editable while the extension is Off.
+- Show the Off banner beside the selected panel.
+- Open the Status tab on every startup.
+- A state category toggle needs both write handling and render synchronization.
+- Feature modules return structured outcomes and emit notify events; entry owns all notice text, display duration, and update cadence (ADR-0019).
+- Bind toast action buttons with delegated document clicks. Toast content does not exist at bind time.
+- Keep user-facing text out of feature modules.
+- Keep the first view focused on status, activity, and required action.
+- Use compact sections and responsive grids. Collapse near 520 pixels.
+- Keep navigation sticky, opaque, keyboard accessible, and text-labelled.
+- Inherit host theme variables and use one restrained accent.
+- Keep status and actions visible without requiring a diagnostics view.
+- Import numeric clamp helpers from the foundation module. Do not reimplement clamp logic locally.
+- Format token counts with the shared compact formatter. Surfaces must agree on rounding.
+- Avoid horizontal scrolling, clipped labels, and missing focus states.
+- Settings reset restores every default except one explicit preserve set. Extend that set, never a hand-copied field list.
