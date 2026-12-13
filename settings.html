@@ -219,6 +219,7 @@
                             <span>B Queue</span>
                             <strong id="sc_easy_payload_queued_budget">0</strong>
                         </div>
+                    </div>
                     <div class="sc-section-header sc-budget-subheader">
                         <h4 class="sc-section-title">
                             <span class="fa-solid fa-layer-group"></span>
@@ -780,6 +781,7 @@
                                 <label for="sc_mask_user_role_mode">
                                     <span>Compatibility mode</span>
                                     <small class="sc-hint">Some providers reject a request with no user message, so the marker modes add one throwaway user line.</small>
+                                </label>
                                 <select id="sc_mask_user_role_mode" class="text_pole" disabled data-sc-setting="maskUserRoleMode">
                                     <option value="marker_first">Marker first (for APIs that need a user message)</option>
                                     <option value="rewrite_all">No marker: every turn becomes the AI</option>
@@ -963,6 +965,7 @@
                                         <label for="sc_cache_ttl">
                                             <span>Cache TTL</span>
                                             <small class="sc-hint">Minutes your provider keeps a cached prompt prefix. Prefix Cache only: when the last turn is older than this, the cache is treated as expired and chat load suggests an early Force Summarize.</small>
+                                        </label>
                                         <div class="sc-slider-row">
                                             <input type="range" id="sc_cache_ttl" min="5" max="240" step="5" data-sc-slider-setting="cacheTtlMinutes" data-sc-partner-input="#sc_cache_ttl_val" />
                                             <input id="sc_cache_ttl_val" class="text_pole sc-val" type="text" inputmode="numeric" value="30" data-sc-slider-setting="cacheTtlMinutes" data-sc-partner-input="#sc_cache_ttl" />

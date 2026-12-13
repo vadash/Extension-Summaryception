@@ -366,11 +366,10 @@ async function renderTriggerGauge(s, work) {
         }
         const model = buildTriggerGaugeModel(work, s);
         const { text, images } = buildAutoWorkBudgetParts(work).queued;
-        const queuedText = { ...text, count: Math.max(0, model.queuedTokens - images.count) };
         return {
             budget: model.triggerTokens,
-            verbatim: images.count > 0 ? images : queuedText,
-            layers: images.count > 0 ? [queuedText] : [],
+            verbatim: images.count > 0 ? images : text,
+            layers: images.count > 0 ? [text] : [],
             marker: { positionTokens: model.triggerTokens, label: model.label },
         };
     });

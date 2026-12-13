@@ -483,6 +483,17 @@ describe('Guard Mask model status in the render pass', () => {
         return texts;
     }
 
+    it('renders queued text and images without subtracting images twice', async () => {
+        const texts = installPhantomDom();
+        const { renderBudgetStatus } = await vi.importActual('../src/entry/ui.js');
+        await renderBudgetStatus(
+            { ...defaultSettings, queuedTokenBudget: 32000 },
+            { queuedTokens: 5000, queuedImageTokens: 3000, queuedEstimated: false },
+            { parts: [] },
+        );
+        expect(texts.get('#sc_trigger_budget_total')).toBe('5k / 32k');
+    });
+
     it('renders the live model name from an empty chat', async () => {
         const texts = await renderUpdateUi({
             getChatCompletionModel: () => 'Claude-Sonnet-4',
