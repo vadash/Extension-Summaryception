@@ -444,7 +444,7 @@ const HELP_ENTRIES = [
             short: 'Minutes your provider keeps a cached prompt prefix alive.',
             controls: [controlFor('sc_cache_ttl'), controlFor('sc_cache_ttl_val')],
             meaning:
-                'Used by Prefix Cache and Append Only only. When the last turn is older than the TTL, the cache is treated as expired. Loading such a chat suggests a Force Summarize: the next message pays full input price either way, so summarizing first avoids paying full price twice.',
+                'Used by Prefix Cache only. When the last turn is older than the TTL and the queue holds enough turns and at least 25% of its token budget, loading the chat suggests Force Summarize. This notice appears at most once every 24 hours in this browser, including after reloads. The next message pays full input price either way, so summarizing first avoids paying full price twice.',
             higher: 'waits longer before the early-summarize suggestion appears.',
             lower: 'suggests early summarizing sooner for short-lived caches.',
             defaultText: '30 minutes.',

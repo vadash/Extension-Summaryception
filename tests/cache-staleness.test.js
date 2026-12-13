@@ -63,18 +63,21 @@ describe('evaluateStaleCacheAdvice', () => {
         expect(advice.advise).toBe(false);
         expect(advice.reason).toBe('queue-small');
     });
-    it('withholds advice while queued tokens sit below a quarter of the queued budget', () => {
-        const chat = [makeMessage({ sendDate: minutesAgo(75) })];
-        const advice = evaluateStaleCacheAdvice({
-            chat,
-            plan: planWithQueue(5, 1000),
-            settings: cacheSettings(),
-            now: NOW,
-        });
+    it.each([0, 1499])(
+        'withholds advice with %i tokens below a quarter of the queued budget',
+        (queuedTokens) => {
+            const chat = [makeMessage({ sendDate: minutesAgo(75) })];
+            const advice = evaluateStaleCacheAdvice({
+                chat,
+                plan: planWithQueue(5, queuedTokens),
+                settings: cacheSettings(),
+                now: NOW,
+            });
 
-        expect(advice.advise).toBe(false);
-        expect(advice.reason).toBe('queue-thin');
-    });
+            expect(advice.advise).toBe(false);
+            expect(advice.reason).toBe('queue-thin');
+        },
+    );
 
     it('advises once queued tokens reach exactly a quarter of the queued budget', () => {
         const chat = [makeMessage({ sendDate: minutesAgo(75) })];

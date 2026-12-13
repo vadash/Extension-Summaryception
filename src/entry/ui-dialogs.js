@@ -207,7 +207,13 @@ export function clearManualProgressToast(progressToast) {
  * @returns {unknown}
  */
 export function showStaleCacheAdvice(advice) {
-    return toastr.info(
+    const storageKey = 'summaryception.staleCacheAdviceShownAt';
+    const now = Date.now();
+    const lastShownAt = localStorage.getItem(storageKey);
+    if (lastShownAt !== null && now - Number(lastShownAt) < 24 * 60 * 60 * 1000) {
+        return undefined;
+    }
+    const toast = toastr.info(
         `The provider cache is stale: the last turn is ${advice.staleMinutes} minutes old and your cache TTL is ${advice.ttlMinutes} minutes. ` +
             `About ${advice.queuedTurns} turns wait in the summarize queue. ` +
             'Summarize now and your next message pays full input price once, on a smaller prompt. Send a message first, and you pay full price twice.' +
@@ -222,6 +228,8 @@ export function showStaleCacheAdvice(advice) {
             escapeHtml: false,
         },
     );
+    localStorage.setItem(storageKey, String(now));
+    return toast;
 }
 
 /**

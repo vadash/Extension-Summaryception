@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ELASTIC_STRATEGIES } from '../src/core/summarizer-engine.js';
 import {
@@ -10,8 +10,47 @@ import {
 import { makeToastrMock } from './test-helpers.js';
 
 describe('showStaleCacheAdvice', () => {
+    const advice = {
+        advise: true,
+        reason: 'stale',
+        staleMinutes: 75,
+        ttlMinutes: 30,
+        queuedTurns: 5,
+        queuedTokens: 4000,
+    };
+
     beforeEach(() => {
         globalThis.toastr = makeToastrMock();
+        const storage = new Map();
+        vi.stubGlobal('localStorage', {
+            getItem: (key) => storage.get(key) ?? null,
+            setItem: (key, value) => storage.set(key, String(value)),
+        });
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it('limits advice to once per 24 hours across reloads and queue changes', async () => {
+        showStaleCacheAdvice(advice);
+        expect(globalThis.toastr.info).toHaveBeenCalledTimes(1);
+
+        vi.resetModules();
+        const reloaded = await import('../src/entry/ui-dialogs.js');
+        reloaded.showStaleCacheAdvice({ ...advice, queuedTurns: 8 });
+        expect(globalThis.toastr.info).toHaveBeenCalledTimes(1);
+
+        vi.setSystemTime(new Date('2026-12-15T11:59:59.999Z'));
+        reloaded.showStaleCacheAdvice(advice);
+        expect(globalThis.toastr.info).toHaveBeenCalledTimes(1);
+
+        vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
+        reloaded.showStaleCacheAdvice(advice);
+        expect(globalThis.toastr.info).toHaveBeenCalledTimes(2);
     });
 
     it('shows a long-lived action toast for a stale cache', () => {

@@ -460,11 +460,9 @@ async function drainReconciliationQueue(gate, queue) {
     await checkStaleCacheAdvice(queue);
 }
 
-let staleCacheAdviceKey = '';
-
 /**
  * Suggest an early Force Summarize when the loaded chat's provider cache is
- * stale. Shown once per queue state per page session.
+ * stale. The notice renderer enforces the persistent daily cooldown.
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
  * @returns {Promise<void>}
  */
@@ -480,11 +478,6 @@ async function checkStaleCacheAdvice(queue) {
         if (!advice.advise) {
             return;
         }
-        const adviceKey = `${chat.length}:${advice.queuedTurns}:${chat.at(-1)?.sc_id ?? ''}`;
-        if (adviceKey === staleCacheAdviceKey) {
-            return;
-        }
-        staleCacheAdviceKey = adviceKey;
         showStaleCacheAdvice(advice);
     } catch (e) {
         warn('Stale-cache advice check failed:', e);
