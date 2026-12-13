@@ -82,15 +82,7 @@ export function splitMicroficheTexts(textsOldestFirst, keepRaw) {
  */
 export function buildMicrofichePlan(entriesOldestFirst, settings, host = null) {
     const source = settings ?? {};
-    const shape = resolveMicroficheShape(source);
-    const presetRecord = resolveMicrofichePresetRecord(source);
-    const effectiveCap = resolveMicroficheEffectiveCap(
-        source.microficheImageCap,
-        host !== null && host !== undefined
-            ? /** @type {{ imageBudget?: unknown }} */ (host).imageBudget
-            : undefined,
-        'imageBudget' in presetRecord ? presetRecord.imageBudget : undefined,
-    );
+    const { shape, effectiveCap, frameTokenEstimate } = resolvePlanBase(source, host);
     const runs = buildMicroficheRuns(entriesOldestFirst);
     for (const run of runs) {
         if (run.literal === null) {
@@ -98,7 +90,6 @@ export function buildMicrofichePlan(entriesOldestFirst, settings, host = null) {
         }
     }
     const pages = runs.flatMap((run) => run.pages);
-    const frameTokenEstimate = resolveFrameTokenEstimate(presetRecord);
     const budgeted = fitImagesToBucket(pages.slice(0, effectiveCap), pages.slice(effectiveCap), {
         frameTokenEstimate,
         bucketTokens: Math.max(0, resolveRawChatBucketTokens(source)),
@@ -203,21 +194,12 @@ export function buildMicroficheRawPlan(
     if (texts.length === 0) {
         return null;
     }
-    const shape = resolveMicroficheShape(source);
-    const presetRecord = resolveMicrofichePresetRecord(source);
-    const baseCap = resolveMicroficheEffectiveCap(
-        source.microficheImageCap,
-        host !== null && host !== undefined
-            ? /** @type {{ imageBudget?: unknown }} */ (host).imageBudget
-            : undefined,
-        'imageBudget' in presetRecord ? presetRecord.imageBudget : undefined,
-    );
+    const { shape, effectiveCap: baseCap, frameTokenEstimate } = resolvePlanBase(source, host);
     const { imageTexts: paginatedTexts, rawTexts: keptTail } = splitMicroficheTexts(
         texts,
         Number(source.microficheKeepRaw),
     );
     const pages = buildMicrofichePageTexts(paginatedTexts, shape);
-    const frameTokenEstimate = resolveFrameTokenEstimate(presetRecord);
     const bucketTokens = resolveRawPlanBucketTokens(source, memoryPlan);
     const effectiveCap = Math.min(
         baseCap,
@@ -239,6 +221,24 @@ export function buildMicroficheRawPlan(
         // requests the memory update.
         overCap: budgeted.imageTexts.length < pages.imageTexts.length,
         overflowPages: pages.imageTexts.length - budgeted.imageTexts.length,
+    };
+}
+
+/**
+ * @param {Record<string, unknown>} settings - Image geometry and cap settings.
+ * @param {{ imageBudget?: unknown } | null} host - Host image budget.
+ * @returns {{ shape: import('./microfiche-geometry.js').MicroficheShape, effectiveCap: number, frameTokenEstimate: number }} Shared region policy.
+ */
+function resolvePlanBase(settings, host) {
+    const preset = resolveMicrofichePresetRecord(settings);
+    return {
+        shape: resolveMicroficheShape(settings),
+        effectiveCap: resolveMicroficheEffectiveCap(
+            settings.microficheImageCap,
+            host?.imageBudget,
+            preset.imageBudget,
+        ),
+        frameTokenEstimate: resolveFrameTokenEstimate(preset),
     };
 }
 

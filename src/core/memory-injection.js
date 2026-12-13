@@ -7,6 +7,7 @@ import { buildMicrofichePlan, buildMicroficheRawPlan } from './microfiche-policy
 import { formatAnchoredSnippetNarrative, formatCompactAnchor } from './snippet-metadata.js';
 import { isGuardMaskEnabled, maskGuardText } from './guard-mask.js';
 import { countTextTokens } from './token-count.js';
+import { formatMicroficheMemory, formatMicroficheRaw } from './microfiche-slot.js';
 
 /**
  * @typedef {object} MemorySnippetEntry
@@ -82,14 +83,14 @@ export function buildMemoryBody(layers) {
  * @param {Array<Array<{ text: string }>>} layers
  * @param {ExtensionSettings} [settings]
  * @param {{ imageBudget?: unknown } | null} [host] - Injected host adapter budget, if any.
- * @param {{ rawTexts?: string[] | null, chat?: ChatMessage[] | null, preservedMessages?: SummaryceptionPreservedMessage[] | null, sealedPlans?: import('./microfiche-pages.js').MicroficheSealedPlans | null }} [options] - Raw slice, source identity, approved records, or existing sealed plans.
+ * @param {{ rawTexts?: string[] | null, chat?: ChatMessage[] | null, preservedMessages?: SummaryceptionPreservedMessage[] | null, sealedPlans?: import('./microfiche-pages.js').MicroficheSealedPlans | null, sealPlans?: (plans: import('./microfiche-pages.js').MicroficheSealedPlans) => import('./microfiche-pages.js').MicroficheSealedPlans }} [options] - Raw slice, source identity, approved records, or existing sealed plans.
  * @returns {MemoryInjection}
  */
 export function buildInjection(
     layers,
     settings = getEffectiveSettings(),
     host = null,
-    { rawTexts = null, chat = null, preservedMessages = null, sealedPlans } = {},
+    { rawTexts = null, chat = null, preservedMessages = null, sealedPlans, sealPlans } = {},
 ) {
     const source = settings ?? {};
     const { chronologyParts, entries, memoryText, snippetText, preservedText } =
@@ -98,14 +99,20 @@ export function buildInjection(
     const maskMemory = Boolean(
         source.enabled && source.guardMaskMemory && isGuardMaskEnabled(source),
     );
-    const text = memoryText ? renderInjectionTemplate({ memoryText, snippetText }, source) : '';
-    const split = resolveInjectionPlans(sealedPlans, source, host, {
+    const plans = resolveInjectionPlans(sealedPlans, source, host, {
         entries,
         maskMemory,
         rawTexts,
     });
+    const split = sealPlans ? sealPlans(plans) : plans;
+    const text = renderMemoryText(
+        { memoryText, snippetText },
+        source,
+        maskMemory,
+        sealPlans ? split : null,
+    );
     return {
-        text: maskMemory ? maskGuardText(text) : text,
+        text,
         parts: maskMemory
             ? chronologyParts.map((part) => ({ ...part, text: maskGuardText(part.text) }))
             : chronologyParts,
@@ -115,6 +122,33 @@ export function buildInjection(
         microfiche: split.microfiche,
         microficheRaw: split.microficheRaw,
     };
+}
+
+/**
+ * @param {{ memoryText: string, snippetText: string }} body
+ * @param {ExtensionSettings} settings
+ * @param {boolean} masked
+ * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} plans
+ * @returns {string}
+ */
+function renderMemoryText(body, settings, masked, plans) {
+    const mask = (text) => (masked ? maskGuardText(text) : text);
+    const memory = plans ? formatMicroficheMemory(plans.microfiche) : null;
+    const parts =
+        memory === null
+            ? { memoryText: mask(body.memoryText), snippetText: mask(body.snippetText) }
+            : {
+                  memoryText: memory,
+                  snippetText: formatMicroficheMemory(plans?.microfiche ?? null, false) ?? '',
+              };
+    const text = parts.memoryText
+        ? renderInjectionTemplate(parts, {
+              injectionTemplate: mask(String(settings.injectionTemplate || '{{summary}}')),
+          })
+        : '';
+    const raw =
+        plans && settings.microficheFrozenRawImages ? formatMicroficheRaw(plans.microficheRaw) : '';
+    return [text, raw].filter(Boolean).join('\n');
 }
 
 /**
