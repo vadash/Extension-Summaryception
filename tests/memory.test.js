@@ -42,6 +42,20 @@ describe('importSummaryceptionMemory', () => {
         expect(store.ghostedMessageIds).toEqual(['a-1', 'b-1', 'b-2']);
     });
 
+    it('normalizes imported provenance before syncing Ghosting ownership', async () => {
+        const store = installStore();
+        const result = await importSummaryceptionMemory(
+            {
+                layers: [[{ text: 'imported', sourceMessageIds: [' a ', 'a', '', 'b'] }]],
+                ghostedMessageIds: [],
+            },
+            { gate },
+        );
+        expect(result).toEqual({ status: 'imported', count: 1 });
+        expect(store.layers[0][0].sourceMessageIds).toEqual(['a', 'b']);
+        expect(store.ghostedMessageIds).toEqual(['a', 'b']);
+    });
+
     it('rejects a payload without layer arrays and leaves the store untouched', async () => {
         const sentinel = [{ text: 'keep', sourceMessageIds: ['keep-1'] }];
         const store = installStore({ layers: [sentinel], ghostedMessageIds: ['keep-1'] });

@@ -31,7 +31,7 @@ export function getChatStore() {
  * @returns {Promise<void>}
  */
 export async function saveChatStore() {
-    getChatStore();
+    normalizeChatStore(getChatStore());
     await saveMetadata();
 }
 
@@ -58,7 +58,7 @@ export function bumpSummaryStoreMutationEpoch(store) {
  * @param {SummaryceptionStore} store
  * @returns {SummaryceptionStore}
  */
-function normalizeChatStore(store) {
+export function normalizeChatStore(store) {
     store.layers = normalizeLayers(store.layers);
     store.preservedMessages = normalizePreservedMessages(store.preservedMessages);
     store.ghostedMessageIds = normalizeStringArray(store.ghostedMessageIds);

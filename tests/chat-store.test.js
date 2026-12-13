@@ -4,6 +4,7 @@ import {
     bumpSummaryStoreMutationEpoch,
     getChatStore,
     getSummaryStoreMutationEpoch,
+    saveChatStore,
 } from '../src/foundation/chat-store.js';
 import { installSummaryContext } from './test-helpers.js';
 
@@ -20,6 +21,15 @@ describe('getChatStore', () => {
             preservedMessages: [],
             mutationEpoch: 0,
         });
+    });
+
+    it('normalizes direct mutations when saving an already-read store', async () => {
+        const store = getChatStore();
+        store.layers = [[{ text: 'imported', sourceMessageIds: [' a ', 'a', '', 'b'] }]];
+        await saveChatStore();
+        expect(getChatStore().layers).toEqual([
+            [{ text: 'imported', sourceMessageIds: ['a', 'b'] }],
+        ]);
     });
 
     it('normalizes UUID arrays and rejects source-less snippets', () => {

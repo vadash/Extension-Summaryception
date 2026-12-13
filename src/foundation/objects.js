@@ -28,11 +28,15 @@ export function normalizeStringArray(values) {
     const result = [];
     const seen = new Set();
     for (const value of values) {
-        if (typeof value !== 'string' || value.trim() === '' || seen.has(value)) {
+        if (typeof value !== 'string') {
             continue;
         }
-        seen.add(value);
-        result.push(value);
+        const id = value.trim();
+        if (!id || seen.has(id)) {
+            continue;
+        }
+        seen.add(id);
+        result.push(id);
     }
     return result;
 }

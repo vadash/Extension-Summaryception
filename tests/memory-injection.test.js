@@ -195,6 +195,30 @@ describe('Preserved Message Microfiche integration', () => {
         return { chat, layers, preservedMessages };
     }
 
+    it('keeps image prose readable while masking preserved slot text', () => {
+        const { chat, layers, preservedMessages } = fixture();
+        layers[0][0].text = 'She opened the door.';
+        installSummaryContext({ chat, getChatCompletionModel: () => 'claude-sonnet' });
+        const injection = buildInjection(
+            layers,
+            { ...settings, guardMask: true, guardMaskMemory: true },
+            null,
+            {
+                chat,
+                preservedMessages,
+            },
+        );
+        expect(injection.microfiche.imageTexts.join(' ').replace(/ +/g, ' ')).toContain(
+            'She opened the door.',
+        );
+        expect(injection.microfiche.imageTexts.join(' ')).not.toContain('\u2800');
+        expect(injection.microfiche.segments).toContainEqual({
+            kind: 'text',
+            preserved: true,
+            text: '[1-1]\u2800<preserved>Assistant:\u2800exact\u2800body</preserved>',
+        });
+    });
+
     it('keeps preserved text literal and positioned outside image pages', () => {
         const { chat, layers, preservedMessages } = fixture();
         installSummaryContext({ chat });

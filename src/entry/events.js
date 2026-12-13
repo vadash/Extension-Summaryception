@@ -299,13 +299,9 @@ export function onGenerationEnded({ gate, queue }) {
     }
 
     void (async () => {
-        try {
-            await gate.endGeneration();
-            await flushPendingChatSave();
-            await queue.request();
-        } finally {
-            refreshUi();
-        }
+        await gate.endGeneration();
+        await flushPendingChatSave();
+        await queue.request();
     })()
         .catch((error) => {
             warn('Error while ending foreground generation:', error);

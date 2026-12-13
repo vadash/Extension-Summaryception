@@ -1,5 +1,5 @@
 import { warn } from '../foundation/logger.js';
-import { getChatStore } from '../foundation/chat-store.js';
+import { getChatStore, normalizeChatStore } from '../foundation/chat-store.js';
 
 const CHAT_SAVE_DEBOUNCE_MS = 1500;
 
@@ -42,7 +42,7 @@ function requirePersistence() {
  * @returns {Promise<void>}
  */
 export async function persistChatState({ chatSave = 'immediate' } = {}) {
-    await getChatStore();
+    normalizeChatStore(getChatStore());
     await requirePersistence().saveMetadata();
 
     if (chatSave === 'deferred') {

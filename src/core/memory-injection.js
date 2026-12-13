@@ -200,7 +200,8 @@ function buildMicroficheSplit(
  */
 function buildMemoryPlanEntry(entries, settings, host, maskMemory) {
     const planEntries = entries.map((entry) => {
-        const text = maskMemory ? maskGuardText(entry.text) : entry.text;
+        const text =
+            maskMemory && entry.kind === 'preserved' ? maskGuardText(entry.text) : entry.text;
         return entry.kind === 'preserved' ? { text, literal: true } : { text };
     });
     if (planEntries.length === 0) {

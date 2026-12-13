@@ -1,6 +1,6 @@
 import { error } from '../foundation/logger.js';
 import { refreshUi } from '../foundation/refresh.js';
-import { getChatStore, isValidSnippet } from '../foundation/chat-store.js';
+import { getChatStore, isValidSnippet, normalizeChatStore } from '../foundation/chat-store.js';
 import { commitSnippetMutation } from '../core/snippet-commit.js';
 
 // ─── Memory Import Workflow ──────────────────────────────────────────
@@ -36,6 +36,7 @@ export async function importSummaryceptionMemory(data, { notify, gate }) {
             store,
             () => {
                 store.layers = data.layers;
+                normalizeChatStore(store);
             },
             { notify, gate, chatSave: 'immediate' },
         );
