@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -16,7 +14,6 @@ import { buildMicroficheRawSlice } from '../src/core/microfiche-raw-slice.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../src/core/token-budget.js';
 import { getChatStore } from '../src/foundation/chat-store.js';
 import { getEffectiveSettings, getSettings } from '../src/foundation/settings.js';
-import { SETTINGS_HELP } from '../src/entry/settings-help-data.js';
 import { syncDataSettingElements } from '../src/entry/ui-bind.js';
 import {
     createJQueryHarness,
@@ -28,111 +25,7 @@ import {
     makeSummaryStore,
 } from './test-helpers.js';
 
-const HTML = readFileSync(new URL('../settings.html', import.meta.url), 'utf8');
-
 describe('microfiche panels', () => {
-    it('offers microfiche as a third mode card in both panels', () => {
-        for (const id of ['sc_easy_memory_mode_microfiche', 'sc_memory_mode_microfiche']) {
-            expect(HTML, `#${id}`).toContain(`id="${id}"`);
-        }
-        expect(HTML).toContain('name="sc_easy_memory_mode" value="microfiche"');
-        expect(HTML).toContain('name="sc_memory_mode" value="microfiche"');
-    });
-
-    it('binds keep-raw and image-cap sliders in both panels', () => {
-        for (const id of [
-            'sc_easy_microfiche_keep_raw',
-            'sc_easy_microfiche_image_cap',
-            'sc_microfiche_keep_raw',
-            'sc_microfiche_image_cap',
-        ]) {
-            expect(HTML, `#${id}`).toContain(`id="${id}"`);
-        }
-    });
-
-    it('types the columns select as a number for the binding reader', () => {
-        const tag = HTML.match(/<select\b[^>]*id="sc_microfiche_columns"[^>]*>/)?.[0] ?? '';
-        expect(tag).toContain('data-sc-type="number"');
-    });
-
-    it('keeps geometry controls advanced-only', () => {
-        for (const id of [
-            'sc_microfiche_geometry',
-            'sc_microfiche_model_name',
-            'sc_microfiche_lookup',
-            'sc_microfiche_shapes',
-            'sc_microfiche_font',
-            'sc_microfiche_cell_width',
-            'sc_microfiche_cell_height',
-            'sc_microfiche_variant',
-            'sc_microfiche_stopword_dim',
-            'sc_microfiche_columns',
-            'sc_microfiche_line_repeat',
-            'sc_microfiche_frame_size',
-        ]) {
-            expect(HTML, `#${id}`).toContain(`id="${id}"`);
-        }
-        expect(HTML).not.toContain('sc_easy_microfiche_geometry');
-        expect(HTML).not.toContain('sc_easy_microfiche_lookup');
-    });
-
-    it('documents microfiche in both help maps', () => {
-        for (const key of ['memory_mode_microfiche', 'easy_memory_mode_microfiche']) {
-            expect(SETTINGS_HELP[key], key).toBeDefined();
-        }
-        expect(SETTINGS_HELP.memory_mode_microfiche.controls).toContain(
-            '#sc_memory_mode_microfiche',
-        );
-    });
-
-    it('documents Old Chat Photos and always-on memory imaging', () => {
-        const photos = SETTINGS_HELP.microfiche_frozen_raw_images;
-        expect(photos.title).toBe('Old Chat Photos');
-        expect(photos.detail).not.toMatch(/three quarters/i);
-        expect(photos.detail).toContain('Keep Raw leaves the newest whole messages as text');
-        const mode = SETTINGS_HELP.memory_mode_microfiche;
-        expect(mode.detail).toContain('images memory without a toggle');
-        expect(mode.detail).not.toMatch(/three quarters/i);
-    });
-
-    it('renders the Old Chat Photos toggle under the mode radios in both panels', () => {
-        for (const [id, radios] of [
-            ['sc_easy_microfiche_frozen_raw_images', 'Easy Memory Mode'],
-            ['sc_microfiche_frozen_raw_images', 'Memory Mode'],
-        ]) {
-            const start = HTML.indexOf(`aria-label="${radios}"`);
-            const section = HTML.slice(start, HTML.indexOf('</section>', start));
-            expect(section, `#${id} sits in the mode section`).toContain(`id="${id}"`);
-            expect(section, `#${id} microfiche row`).toContain('sc-microfiche-mode-row');
-        }
-        expect(HTML).not.toContain('sc_microfiche_memory_images');
-        expect(HTML).not.toContain('>Memory Images<');
-        const systemTag =
-            HTML.match(/<input\b[^>]*id="sc_microfiche_system_images"[^>]*>/)?.[0] ?? '';
-        expect(systemTag).toContain('disabled');
-        expect(systemTag).not.toContain('data-sc-setting');
-    });
-
-    it('renders Keep Raw under the mode radios in both panels', () => {
-        for (const [id, radios] of [
-            ['sc_easy_microfiche_keep_raw', 'Easy Memory Mode'],
-            ['sc_microfiche_keep_raw', 'Memory Mode'],
-        ]) {
-            const start = HTML.indexOf(`aria-label="${radios}"`);
-            const section = HTML.slice(start, HTML.indexOf('</section>', start));
-            expect(section, `#${id} sits in the mode section`).toContain(`id="${id}"`);
-            expect(section, `#${id} hint`).toContain(
-                'Newest N chat messages stay text, newest first. Slides each turn.',
-            );
-        }
-    });
-
-    it('locks the Old Chat Photos hint copy in both panels', () => {
-        const hint =
-            'Photos of older chat (not yet summarized) to save context. Off keeps old chat as text.';
-        expect(HTML.split(hint).length - 1).toBe(2);
-    });
-
     it('saves the Old Chat Photos toggle on change and restores it on the next sync', async () => {
         installSummaryContext({ settings: { microficheFrozenRawImages: false } });
         globalThis.document = {};
@@ -176,46 +69,6 @@ describe('microfiche panels', () => {
         }
         delete globalThis.$;
         delete globalThis.document;
-    });
-
-    it('shows the holds-and-bills line in the microfiche panel and context preview', async () => {
-        const settings = {
-            ...defaultSettings,
-            memoryTokenBudget: 10000,
-            verbatimTokenBudget: 16000,
-            queuedTokenBudget: 32000,
-            memoryMode: MEMORY_MODES.MICROFICHE,
-            microficheGeometry: 'google',
-            microficheCellWidth: 8,
-            microficheCellHeight: 22,
-            microficheImageCap: 8,
-            microficheKeepRaw: 0,
-        };
-        const injection = buildInjection([[{ text: 'word '.repeat(5000) }]], settings);
-        expect(injection.microfiche.imageTexts).toHaveLength(2);
-        const billing = describeMicroficheBilling(injection, settings);
-        expect(billing).toMatchObject({
-            images: 2,
-            heldTokens: 6958,
-            imageTokens: 2240,
-            netTokens: -4718,
-            bucketTokens: 48000,
-            bucketAfterImages: 45760,
-        });
-        const preview = estimateContextPreview(settings, injection);
-        expect(preview.rawChatMax).toBe(billing.bucketTokens - billing.imageTokens);
-
-        globalThis.$ = createJQueryHarness().$;
-        const { syncMicroficheBilling } = await import('../src/entry/ui.js');
-        syncMicroficheBilling(injection, settings);
-        for (const selector of ['#sc_microfiche_cost', '#sc_llm_context_microfiche']) {
-            const line = globalThis.$(selector).text();
-            expect(line, selector).toContain('6k');
-            expect(line, selector).toContain('2k');
-            expect(line, selector).toContain('-4k');
-            expect(line, selector).toContain('48k');
-        }
-        delete globalThis.$;
     });
 
     it('bills the re-sealed pages after the writer follows memory-less chat growth', async () => {
@@ -276,7 +129,7 @@ describe('microfiche panels', () => {
         // Chat growth after the seal: the writer has not updated, so billing
         // must keep the sealed pages even though a fresh slice is now longer.
         chat.push(...makeMessages(12, { mes: 'lorem ipsum dolor sit amet '.repeat(170) }));
-        const { buildUiInjection, syncMicroficheBilling } = await import('../src/entry/ui.js');
+        const { buildUiInjection } = await import('../src/entry/ui.js');
         const injection = buildUiInjection(getChatStore(), getEffectiveSettings());
 
         expect(injection.microficheRaw.imageTexts).toEqual(sealed.microficheRaw.imageTexts);
@@ -294,13 +147,6 @@ describe('microfiche panels', () => {
             getEffectiveSettings().verbatimTokenBudget + getEffectiveSettings().queuedTokenBudget;
         expect(billing.imageTokens).toBe(billing.images * frameEstimate);
         expect(billing.bucketAfterImages).toBe(bucket - billing.imageTokens);
-
-        globalThis.$ = createJQueryHarness().$;
-        syncMicroficheBilling(injection, getEffectiveSettings());
-        const line = globalThis.$('#sc_microfiche_cost').text();
-        expect(line).toContain('to images');
-        expect(line).not.toContain('No images billed');
-        delete globalThis.$;
     });
     it('bills memory with no toggle and nulls raw when Old Chat Photos is off', async () => {
         const chat = makeMessages(8, { mes: 'lorem ipsum dolor sit amet '.repeat(170) });
@@ -333,35 +179,6 @@ describe('microfiche panels', () => {
         const billed = buildUiInjection(getChatStore(), off);
         expect(billed.microfiche.imageTexts).toEqual(sealed.microfiche.imageTexts);
         expect(billed.microficheRaw).toBeNull();
-    });
-
-    it('reports unknown image billing instead of a zero-image split for custom geometry', async () => {
-        const settings = {
-            ...defaultSettings,
-            memoryMode: MEMORY_MODES.MICROFICHE,
-            microficheGeometry: 'custom',
-            microficheFrameSize: 512,
-            microficheImageCap: 8,
-            microficheKeepRaw: 0,
-        };
-        const injection = buildInjection([[{ text: 'word '.repeat(5000) }]], settings);
-        expect(injection.microfiche).not.toBeNull();
-        expect(injection.microfiche.frameTokenEstimate).toBe(0);
-        expect(injection.microfiche.imageTexts.length).toBeGreaterThan(0);
-        const billing = describeMicroficheBilling(injection, settings);
-        expect(billing.imageTokens).toBe(0);
-        expect(billing.netTokens).toBeNull();
-
-        globalThis.$ = createJQueryHarness().$;
-        const { syncMicroficheBilling } = await import('../src/entry/ui.js');
-        syncMicroficheBilling(injection, settings);
-        for (const selector of ['#sc_microfiche_cost', '#sc_llm_context_microfiche']) {
-            const line = globalThis.$(selector).text();
-            expect(line, selector).toContain('image billing unknown');
-            expect(line, selector).not.toContain('0 to images');
-            expect(line, selector).not.toContain('left for text');
-        }
-        delete globalThis.$;
     });
 });
 

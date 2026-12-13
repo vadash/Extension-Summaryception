@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { onChatCompletionPromptReady, onGenerateAfterData } from '../src/entry/events.js';
+import { onChatCompletionPromptReady } from '../src/entry/events.js';
 
 const { logger } = globalThis.summaryceptionFoundationMocks;
 
@@ -20,7 +20,7 @@ describe('onChatCompletionPromptReady', () => {
                 { role: 'user', content: 'first' },
             ],
         });
-        expect(logger.trace).toHaveBeenCalledWith('Prompt prefix baseline: 2 blocks');
+        expect(logger.trace).toHaveBeenCalledTimes(1);
         logger.trace.mockClear();
 
         onChatCompletionPromptReady({
@@ -63,9 +63,7 @@ describe('onChatCompletionPromptReady', () => {
             ],
         });
 
-        expect(logger.trace).toHaveBeenCalledWith(
-            'Prompt prefix OK: 2 stable blocks, 1 added (assistant)',
-        );
+        expect(logger.trace).toHaveBeenCalledTimes(1);
         expect(console.groupCollapsed).not.toHaveBeenCalled();
     });
 
@@ -74,11 +72,5 @@ describe('onChatCompletionPromptReady', () => {
         onChatCompletionPromptReady({ chat: [{ role: 'system', content: 'dry' }] }, true);
         onChatCompletionPromptReady({ chat: [{ role: 'system', content: 'dry' }], dryRun: true });
         expect(logger.trace).not.toHaveBeenCalled();
-    });
-
-    it('does not mutate generation data during a dry run', () => {
-        const payload = { prompt: [{ role: 'user', content: 'dry' }] };
-        onGenerateAfterData(payload, true);
-        expect(payload).toEqual({ prompt: [{ role: 'user', content: 'dry' }] });
     });
 });

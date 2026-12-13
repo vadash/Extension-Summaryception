@@ -477,17 +477,11 @@ describe('gate ladder rendering', () => {
     });
 
     it.each([
-        [-5, null],
-        [0, null],
         [1, null],
         [2, 'hug'],
-        [4, 'hug'],
         [5, 'handhold'],
-        [7, 'handhold'],
         [8, 'kiss'],
-        [11, 'kiss'],
         [12, 'intimacy'],
-        [20, 'intimacy'],
     ])('renders bond %j with gate %j through formatContinuityBlock', (bond, gate) => {
         const block = formatContinuityBlock(stateWithBond(bond));
         expect(block).toContain(

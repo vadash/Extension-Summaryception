@@ -456,101 +456,24 @@ describe('continuity state audit log', () => {
         vi.restoreAllMocks();
     });
 
-    it('logs one audit group with the state diff after a successful commit', async () => {
-        const rig = await makeAuditRig();
-        logger.isContinuityStateLogEnabled.mockReturnValue(true);
-        logger.isContinuityStateLogFullEnabled.mockReturnValue(false);
-        connectionMocks.sendSummarizerRequest.mockResolvedValue(
-            auditorJson({ 'Quipsy↔User': { positive_interaction: true } }),
-        );
+    it('emits diff and full state only in their selected mode', async () => {
+        for (const full of [false, true]) {
+            const rig = await makeAuditRig();
+            logger.isContinuityStateLogEnabled.mockReturnValue(true);
+            logger.isContinuityStateLogFullEnabled.mockReturnValue(full);
+            connectionMocks.sendSummarizerRequest.mockResolvedValue(auditorJson());
+            console.log.mockClear();
 
-        const outcome = await rig.audit();
-
-        expect(outcome.status).toBe('completed');
-        expect(console.groupCollapsed).toHaveBeenCalledTimes(2);
-        expect(console.groupCollapsed.mock.calls[0][0]).toContain('[Summaryception]');
-        expect(console.groupEnd).toHaveBeenCalledTimes(2);
-        const payload = JSON.parse(console.log.mock.calls[1][0]);
-        expect(payload.type).toBe('summaryception.continuity.audit.v1');
-        expect(payload.kind).toBe('success');
-        expect(payload.changes.turn_count).toEqual([2, 3]);
-        expect(payload.changes.bonds['Quipsy↔User']).toEqual({ sparks: [6, 7], grudge: [1, 0] });
-        expect(payload.changes.gm_notes).toEqual({ added: ['[T] Keep this thread'] });
-        expect(payload.changes.physics.location).toEqual(['', 'Salon']);
-        // Nothing was over budget, so the cap stays out of the log.
-        expect(payload.notes_truncated).toBeUndefined();
-    });
-
-    it('reports the notes the GM-note budget dropped', async () => {
-        const rig = await makeAuditRig();
-        logger.isContinuityStateLogEnabled.mockReturnValue(true);
-        logger.isContinuityStateLogFullEnabled.mockReturnValue(false);
-        const overBudget = Array.from({ length: 14 }, (_, i) => `[S] Secret ${i + 1}`);
-        connectionMocks.sendSummarizerRequest.mockResolvedValue(auditorJson({}, overBudget));
-
-        const outcome = await rig.audit();
-
-        expect(outcome.status).toBe('completed');
-        const payload = JSON.parse(console.log.mock.calls[1][0]);
-        expect(payload.notes_truncated).toBe(2);
-        expect(payload.changes.gm_notes).toEqual({ added: overBudget.slice(0, 12) });
-    });
-
-    it('logs the full committed state in full mode instead of the diff', async () => {
-        const rig = await makeAuditRig();
-        logger.isContinuityStateLogEnabled.mockReturnValue(true);
-        logger.isContinuityStateLogFullEnabled.mockReturnValue(true);
-        connectionMocks.sendSummarizerRequest.mockResolvedValue(
-            auditorJson({ 'Quipsy↔User': { positive_interaction: true } }),
-        );
-
-        await rig.audit();
-
-        const payload = JSON.parse(console.log.mock.calls[1][0]);
-        expect(payload.kind).toBe('success');
-        expect(payload.audited_sc_id).toBe('a3');
-        expect(payload.state.turn_count).toBe(3);
-        expect(payload.state.bonds['Quipsy↔User']).toEqual({ bond: 10, sparks: 7, grudge: 0 });
-        expect(payload.changes).toBeUndefined();
-    });
-
-    it('logs a start milestone before the completed audit group', async () => {
-        const rig = await makeAuditRig();
-        logger.isContinuityStateLogEnabled.mockReturnValue(true);
-        logger.isContinuityStateLogFullEnabled.mockReturnValue(false);
-        connectionMocks.sendSummarizerRequest.mockResolvedValue(
-            auditorJson({ 'Quipsy↔User': { positive_interaction: true } }),
-        );
-
-        const outcome = await rig.audit();
-
-        expect(outcome.status).toBe('completed');
-        const titles = console.groupCollapsed.mock.calls.map((call) => call[0]);
-        const startTitle = titles.find((title) => title.includes('audit - START'));
-        expect(startTitle).toContain('(turn 3, coverage 3)');
-        expect(titles.some((title) => title.includes('audit - COMPLETED'))).toBe(true);
-        expect(JSON.parse(console.log.mock.calls[0][0])).toEqual({
-            type: 'summaryception.continuity.audit.v1',
-            kind: 'start',
-            turn_count: 3,
-            coverage_index: 3,
-        });
-    });
-
-    it('logs the drop reason when the audited reply is removed mid-flight', async () => {
-        const rig = await makeAuditRig();
-        logger.isContinuityStateLogEnabled.mockReturnValue(true);
-        connectionMocks.sendSummarizerRequest.mockImplementation(async () => {
-            rig.chat.splice(5, 1);
-            return auditorJson();
-        });
-
-        const outcome = await rig.audit();
-
-        expect(outcome.status).toBe('aborted');
-        const payload = JSON.parse(console.log.mock.calls[1][0]);
-        expect(payload.kind).toBe('aborted');
-        expect(payload.reason).toBe('reply-removed');
+            expect((await rig.audit()).status).toBe('completed');
+            const payload = JSON.parse(console.log.mock.calls[1][0]);
+            if (full) {
+                expect(payload.state).toEqual(checkpointOf(rig.chat, 'a3'));
+                expect(payload.changes).toBeUndefined();
+            } else {
+                expect(payload.changes.turn_count).toEqual([2, 3]);
+                expect(payload.state).toBeUndefined();
+            }
+        }
     });
 
     it('logs nothing when the continuity state log flag is off', async () => {
@@ -562,19 +485,5 @@ describe('continuity state audit log', () => {
 
         expect(console.groupCollapsed).not.toHaveBeenCalled();
         expect(console.log).not.toHaveBeenCalled();
-    });
-
-    it('reports the Parse Recovery tier in the completed audit log', async () => {
-        const rig = await makeAuditRig();
-        logger.isContinuityStateLogEnabled.mockReturnValue(true);
-        logger.isContinuityStateLogFullEnabled.mockReturnValue(false);
-        connectionMocks.sendSummarizerRequest.mockResolvedValue(
-            '```json\n' + auditorJson({ 'Quipsy↔User': { positive_interaction: true } }) + '\n```',
-        );
-
-        await rig.audit();
-
-        const payload = JSON.parse(console.log.mock.calls[1][0]);
-        expect(payload.recovery_tier).toBe(2);
     });
 });

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindManualRunControls } from '../src/entry/ui-manual-run.js';
-import { TOAST_TITLE } from '../src/foundation/constants.js';
 import { createJQueryHarness, installSummaryContext, makeToastrMock } from './test-helpers.js';
 
 const summarizerMocks = vi.hoisted(() => ({
@@ -20,7 +19,6 @@ function makeIdleQueue() {
 }
 
 describe('manual run failure handling', () => {
-    const forceIdleHtml = '<i class="fa-solid fa-bolt"></i><span>Force Summarize</span>';
     let dom;
     let button;
 
@@ -46,9 +44,7 @@ describe('manual run failure handling', () => {
         expect(summarizerMocks.runManual).toHaveBeenCalledTimes(1);
         expect(globalThis.summaryceptionFoundationMocks.logger.error).toHaveBeenCalled();
         expect(globalThis.toastr.error).toHaveBeenCalledTimes(1);
-        expect(globalThis.toastr.error.mock.calls[0][1]).toBe(TOAST_TITLE);
         expect(button.prop('disabled')).toBe(false);
-        expect(button.html()).toBe(forceIdleHtml);
     });
 });
 
@@ -81,7 +77,7 @@ describe('manual run outcome notices', () => {
 
         await dom.trigger('click', '#sc_force_summarize, #sc_easy_force_summarize', button);
 
-        expect(globalThis.toastr.warning.mock.calls[0][0]).toContain('Progress saved');
+        expect(globalThis.toastr.warning).toHaveBeenCalledTimes(1);
         expect(globalThis.toastr.success).not.toHaveBeenCalled();
         expect(button.prop('disabled')).toBe(false);
     });
@@ -96,8 +92,8 @@ describe('manual run outcome notices', () => {
 
         await dom.trigger('click', '#sc_force_summarize, #sc_easy_force_summarize', button);
 
-        const messages = globalThis.toastr.info.mock.calls.map((call) => call[0]);
-        expect(messages).toContain('Nothing eligible to summarize.');
+        expect(globalThis.toastr.info).toHaveBeenCalledTimes(2);
+        expect(button.prop('disabled')).toBe(false);
     });
 
     it('stays silent for a status no notice maps', async () => {

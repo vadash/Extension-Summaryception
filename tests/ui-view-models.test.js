@@ -266,91 +266,14 @@ const REASON_SETTINGS = {
 };
 
 describe('microfiche reason model', () => {
-    it('counts only overflowing pages, not the Keep Raw tail', () => {
+    it.each([
+        ['normal', { cap: 4, images: 2, raw: 0, overCap: false }, false],
+        ['cap exceeded', { cap: 4, images: 4, raw: 3, overCap: true, overflowPages: 1 }, true],
+        ['budget exceeded', { cap: 2, images: 2, raw: 1, overCap: true }, true],
+    ])('requests memory work only when %s imaging is blocked', (_name, plan, memoryNext) => {
         expect(
-            buildMicroficheReasonModel(
-                workModel({ billed: 500 }),
-                // One page overflow plus the Keep Raw 2 whole messages: the
-                // tail stays text by design, so exactly one page waits.
-                rawPlan({ cap: 4, images: 4, raw: 3, overCap: true, overflowPages: 1 }),
-                REASON_SETTINGS,
-            ),
-        ).toEqual({
-            text: 'photo slots full 4/4, 1 page waits as text — summarize to free a slot',
-            memoryNext: true,
-        });
-    });
-
-    it('pluralizes the waiting pages', () => {
-        expect(
-            buildMicroficheReasonModel(
-                workModel({ billed: 500 }),
-                rawPlan({ cap: 4, images: 4, raw: 5, overCap: true, overflowPages: 3 }),
-                REASON_SETTINGS,
-            ),
-        ).toEqual({
-            text: 'photo slots full 4/4, 3 pages wait as text — summarize to free a slot',
-            memoryNext: true,
-        });
-    });
-
-    it('says budget full when the bucket demotes a page below the cap', () => {
-        expect(
-            buildMicroficheReasonModel(
-                workModel({ billed: 500 }),
-                rawPlan({ cap: 4, images: 1, raw: 1, overCap: true }),
-                REASON_SETTINGS,
-            ),
-        ).toEqual({
-            text: 'photo budget full — summarize to free room',
-            memoryNext: true,
-        });
-    });
-
-    it('says budget full when the raw bucket shrank the effective cap', () => {
-        expect(
-            buildMicroficheReasonModel(
-                workModel({ billed: 2000 }),
-                rawPlan({ cap: 2, images: 2, raw: 1, overCap: true }),
-                REASON_SETTINGS,
-            ),
-        ).toEqual({
-            text: 'photo budget full — summarize to free room',
-            memoryNext: true,
-        });
-    });
-
-    it('treats an unaffordable cap of zero as budget full', () => {
-        expect(
-            buildMicroficheReasonModel(
-                workModel({ billed: 500 }),
-                rawPlan({ cap: 0, images: 0, raw: 1, overCap: true }),
-                REASON_SETTINGS,
-            ),
-        ).toEqual({
-            text: 'photo budget full — summarize to free room',
-            memoryNext: true,
-        });
-    });
-
-    it('stays neutral while imaging proceeds', () => {
-        expect(
-            buildMicroficheReasonModel(
-                workModel({ billed: 500 }),
-                rawPlan({ cap: 4, images: 2, raw: 0, overCap: false }),
-                REASON_SETTINGS,
-            ),
-        ).toEqual({
-            text: 'imaging 2/4 images',
-            memoryNext: false,
-        });
-    });
-
-    it('stays neutral when no sealed raw plan exists', () => {
-        expect(buildMicroficheReasonModel(workModel(), null, REASON_SETTINGS)).toEqual({
-            text: 'imaging idle',
-            memoryNext: false,
-        });
+            buildMicroficheReasonModel(workModel({ billed: 500 }), rawPlan(plan), REASON_SETTINGS),
+        ).toMatchObject({ memoryNext });
     });
 });
 

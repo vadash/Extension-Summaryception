@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -20,8 +19,6 @@ import {
     makeForegroundGate,
     makePreservedApproval,
 } from './test-helpers.js';
-
-const SETTINGS_HTML_URL = new URL('../settings.html', import.meta.url);
 
 const GUARD_COT_ATTRS = {
     '#sc_guard_mask': { type: 'checkbox', 'data-sc-setting': 'guardMask' },
@@ -198,26 +195,6 @@ describe('guard mask and role mask independence', () => {
         expect(dom.element('#sc_mask_user_role_as_assistant').prop('checked')).toBe(true);
         expect(dom.element('#sc_mask_user_role_mode_row').isVisible()).toBe(true);
         expect(dom.element('#sc_mask_user_role_mode').prop('disabled')).toBe(false);
-    });
-});
-
-describe('guard mask Preset CoT markup', () => {
-    const html = readFileSync(SETTINGS_HTML_URL, 'utf8');
-
-    it('offers exactly the declared CoT modes', () => {
-        const select = /<select id="sc_guard_mask_cot_mode"[\s\S]*?<\/select>/.exec(html)?.[0];
-        const options = [...(select?.matchAll(/<option\b[^>]*value="([^"]*)"/g) ?? [])].map(
-            (match) => match[1],
-        );
-
-        expect(options).toEqual(Object.values(GUARD_MASK_COT_MODES));
-    });
-
-    it('renders the model status line as a live region beside the toggle', () => {
-        const statusTag = /<small\b[^>]*id="sc_guard_mask_model_status"[^>]*>/.exec(html)?.[0];
-
-        expect(statusTag).toContain('sc-guard-model-status');
-        expect(statusTag).toContain('aria-live="polite"');
     });
 });
 

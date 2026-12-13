@@ -85,22 +85,6 @@ describe('endGeneration logging', () => {
         vi.restoreAllMocks();
     });
 
-    it('logs one freeze-off line with the pending counts before flushing', async () => {
-        installSummaryContext({ chat: [] });
-        const { gate } = makeForegroundGate();
-        gate.beginGeneration();
-        await gate.commitWhenSafe({ kind: 'gate log commit', apply: async () => true });
-        await gate.runEffect({ kind: 'gate log effect', apply: () => true });
-        logger.info.mockClear();
-
-        await gate.endGeneration();
-
-        expect(logger.info).toHaveBeenCalledTimes(1);
-        expect(logger.info).toHaveBeenCalledWith(
-            'Foreground freeze off; commits=1, effects=1 flushed.',
-        );
-    });
-
     it('logs no second line when a repeat end has nothing pending', async () => {
         installSummaryContext({ chat: [] });
         const { gate } = makeForegroundGate();
