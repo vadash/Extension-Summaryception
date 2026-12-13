@@ -2,7 +2,7 @@
     "$schema": "https://repomix.com/schemas/latest/schema.json",
     "input": { "maxFileSize": 500000 },
     "output": {
-        "filePath": "repomix-tests-full.md",
+        "filePath": "repomix/repomix-tests-full.md",
         "style": "markdown",
         "filePathStyle": "cwd-relative",
         "headerText": "Summaryception test suite. Includes all tests. Excludes docs, lockfiles, generated reports, and Repomix output.",

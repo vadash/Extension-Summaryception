@@ -2,7 +2,7 @@
     "$schema": "https://repomix.com/schemas/latest/schema.json",
     "input": { "maxFileSize": 500000 },
     "output": {
-        "filePath": "repomix-source-hybrid.md",
+        "filePath": "repomix/repomix-source-hybrid.md",
         "style": "markdown",
         "filePathStyle": "cwd-relative",
         "headerText": "Summaryception source, hybrid detail. Engine (src/core, src/foundation, src/features), index.js and types are full content; entry/UI wiring is Tree-sitter compressed; settings.html, style.css and vendored code are directory-structure-only. Excludes tests, docs, lockfiles, generated reports, and Repomix output.",

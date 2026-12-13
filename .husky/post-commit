@@ -1,3 +1,0 @@
-#!/usr/bin/env sh
-set -e
-node .husky/post-commit-repomix.js

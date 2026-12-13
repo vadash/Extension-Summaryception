@@ -16,10 +16,8 @@
         "format:check": "prettier --check .",
         "knip": "knip",
         "jscpd": "jscpd --config jscpd.json src",
-        "repomix": "npm run repomix:source-full && npm run repomix:source-hybrid && npm run repomix:tests-full",
-        "repomix:source-full": "repomix --config repomix-source-full.json",
-        "repomix:source-hybrid": "repomix --config repomix-source-hybrid.json",
-        "repomix:tests-full": "repomix --config repomix-tests-full.json",
+        "repomix": "node scripts/repomix.js",
+        "repomap": "node scripts/aider-repomap.js --source-tokens 150000 --test-tokens 50000",
         "prepare": "husky"
     },
     "lint-staged": {
@@ -57,6 +55,7 @@
         "lint-staged": "^17.0.8",
         "prettier": "^3.9.4",
         "repomix": "^1.16.0",
+        "tokenx": "^2.3.0",
         "typescript": "^6.0.3",
         "vitest": "^3.2.6"
     }

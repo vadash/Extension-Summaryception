@@ -2,7 +2,7 @@
     "$schema": "https://repomix.com/schemas/latest/schema.json",
     "input": { "maxFileSize": 500000 },
     "output": {
-        "filePath": "repomix-source-full.md",
+        "filePath": "repomix/repomix-source-full.md",
         "style": "markdown",
         "filePathStyle": "cwd-relative",
         "headerText": "Summaryception source modules and project automation. Includes extension root files, src modules, types, scripts, config, and project docs. Excludes tests, docs, lockfiles, generated reports, and Repomix output.",

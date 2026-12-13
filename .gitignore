@@ -5,6 +5,8 @@ node_modules/
 report/
 jscpd-badge.svg
 repomix-*.md
+/repomap/
+.aider*
 
 # Environment files (secrets)
 .env
