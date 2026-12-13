@@ -1,4 +1,10 @@
-import { getChat, getEventSource, getEventTypes, getPopupApi } from '../foundation/context.js';
+import {
+    getChat,
+    getEventSource,
+    getEventTypes,
+    getPopupApi,
+    isGeneratingFlagSet,
+} from '../foundation/context.js';
 import { TOAST_TITLE } from '../foundation/constants.js';
 import { getChatStore } from '../foundation/chat-store.js';
 import { ensureChatScIds, getMessageIndexByScId } from '../foundation/message-identity.js';
@@ -173,7 +179,10 @@ function observeChat() {
     if (!chat || typeof MutationObserver !== 'function') {
         return;
     }
-    chatObserver = new MutationObserver(() => {
+    chatObserver = new MutationObserver((records) => {
+        if (isGeneratingFlagSet() || !records.some(isMessageMutation)) {
+            return;
+        }
         void reconcilePreservedMessageActions().catch((error) => {
             warn('Preserved Message chat reconciliation failed:', error);
         });
@@ -181,10 +190,31 @@ function observeChat() {
     chatObserver.observe(chat, {
         childList: true,
         subtree: true,
-        characterData: true,
         attributes: true,
         attributeFilter: ['mesid'],
     });
+}
+
+/**
+ * @param {MutationRecord} record
+ * @returns {boolean}
+ */
+function isMessageMutation(record) {
+    if (record.type === 'attributes') {
+        return record.target instanceof Element && record.target.matches('.mes');
+    }
+    for (const nodes of [record.addedNodes, record.removedNodes]) {
+        for (const node of nodes) {
+            if (
+                node instanceof Element &&
+                (node.matches('.mes, .extraMesButtons') ||
+                    node.querySelector('.mes, .extraMesButtons'))
+            ) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /**

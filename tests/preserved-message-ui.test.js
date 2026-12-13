@@ -82,6 +82,7 @@ describe('Preserve verbatim message actions', () => {
         delete globalThis.$;
         delete globalThis.MutationObserver;
         delete globalThis.confirm;
+        vi.unstubAllGlobals();
     });
 
     it('approves the exact projected memory and persists its immutable snapshot', async () => {
@@ -536,6 +537,12 @@ describe('Preserve verbatim message actions', () => {
 
     it('reconciles chat mutations when the host emits no lifecycle event', async () => {
         let notifyMutation = null;
+        class MessageElement {
+            matches() {
+                return true;
+            }
+        }
+        vi.stubGlobal('Element', MessageElement);
         const chat = [makeMessage({ scId: 'm0', mes: 'preserved' })];
         const store = makeSummaryStore({
             preservedMessages: [{ id: 'm0', text: 'Assistant: preserved', handedOff: false }],
@@ -556,11 +563,67 @@ describe('Preserve verbatim message actions', () => {
         });
 
         chat.splice(0);
-        notifyMutation();
+        notifyMutation([
+            { type: 'childList', addedNodes: [], removedNodes: [new MessageElement()] },
+        ]);
 
         await vi.waitFor(() => expect(getChatStore().preservedMessages).toEqual([]));
         expect(getChatStore().mutationEpoch).toBe(1);
     });
+
+    it.each(['stream text', 'own action', 'generation'])(
+        'ignores %s mutations without pruning preservation',
+        async (kind) => {
+            let notifyMutation;
+            class ChatElement {
+                constructor(message = false) {
+                    this.message = message;
+                }
+                matches() {
+                    return this.message;
+                }
+                querySelector() {
+                    return null;
+                }
+            }
+            vi.stubGlobal('Element', ChatElement);
+            const chat = [makeMessage({ scId: 'm0', mes: 'preserved' })];
+            const store = makeSummaryStore({
+                preservedMessages: [{ id: 'm0', text: 'Approved', handedOff: false }],
+            });
+            setupActions({
+                chat,
+                store,
+                beforeBind(dom) {
+                    globalThis.document.querySelector = () => dom.element('#chat')[0];
+                    globalThis.MutationObserver = class {
+                        constructor(callback) {
+                            notifyMutation = callback;
+                        }
+                        observe() {}
+                    };
+                },
+            });
+            chat.splice(0);
+            globalThis.document.body = { dataset: { generating: String(kind === 'generation') } };
+            notifyMutation([
+                {
+                    type: 'childList',
+                    addedNodes: [new ChatElement(kind === 'generation')],
+                    removedNodes: [],
+                },
+            ]);
+            await Promise.resolve();
+            expect(store.preservedMessages).toEqual([
+                { id: 'm0', text: 'Approved', handedOff: false },
+            ]);
+            expect(store.mutationEpoch).toBe(0);
+            globalThis.document.body.dataset.generating = 'false';
+            notifyMutation([{ type: 'attributes', target: new ChatElement(true) }]);
+            await vi.waitFor(() => expect(store.preservedMessages).toEqual([]));
+            expect(store.mutationEpoch).toBe(1);
+        },
+    );
 
     it('keeps preservation attached to stable identity after messages move', () => {
         const chat = [
