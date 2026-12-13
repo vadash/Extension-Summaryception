@@ -2,6 +2,8 @@ import { MODULE_NAME } from './constants.js';
 import { getChatMetadata, saveMetadata } from './context.js';
 import { isPlainObject, normalizeStringArray } from './objects.js';
 
+const normalizedStores = new WeakSet();
+
 /**
  * The Summaryception store as chat metadata holds it (ADR-0002): the layers,
  * the Ghosting ownership, the Preserved Message snapshots, and the Mutation
@@ -16,7 +18,12 @@ export function getChatStore() {
     if (!isPlainObject(chatMetadata[MODULE_NAME])) {
         chatMetadata[MODULE_NAME] = createDefaultChatStore();
     }
-    return normalizeChatStore(chatMetadata[MODULE_NAME]);
+    const store = chatMetadata[MODULE_NAME];
+    if (!normalizedStores.has(store)) {
+        normalizeChatStore(store);
+        normalizedStores.add(store);
+    }
+    return store;
 }
 
 /**

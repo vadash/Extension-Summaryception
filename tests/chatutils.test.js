@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getChatStore } from '../src/foundation/chat-store.js';
 
 import {
     buildPassageFromRangeWithStats,
@@ -64,7 +65,10 @@ describe('isSummarizerConversationMessage', () => {
             makeMessage({ mes: '   ' }),
         ];
 
-        expect(records.filter(isSummarizerConversationMessage)).toEqual(records.slice(0, 2));
+        const store = getChatStore();
+        expect(
+            records.filter((message) => isSummarizerConversationMessage(message, store)),
+        ).toEqual(records.slice(0, 2));
     });
 });
 
