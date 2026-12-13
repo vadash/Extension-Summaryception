@@ -393,9 +393,6 @@ function orderMemoryBudgetParts(parts) {
 }
 
 function getMemoryBudgetPartOrder(part) {
-    if (part.kind === 'state') {
-        return -1;
-    }
     if (part.kind === 'wrapper') {
         return Number.MAX_SAFE_INTEGER;
     }

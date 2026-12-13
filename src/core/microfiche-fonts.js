@@ -1,8 +1,6 @@
 // Microfiche bitmap fonts: snapcompact's public-domain BDF and unscii hex
 // assets parsed into per-code-point bitmasks. Pure text in, no host or DOM.
 
-import { DIM_OFF, DIM_ON, NEWLINE_GLYPH } from './microfiche-normalize.js';
-
 /**
  * @typedef {object} MicroficheGlyph
  * @property {number} width - Glyph width in pixels.
@@ -37,14 +35,6 @@ export const MICROFICHE_FONT_FILES = Object.freeze({
  * @type {Readonly<string[]>}
  */
 export const MICROFICHE_FONT_NAMES = Object.freeze(Object.keys(MICROFICHE_FONT_FILES));
-
-// Renderer control codes print without a font glyph, matching snapcompact.
-const ALWAYS_SUPPORTED = new Set([
-    0x0a,
-    DIM_ON.codePointAt(0),
-    DIM_OFF.codePointAt(0),
-    NEWLINE_GLYPH.codePointAt(0),
-]);
 
 /**
  * Read the four integers after a BDF keyword.
@@ -159,26 +149,4 @@ export function parseMicroficheFont(name, text) {
         throw new Error(`Unknown microfiche font ${JSON.stringify(name)}`);
     }
     return name === '8x8' ? parseUnifontHexFont(name, text) : parseBdfFont(name, String(text));
-}
-
-/**
- * Return the subset of `text` the font can render. Renderer control codes
- * count as supported because the draw interprets them outside glyph lookup;
- * uncovered characters are dropped so callers fold them to `?`.
- * @param {MicroficheFont} font - Parsed font.
- * @param {string} text - Characters to test.
- * @returns {string} Supported characters in source order.
- */
-export function supportedChars(font, text) {
-    let supported = '';
-    for (const ch of String(text ?? '')) {
-        const codePoint = ch.codePointAt(0);
-        if (
-            codePoint !== undefined &&
-            (ALWAYS_SUPPORTED.has(codePoint) || font.glyphs.has(codePoint))
-        ) {
-            supported += ch;
-        }
-    }
-    return supported;
 }

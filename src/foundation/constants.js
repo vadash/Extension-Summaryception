@@ -65,7 +65,6 @@ export const MEMORY_MODES = Object.freeze({
     BALANCED: 'balanced',
     PREFIX_CACHE: 'prefix_cache',
     MICROFICHE: 'microfiche',
-    CUSTOM: 'custom',
 });
 // Unknown modes fall back to the standard route: only presets with atomicPartitions take the atomic path.
 export const MEMORY_MODE_PRESETS = Object.freeze({
@@ -90,7 +89,6 @@ export const MEMORY_MODE_PRESETS = Object.freeze({
 
 /**
  * Selectable memory modes that own an initial retention preset.
- * `custom` is intentionally excluded: it carries no preset.
  * @type {ReadonlyArray<string>}
  */
 export const SELECTABLE_MEMORY_MODES = Object.freeze([

@@ -6,7 +6,6 @@ import {
     MICROFICHE_FONT_FILES,
     MICROFICHE_FONT_NAMES,
     parseMicroficheFont,
-    supportedChars,
 } from '../src/core/microfiche-fonts.js';
 
 const FONT_DIR = new URL('../fonts/', import.meta.url);
@@ -26,7 +25,6 @@ describe('parseMicroficheFont', () => {
             const font = loadFont(name);
             expect(font.cellWidth).toBeGreaterThan(0);
             expect(font.cellHeight).toBeGreaterThan(0);
-            expect(supportedChars(font, 'A simple line.')).toBe('A simple line.');
             expect(font.glyphs.get(65).rows.some((row) => row !== 0)).toBe(true);
         }
     });
@@ -72,29 +70,5 @@ describe('parseMicroficheFont', () => {
             yOffset: -1,
             rows: [0x18, 0x3c, 0x66, 0x66, 0x7e, 0x66, 0x66, 0x00],
         });
-    });
-});
-
-describe('microfiche font coverage', () => {
-    it('keeps Cyrillic text covered by 6x12 and 8x13', () => {
-        const cyrillic = 'Вова$$засмотрелся$$на$$ее';
-        expect(supportedChars(loadFont('6x12'), cyrillic)).toBe(cyrillic);
-        expect(supportedChars(loadFont('8x13'), cyrillic)).toBe(cyrillic);
-    });
-
-    it('reports CJK uncovered and drops it from the supported subset', () => {
-        expect(supportedChars(loadFont('8x13'), 'Вова界')).toBe('Вова');
-        expect(supportedChars(loadFont('6x12'), '界')).toBe('');
-    });
-
-    it('does not claim Cyrillic for the 5x8 and 8x8 fonts', () => {
-        expect(supportedChars(loadFont('5x8'), 'Вова')).toBe('');
-        expect(supportedChars(loadFont('8x8'), 'Вова')).toBe('');
-    });
-
-    it('keeps renderer control codes and Latin-1 coverage', () => {
-        const text = '\n\u000e\u000f█é';
-        expect(supportedChars(loadFont('8x8'), text)).toBe(text);
-        expect(supportedChars(loadFont('5x8'), 'é界')).toBe('é');
     });
 });

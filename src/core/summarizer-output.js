@@ -125,7 +125,7 @@ function applyChineseOutputPolicy(cleanedResult, profile) {
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
  * @returns {{ valid: true, error: null } | { valid: false, error: Error & { retryable?: boolean } }}
  */
-export function validateSummarizerOutputIntegrity(text, profile) {
+function validateSummarizerOutputIntegrity(text, profile) {
     const output = String(text || '').trim();
 
     // A confessed Refusal short-circuits every further analysis: the model

@@ -6,7 +6,6 @@ import {
     findLastMessage,
     getAssistantTurns,
     getPromptDepthsByChatIndex,
-    getVisibleAssistantTurns,
     isSummarizerConversationMessage,
     isSummarizerPassageMessage,
     iterateChatRange,
@@ -69,29 +68,6 @@ describe('isSummarizerConversationMessage', () => {
         expect(
             records.filter((message) => isSummarizerConversationMessage(message, store)),
         ).toEqual(records.slice(0, 2));
-    });
-});
-
-describe('getVisibleAssistantTurns', () => {
-    it('returns non-user non-system non-owned assistant turns', () => {
-        const owned = makeMessage({ mes: 'ghosted assistant' });
-        const chat = [
-            makeMessage({ mes: 'plain assistant' }),
-            owned,
-            makeMessage({ isSystem: true, mes: 'system' }),
-            makeMessage({ isUser: true, mes: 'user' }),
-        ];
-        installSummaryContext({
-            chat,
-            metadata: { summaryception: makeSummaryStore({ ghostedMessageIds: [owned.sc_id] }) },
-        });
-        const turns = getVisibleAssistantTurns(chat);
-        expect(turns).toHaveLength(1);
-        expect(turns[0].mes).toBe('plain assistant');
-
-        // A ghosted turn still counts as an assistant turn, so
-        // getAssistantTurns keeps it even though getVisibleAssistantTurns excludes it.
-        expect(getAssistantTurns(chat)).toHaveLength(2);
     });
 });
 

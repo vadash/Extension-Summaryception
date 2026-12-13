@@ -162,24 +162,6 @@ export function getAssistantTurns(chat, store = getChatStore()) {
 }
 
 /**
- * Get assistant turns that are not ghosted or hidden.
- * @param {ChatMessage[]} chat - The SillyTavern chat array
- * @returns {AssistantTurn[]} Visible assistant turns
- */
-export function getVisibleAssistantTurns(chat, store = getChatStore()) {
-    return collectAssistantTurns(chat, (m) =>
-        Boolean(
-            !m.is_user &&
-            !m.is_system &&
-            !isPreservedMessage(m, store) &&
-            !isSummaryceptionOwnedMessage(m, store) &&
-            m.mes &&
-            m.mes.trim().length > 0,
-        ),
-    );
-}
-
-/**
  * Map chat indices to SillyTavern prompt depth for regex min/max depth filters.
  * @param {ChatMessage[]} chat - The SillyTavern chat array
  * @returns {Map<number, number>} Prompt depth by chat index

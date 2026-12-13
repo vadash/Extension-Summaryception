@@ -1,7 +1,7 @@
-export const selectorFor = (id) => `label[for="${id}"]`;
+const selectorFor = (id) => `label[for="${id}"]`;
 export const controlFor = (id) => `#${id}`;
 
-export const basicHelp = ({ selector, title, short, controls, controlsText, when, risk }) => ({
+const basicHelp = ({ selector, title, short, controls, controlsText, when, risk }) => ({
     selector,
     title,
     short,
@@ -103,7 +103,7 @@ const CONNECTION_ENTRY_BUILDERS = [
     profileHelp,
 ];
 
-export const CONNECTION_HELP_ENTRIES = CONNECTION_GROUPS.flatMap((group) =>
+const CONNECTION_HELP_ENTRIES = CONNECTION_GROUPS.flatMap((group) =>
     CONNECTION_ENTRY_BUILDERS.map((build) => build(group)).filter(Boolean),
 );
 
