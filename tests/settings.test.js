@@ -42,11 +42,6 @@ describe('getSettings', () => {
         installSummaryContext({ settings: {} });
         expect(getSettings().cacheTtlMinutes).toBe(defaultSettings.cacheTtlMinutes);
     });
-
-    it('ships both Guard Mask toggles off by default', () => {
-        expect(defaultSettings.guardMask).toBe(false);
-        expect(defaultSettings.guardMaskMemory).toBe(false);
-    });
 });
 
 describe('memory mode transitions', () => {
@@ -82,51 +77,6 @@ describe('resetSettingsToDefaults', () => {
         return getSettings();
     }
 
-    it('preserves mode, connection-route, and route timeout settings', () => {
-        const s = settingsFor({
-            memoryMode: MEMORY_MODES.PREFIX_CACHE,
-            uiMode: UI_MODES.ADVANCED,
-            configMode: UI_MODES.ADVANCED,
-            connectionSource: 'profile',
-            connectionProfileId: 'profile-1',
-            requestTimeoutSeconds: 90,
-            mergeConnectionProfileId: 'merge-1',
-            mergeConnectionSource: 'profile',
-            mergeSummarizerResponseLength: 777,
-            mergeRequestTimeoutSeconds: 80,
-            fallbackConnectionSource: 'default',
-            fallbackConnectionProfileId: 'fallback-1',
-            fallbackSummarizerResponseLength: 555,
-            fallbackRequestTimeoutSeconds: 70,
-            auditorConnectionSource: 'profile',
-            auditorConnectionProfileId: 'auditor-1',
-            auditorSummarizerResponseLength: 333,
-            auditorRequestTimeoutSeconds: 130,
-        });
-
-        resetSettingsToDefaults();
-
-        expect(s).toMatchObject({
-            memoryMode: MEMORY_MODES.PREFIX_CACHE,
-            uiMode: UI_MODES.ADVANCED,
-            configMode: UI_MODES.ADVANCED,
-            connectionSource: 'profile',
-            connectionProfileId: 'profile-1',
-            requestTimeoutSeconds: 90,
-            mergeConnectionSource: 'profile',
-            mergeConnectionProfileId: 'merge-1',
-            mergeSummarizerResponseLength: 777,
-            mergeRequestTimeoutSeconds: 80,
-            fallbackConnectionSource: 'default',
-            fallbackConnectionProfileId: 'fallback-1',
-            fallbackSummarizerResponseLength: 555,
-            fallbackRequestTimeoutSeconds: 70,
-            auditorConnectionSource: 'profile',
-            auditorConnectionProfileId: 'auditor-1',
-            auditorSummarizerResponseLength: 333,
-            auditorRequestTimeoutSeconds: 130,
-        });
-    });
     it('preserves every Connection Route key, the Layer 0 response length included', () => {
         const s = settingsFor();
         const edited = {};

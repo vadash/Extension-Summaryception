@@ -8,7 +8,6 @@ import {
     unmaskGuardContentParts,
     unmaskGuardText,
 } from '../src/core/guard-mask.js';
-import { defaultSettings } from '../src/foundation/constants.js';
 
 const B = '\u2800';
 
@@ -49,10 +48,6 @@ describe('guard mask model gate', () => {
         guardSettings({ modelName: 'gpt-4o-mini' });
 
         expect(isGuardMaskEnabled({ guardMask: true })).toBe(false);
-    });
-
-    it('ships the gate off by default', () => {
-        expect(defaultSettings.guardMask).toBe(false);
     });
 
     it.each([

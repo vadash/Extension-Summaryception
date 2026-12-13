@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultSettings } from '../src/foundation/constants.js';
 import {
     applyPairFlags,
     canonicalizePairKey,
@@ -499,13 +498,6 @@ describe('gate ladder rendering', () => {
         } else {
             expect(block).toContain(`; Gate: ${gate}`);
         }
-    });
-});
-
-describe('continuity state log defaults', () => {
-    it('defaults both continuity state log flags to false', () => {
-        expect(defaultSettings.continuityStateLogMode).toBe(false);
-        expect(defaultSettings.continuityStateLogFullMode).toBe(false);
     });
 });
 

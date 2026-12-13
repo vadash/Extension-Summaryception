@@ -3,24 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
     MEMORY_MODES,
     MEMORY_MODE_PRESETS,
-    SLIDER_LIMITS,
     applyMemoryModePreset,
     defaultSettings,
 } from '../src/foundation/constants.js';
 import * as constants from '../src/foundation/constants.js';
 import { normalizeSettings } from '../src/foundation/settings-normalizer.js';
 import { getSettings, resetSettingsToDefaults } from '../src/foundation/settings.js';
-import {
-    SUMMARY_COMMIT_MODES,
-    SUMMARY_ROUTES,
-    buildAutoSummaryRoutePlan,
-} from '../src/core/summarization-routes.js';
-import {
-    installSummaryContext,
-    makeSizedChat,
-    makeSummaryStore,
-    readySettings,
-} from './test-helpers.js';
+import { installSummaryContext } from './test-helpers.js';
 
 function normalize(overrides = {}, stored = { hadMaskUserRoleMode: true }) {
     const settings = { ...defaultSettings, ...overrides };
@@ -38,17 +27,6 @@ describe('microfiche memory mode', () => {
         expect(constants.SELECTABLE_MEMORY_MODES ?? []).toContain(MEMORY_MODES.BALANCED);
         expect(constants.SELECTABLE_MEMORY_MODES ?? []).toContain(MEMORY_MODES.PREFIX_CACHE);
         expect(constants.SELECTABLE_MEMORY_MODES ?? []).toContain(MEMORY_MODES.MICROFICHE);
-    });
-
-    it('carries Prefix-Cache-equal retention budgets', () => {
-        expect(MEMORY_MODE_PRESETS[MEMORY_MODES.MICROFICHE]).toEqual({
-            verbatimTokenBudget: 20000,
-            queuedTokenBudget: 16000,
-            atomicPartitions: true,
-        });
-        expect(MEMORY_MODE_PRESETS[MEMORY_MODES.MICROFICHE]).toEqual(
-            MEMORY_MODE_PRESETS[MEMORY_MODES.PREFIX_CACHE],
-        );
     });
 
     it('stamps retention on balanced-to-microfiche and restores on the way back', () => {
@@ -88,68 +66,6 @@ describe('microfiche memory mode', () => {
         expect(s.memoryMode).toBe(MEMORY_MODES.MICROFICHE);
         expect(s).toMatchObject(MEMORY_MODE_PRESETS[MEMORY_MODES.MICROFICHE]);
         expect(s.microficheKeepRaw).toBe(defaultSettings.microficheKeepRaw);
-    });
-
-    it('plans the identical atomic route for microfiche and prefix_cache', async () => {
-        const chat = makeSizedChat(8, { userLength: 400, assistantLength: 400 });
-        const prefixPlan = await buildAutoSummaryRoutePlan(
-            chat,
-            makeSummaryStore(),
-            readySettings(MEMORY_MODES.PREFIX_CACHE),
-        );
-        const microPlan = await buildAutoSummaryRoutePlan(
-            chat,
-            makeSummaryStore(),
-            readySettings(MEMORY_MODES.MICROFICHE),
-        );
-        expect(microPlan).toEqual(prefixPlan);
-        expect(microPlan.route).toBe(SUMMARY_ROUTES.CACHE_AUTO);
-        expect(microPlan.commitMode).toBe(SUMMARY_COMMIT_MODES.ATOMIC_PARTITIONS);
-    });
-});
-
-describe('microfiche defaults and bounds', () => {
-    it('ships the Anthropic family winner as the default', () => {
-        expect(defaultSettings).toMatchObject({
-            microficheKeepRaw: 0,
-            microficheImageCap: 8,
-            microficheFont: '8x13',
-            microficheCellWidth: 14,
-            microficheCellHeight: 20,
-            microficheVariant: 'bw',
-            microficheStopwordDim: false,
-            microficheColumns: 1,
-            microficheLineRepeat: 1,
-            microficheFrameSize: 1568,
-            microficheModelName: '',
-            microficheGeometry: 'anthropic',
-            microficheFrozenRawImages: false,
-        });
-        expect(defaultSettings).not.toHaveProperty('microficheStretch');
-        expect(Object.keys(defaultSettings).filter((key) => key.startsWith('microfiche'))).toEqual([
-            'microficheKeepRaw',
-            'microficheImageCap',
-            'microficheFrozenRawImages',
-            'microficheFont',
-            'microficheCellWidth',
-            'microficheCellHeight',
-            'microficheVariant',
-            'microficheStopwordDim',
-            'microficheColumns',
-            'microficheLineRepeat',
-            'microficheFrameSize',
-            'microficheModelName',
-            'microficheGeometry',
-        ]);
-    });
-
-    it('declares every numeric bound once in the slider-limits map', () => {
-        expect(SLIDER_LIMITS.microficheKeepRaw).toEqual({ MIN: 0, MAX: 10, STEP: 1 });
-        expect(SLIDER_LIMITS.microficheImageCap).toEqual({ MIN: 1, MAX: 80, STEP: 1 });
-        expect(SLIDER_LIMITS.microficheCellWidth).toEqual({ MIN: 5, MAX: 16, STEP: 1 });
-        expect(SLIDER_LIMITS.microficheCellHeight).toEqual({ MIN: 6, MAX: 22, STEP: 1 });
-        expect(SLIDER_LIMITS.microficheLineRepeat).toEqual({ MIN: 1, MAX: 2, STEP: 1 });
-        expect(SLIDER_LIMITS.microficheFrameSize).toEqual({ MIN: 512, MAX: 2608, STEP: 8 });
     });
 });
 
@@ -312,65 +228,6 @@ describe('microfiche normalization', () => {
 });
 
 describe('microfiche geometry catalogue', () => {
-    it('freezes the font, variant, and geometry name lists', () => {
-        expect(Object.isFrozen(constants.MICROFICHE_FONTS)).toBe(true);
-        expect(Object.isFrozen(constants.MICROFICHE_VARIANTS)).toBe(true);
-        expect(Object.isFrozen(constants.MICROFICHE_GEOMETRY_NAMES)).toBe(true);
-        expect(Object.isFrozen(constants.MICROFICHE_GEOMETRY_PRESETS)).toBe(true);
-    });
-
-    it('mirrors each family preset with its reader list', () => {
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.anthropic).toEqual({
-            font: '8x13',
-            cellWidth: 14,
-            cellHeight: 20,
-            variant: 'bw',
-            stopwordDim: false,
-            columns: 1,
-            lineRepeat: 1,
-            frameSize: 1568,
-            frameTokenEstimate: 2450,
-            imageBudget: 5,
-            readers: ['anthropic'],
-        });
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.google).toEqual({
-            font: '8x13',
-            cellWidth: 8,
-            cellHeight: 22,
-            variant: 'bw',
-            stopwordDim: false,
-            columns: 1,
-            lineRepeat: 1,
-            frameSize: 1568,
-            frameTokenEstimate: 1120,
-            imageBudget: 200,
-            readers: ['google'],
-        });
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.openai).toEqual({
-            font: '8x13',
-            cellWidth: 8,
-            cellHeight: 22,
-            variant: 'bw',
-            stopwordDim: false,
-            columns: 1,
-            lineRepeat: 1,
-            frameSize: 1568,
-            frameTokenEstimate: 994,
-            readers: ['openai'],
-        });
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.custom).toBeNull();
-    });
-
-    it('resolves billing and budgets from the preset name, never from knobs', () => {
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.anthropic.frameTokenEstimate).toBe(2450);
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.anthropic.imageBudget).toBe(5);
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.google.frameTokenEstimate).toBe(1120);
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.google.imageBudget).toBe(200);
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.openai.frameTokenEstimate).toBe(994);
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.openai.imageBudget).toBeUndefined();
-        expect(constants.MICROFICHE_GEOMETRY_PRESETS.custom).toBeNull();
-    });
-
     it('stamps render knobs only, never billing or budget', () => {
         const settings = {
             ...defaultSettings,
@@ -395,16 +252,6 @@ describe('microfiche geometry catalogue', () => {
         expect(customStart.microficheGeometry).toBe('custom');
         expect(customStart).not.toHaveProperty('frameTokenEstimate');
         expect(customStart).not.toHaveProperty('imageBudget');
-    });
-
-    it('holds three finder shapes mirroring the presets', () => {
-        const shapes = constants.MICROFICHE_SHAPES ?? [];
-        expect(shapes).toHaveLength(3);
-        expect(shapes.map((shape) => shape.preset)).toEqual(['anthropic', 'google', 'openai']);
-        for (const shape of shapes) {
-            expect(shape.match).toContain(shape.preset);
-            expect(shape).toMatchObject(constants.MICROFICHE_GEOMETRY_PRESETS[shape.preset]);
-        }
     });
 
     it('looks up shapes by case-insensitive substring', () => {

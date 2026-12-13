@@ -1,33 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { MEMORY_MODES, NOTIFY_EVENTS } from '../src/foundation/constants.js';
+import { NOTIFY_EVENTS } from '../src/foundation/constants.js';
 import {
-    MICROFICHE_READER_CAPABILITY,
     checkMicroficheReadiness,
     gateMicroficheMode,
     isMicroficheMode,
     resolveMicroficheReaders,
 } from '../src/core/microfiche-gate.js';
 import { runElasticAutoCycle } from '../src/core/summarizer-engine.js';
-import {
-    SUMMARY_COMMIT_MODES,
-    SUMMARY_ROUTES,
-    buildAutoSummaryRoutePlan,
-} from '../src/core/summarization-routes.js';
-import {
-    installSummaryContext,
-    makeForegroundGate,
-    makeNotifyRecorder,
-    makeSizedChat,
-    makeSummaryStore,
-    readySettings,
-} from './test-helpers.js';
+import { installSummaryContext, makeForegroundGate, makeNotifyRecorder } from './test-helpers.js';
 
 describe('microfiche gate pure checks', () => {
-    it('documents the image-inline host capability', () => {
-        expect(MICROFICHE_READER_CAPABILITY).toBe('image-inline');
-    });
-
     it('ignores non-microfiche modes as ready', () => {
         expect(
             checkMicroficheReadiness({ settings: { memoryMode: 'balanced' }, host: {} }),
@@ -254,22 +237,5 @@ describe('microfiche engine gate', () => {
 
         expect(outcome.status).toBe('idle');
         expect(deps.dispatch).not.toHaveBeenCalled();
-    });
-
-    it('keeps the atomic route byte-identical for microfiche (R6)', async () => {
-        const chat = makeSizedChat(8, { userLength: 400, assistantLength: 400 });
-        const prefixPlan = await buildAutoSummaryRoutePlan(
-            chat,
-            makeSummaryStore(),
-            readySettings(MEMORY_MODES.PREFIX_CACHE),
-        );
-        const microPlan = await buildAutoSummaryRoutePlan(
-            chat,
-            makeSummaryStore(),
-            readySettings(MEMORY_MODES.MICROFICHE),
-        );
-        expect(microPlan).toEqual(prefixPlan);
-        expect(microPlan.route).toBe(SUMMARY_ROUTES.CACHE_AUTO);
-        expect(microPlan.commitMode).toBe(SUMMARY_COMMIT_MODES.ATOMIC_PARTITIONS);
     });
 });

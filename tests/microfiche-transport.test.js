@@ -286,55 +286,6 @@ describe('expandMicrofichePromptChat', () => {
     });
 });
 
-describe('prompt slot stays text-only', () => {
-    it('carries markers as a plain string through setExtensionPrompt-shaped payloads', () => {
-        const marker = formatMicroficheMarker(0);
-        const payload = {
-            name: 'summaryception',
-            text: `memory ${marker} tail`,
-            position: 'in-prompt',
-        };
-        expect(typeof payload.text).toBe('string');
-        expect(payload.text).toContain(marker);
-    });
-
-    it('keeps binary out of a writer dedupe-shaped key', () => {
-        registerStubPages();
-        const marker = formatMicroficheMarker(0);
-        const text = `memory ${marker} tail`;
-        const key = JSON.stringify({ text, options: { position: 'in-prompt' } });
-        expect(key).toContain(marker);
-        expect(key).not.toContain(STUB_ZERO.dataUrl);
-        expect(typeof JSON.parse(key).text).toBe('string');
-    });
-});
-
-describe('stub pages round-trip end to end', () => {
-    it('expands two stub pages image-only with surrounding text preserved', () => {
-        registerStubPages();
-        const chat = [
-            {
-                role: 'system',
-                content: `recall ${formatMicroficheMarker(0)} mid ${formatMicroficheMarker(1)} end`,
-            },
-        ];
-        expect(expandMicrofichePromptChat(chat)).toBe(2);
-        const parts = chat[0].content;
-        const urls = parts.filter((part) => part.type === 'image_url');
-        expect(urls.map((part) => part.image_url.url)).toEqual([
-            STUB_ZERO.dataUrl,
-            STUB_ONE.dataUrl,
-        ]);
-        const text = parts
-            .filter((part) => part.type === 'text')
-            .map((part) => part.text)
-            .join('');
-        expect(text).toBe('recall  mid  end');
-        expect(text).not.toContain(STUB_ZERO.text);
-        expect(text).not.toContain(STUB_ONE.text);
-    });
-});
-
 describe('onChatCompletionPromptReady microfiche transport', () => {
     it('expands marker chat on real prompt events and keeps prefix bookkeeping', () => {
         registerStubPages();

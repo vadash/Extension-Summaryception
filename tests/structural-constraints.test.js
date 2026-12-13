@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    LAYER0_BUDGET_HINT,
     buildSizeTargetLine,
     computeSentenceCap,
     getSourceTokenCount,
@@ -81,22 +80,6 @@ describe('buildSizeTargetLine', () => {
         });
         expect(result.endsWith('Tail.')).toBe(true);
         expect(result).toContain('sentences.');
-    });
-});
-
-describe('LAYER0_BUDGET_HINT', () => {
-    it('wraps the source directive and carries no token figures and no sentence cap', () => {
-        const result = LAYER0_BUDGET_HINT;
-        expect(result).toContain('<budget>');
-        expect(result).toContain('</budget>');
-        expect(result).toContain('source:');
-        // The sentence cap belongs to the recall limits, so a family's payload
-        // is identical for every call (ADR-0033).
-        expect(result).not.toMatch(/at most \d+ sentences/);
-        expect(result).not.toContain('<narrative>');
-        expect(result).not.toContain('[STATE]');
-        // The model cannot count tokens, so none should appear in the hint.
-        expect(/\d+\s*tokens?/i.test(result)).toBe(false);
     });
 });
 

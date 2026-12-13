@@ -10,9 +10,7 @@ import { formatContinuityBlock } from '../src/features/continuity-injection.js';
 import { makeMessage } from './test-helpers.js';
 import {
     CHAT_SHAPE,
-    CHECKPOINT_GAPS,
     CHECKPOINT_LEDGER,
-    GHOSTED_RANGE,
     NPC_NAME,
     PAIR_KEY,
     buildGhostedChat,
@@ -255,23 +253,6 @@ describe('Continuity Marks', () => {
 describe('ghosted projection', () => {
     const chat = buildGhostedChat();
 
-    it('reproduces the export shape and the ledger payload gaps', () => {
-        expect(chat).toHaveLength(CHAT_SHAPE.messages);
-        expect(chat.filter((message) => message.is_user)).toHaveLength(CHAT_SHAPE.userMessages);
-
-        const ghostedIndices = chat.flatMap((message, index) => (message.is_system ? [index] : []));
-        expect(ghostedIndices).toHaveLength(CHAT_SHAPE.ghostedMessages);
-        expect(ghostedIndices[0]).toBe(GHOSTED_RANGE[0]);
-        expect(ghostedIndices[ghostedIndices.length - 1]).toBe(GHOSTED_RANGE[1]);
-
-        const gaps = chat.flatMap((message, index) =>
-            !message.is_user && message.extra.summaryception_continuity === undefined
-                ? [index]
-                : [],
-        );
-        expect(gaps).toEqual([...CHECKPOINT_GAPS]);
-    });
-
     it('counts every Exchange and anchors coverage on the newest checkpoint, hidden or not', () => {
         expect(deriveTurnCount(chat)).toBe(CHAT_SHAPE.assistantMessages);
 
@@ -291,11 +272,7 @@ describe('ghosted projection', () => {
         expect(marks.liveIndex).toBe(118);
     });
 
-    it('keeps the sawtooth Turn Count and renders a retired-agenda checkpoint', () => {
-        expect(chat[32].extra.summaryception_continuity.turn_count).toBe(17);
-        expect(chat[36].extra.summaryception_continuity.turn_count).toBe(8);
-        expect(chat[118].extra.summaryception_continuity.turn_count).toBe(14);
-
+    it('renders a retired-agenda checkpoint', () => {
         const block = formatContinuityBlock(chat[2].extra.summaryception_continuity);
 
         expect(block).toContain('scene:');

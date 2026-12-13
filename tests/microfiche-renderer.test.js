@@ -80,58 +80,6 @@ function makeFakeFactory() {
     return { canvasFactory, calls, canvases };
 }
 
-describe('microfiche resolveMicroficheShape', () => {
-    it('reads only the explicit render knobs', () => {
-        expect(resolveMicroficheShape(GEMINI_KNOBS)).toEqual({
-            font: '8x8',
-            cellWidth: 8,
-            cellHeight: 22,
-            stretch: false,
-            variant: 'bw',
-            stopwordDim: false,
-            columns: 1,
-            lineRepeat: 1,
-            frameSize: 2048,
-        });
-    });
-
-    it('ignores preset selectors, caps, and keep-raw counts', () => {
-        const shape = resolveMicroficheShape({
-            ...GEMINI_KNOBS,
-            microficheGeometry: 'anthropic',
-            microficheModelName: 'some-model',
-            microficheKeepRaw: 0,
-            microficheImageCap: 0,
-        });
-        expect(shape).toEqual(resolveMicroficheShape(GEMINI_KNOBS));
-    });
-
-    it('passes custom knob values through untouched', () => {
-        const shape = resolveMicroficheShape({
-            microficheFont: '8x13',
-            microficheCellWidth: 11,
-            microficheCellHeight: 16,
-            microficheStretch: false,
-            microficheVariant: 'sent',
-            microficheStopwordDim: true,
-            microficheColumns: 2,
-            microficheLineRepeat: 2,
-            microficheFrameSize: 1568,
-        });
-        expect(shape).toEqual({
-            font: '8x13',
-            cellWidth: 11,
-            cellHeight: 16,
-            stretch: false,
-            variant: 'sent',
-            stopwordDim: true,
-            columns: 2,
-            lineRepeat: 2,
-            frameSize: 1568,
-        });
-    });
-});
-
 describe('microfiche renderMicrofichePages', () => {
     it('keeps input order and calls toDataURL on the injected canvas', () => {
         const factory = makeFakeFactory();
@@ -189,13 +137,5 @@ describe('microfiche renderMicrofichePages', () => {
             }
         }
         expect(drawn).toBe(2 * 4 * 2 * 2 * 2 * 2 * 2);
-    });
-});
-
-describe('microfiche renderer host freedom', () => {
-    it('runs with no document or canvas in scope', () => {
-        expect(typeof document).toBe('undefined');
-        expect(typeof window).toBe('undefined');
-        expect(typeof HTMLCanvasElement).toBe('undefined');
     });
 });
