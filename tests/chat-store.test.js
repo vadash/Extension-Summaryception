@@ -6,7 +6,7 @@ import {
     getSummaryStoreMutationEpoch,
     saveChatStore,
 } from '../src/foundation/chat-store.js';
-import { installSummaryContext } from './test-helpers.js';
+import { installSummaryContext } from './test-context.js';
 
 /**
  * The per-chat summary store as metadata holds it, and the Mutation Epoch

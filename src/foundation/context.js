@@ -83,28 +83,6 @@ export async function saveChat() {
 }
 
 /**
- * No-op when the host lacks reloadCurrentChat.
- * @returns {Promise<void>}
- */
-export async function reloadCurrentChat() {
-    const reload = getContext().reloadCurrentChat;
-    if (typeof reload === 'function') {
-        await reload();
-    }
-}
-
-/**
- * @param {number} index - Inserted chat index.
- * @returns {void}
- */
-export function shiftRenderedMessageIds(index) {
-    const shift = getContext().updateViewMessageIds;
-    if (typeof shift === 'function') {
-        shift(index);
-    }
-}
-
-/**
  * @param {string} command
  * @param {Record<string, unknown>} [options]
  * @returns {Promise<void>}
@@ -181,22 +159,6 @@ export function isDryRunEvent(eventData, dryRunArg) {
             typeof eventData === 'object' &&
             /** @type {{ dryRun?: unknown }} */ (eventData).dryRun === true)
     );
-}
-
-/**
- * Get request headers including ST's CSRF token if available.
- * @returns {Record<string, string>}
- */
-export function getRequestHeaders() {
-    try {
-        const fn = getContext().getRequestHeaders;
-        if (typeof fn === 'function') {
-            return fn();
-        }
-    } catch (_e) {
-        /* fallback */
-    }
-    return { 'Content-Type': 'application/json' };
 }
 
 /**

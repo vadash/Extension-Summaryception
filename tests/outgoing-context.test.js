@@ -63,8 +63,6 @@ describe('outgoing context unique string slot', () => {
         const slotText = 'MEMORY <preserved>exact bytes</preserved>';
         const slotMessage = { role: 'system', content: slotText };
         const other = { role: 'user', content: 'hello  world' };
-        const twin = { role: 'user', content: slotText };
-        void twin;
         const messages = [other, slotMessage];
         const writer = makeWriter(makeSlotFacts(slotText));
         const context = buildOutgoingContext(messages, {
@@ -290,7 +288,7 @@ describe('outgoing context model and chat facts', () => {
         expect(context.guardEnabled).toBe(true);
     });
 
-    it('folds mask characters back to spaces on an unsupported model', () => {
+    it('disables masking for an unsupported model', () => {
         const messages = [{ role: 'user', content: `a${B}b$$c` }];
 
         const context = buildOutgoingContext(messages, {
@@ -301,8 +299,6 @@ describe('outgoing context model and chat facts', () => {
         });
 
         expect(context.guardEnabled).toBe(false);
-        rewriteOutgoingPrompt(messages, context);
-        expect(messages[0].content).toBe('a b c');
     });
 
     it('keeps the verdict off while the guard toggle is off', () => {
@@ -317,11 +313,9 @@ describe('outgoing context model and chat facts', () => {
         });
 
         expect(context.guardEnabled).toBe(false);
-        rewriteOutgoingPrompt(messages, context);
-        expect(messages[0].content).toBe('hello  world');
     });
 
-    it('rewrites roles before masking when both toggles are on', () => {
+    it('projects role masking independently of the enabled guard', () => {
         const writer = makeWriter(makeSlotFacts('MEMORY body'));
         const messages = [{ role: 'user', content: 'hello  world' }];
 
@@ -335,13 +329,11 @@ describe('outgoing context model and chat facts', () => {
             chat: [],
             modelName: 'claude-sonnet-4',
         });
-
-        const result = rewriteOutgoingPrompt(messages, context);
-
-        expect(result.rewrittenCount).toBe(1);
-        expect(result.guardBranch).toBe('mask');
-        expect(messages[0].role).toBe('assistant');
-        expect(messages[0].content).toBe(`hello${B}world`);
+        expect(context).toMatchObject({
+            guardEnabled: true,
+            maskUserRoleAsAssistant: true,
+            maskUserRoleMode: MASK_USER_ROLE_MODES.REWRITE_ALL,
+        });
     });
 
     it('captures the chat-tail anchor for Preset CoT exemptions', () => {

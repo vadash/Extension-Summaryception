@@ -4,6 +4,7 @@ import { estimateTextTokens } from '../src/core/token-count.js';
 import { buildMicrofichePageTexts } from '../src/core/microfiche-paginate.js';
 import {
     buildMicrofichePlan,
+    splitMicroficheTexts,
     buildMicroficheRawPlan,
     resolveMicroficheEffectiveCap,
 } from '../src/core/microfiche-policy.js';
@@ -22,6 +23,37 @@ const GEMINI_KNOBS = {
 };
 
 const TINY = { ...GEMINI_KNOBS, microficheFrameSize: 64 };
+
+describe('microfiche splitMicroficheTexts', () => {
+    it('sends the oldest to images and keeps the newest K raw', () => {
+        expect(splitMicroficheTexts(['a', 'b', 'c', 'd'], 2)).toEqual({
+            imageTexts: ['a', 'b'],
+            rawTexts: ['c', 'd'],
+        });
+    });
+
+    it('sends everything to images when keepRaw is 0', () => {
+        expect(splitMicroficheTexts(['a', 'b'], 0)).toEqual({
+            imageTexts: ['a', 'b'],
+            rawTexts: [],
+        });
+    });
+
+    it('keeps everything raw when keepRaw covers the input', () => {
+        expect(splitMicroficheTexts(['a', 'b'], 2)).toEqual({
+            imageTexts: [],
+            rawTexts: ['a', 'b'],
+        });
+        expect(splitMicroficheTexts(['a', 'b'], 9)).toEqual({
+            imageTexts: [],
+            rawTexts: ['a', 'b'],
+        });
+    });
+
+    it('handles empty input', () => {
+        expect(splitMicroficheTexts([], 2)).toEqual({ imageTexts: [], rawTexts: [] });
+    });
+});
 
 const SNIPPETS = [
     'aaa bbb ccc ddd eee',

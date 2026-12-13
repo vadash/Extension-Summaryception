@@ -6,7 +6,7 @@ import {
     isProviderCacheMode,
 } from '../src/core/cache-staleness.js';
 import { MEMORY_MODES } from '../src/foundation/constants.js';
-import { cacheSettings, makeMessage } from './test-helpers.js';
+import { cacheSettings, makeMessage } from './test-context.js';
 
 const NOW = Date.parse('2026-08-22T12:00:00Z');
 const TTL_MINUTES = 30;

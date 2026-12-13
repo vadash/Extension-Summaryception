@@ -1,3 +1,5 @@
+import { updateSnippetBrowser } from './ui-snippets.js';
+
 const SETTINGS_TAB_STORAGE_KEY = 'summaryception.activeSettingsTab';
 
 /**
@@ -71,6 +73,9 @@ function activateSettingsTab(tabName) {
         },
         tabName,
     );
+    if (tabName === 'memory') {
+        updateSnippetBrowser();
+    }
 }
 
 /**

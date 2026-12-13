@@ -7,7 +7,10 @@ import {
     defaultSettings,
 } from '../src/foundation/constants.js';
 import { CONNECTION_ROUTES } from '../src/foundation/connection-routes.js';
-import { normalizeSettings } from '../src/foundation/settings-normalizer.js';
+import {
+    normalizeSettings,
+    deriveAdvancedEngineTuning,
+} from '../src/foundation/settings-normalizer.js';
 
 /**
  * The read-time Settings Normalization pass. It never touches the host, so a
@@ -20,6 +23,12 @@ function normalize(overrides = {}) {
 }
 
 describe('normalizeSettings', () => {
+    it('keeps the default summary target when Model context retunes the engine', () => {
+        const settings = { ...defaultSettings };
+        deriveAdvancedEngineTuning(settings);
+        expect(settings.layer0SummaryTokenTarget).toBe(280);
+    });
+
     it('reports no change for a legal stored object', () => {
         expect(normalize().changed).toBe(false);
     });

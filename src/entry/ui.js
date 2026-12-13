@@ -146,7 +146,11 @@ export function syncEnabledContent(view) {
     $('#sc_resume_summarize, #sc_easy_resume_summarize').toggle(view.resume);
 }
 
-function syncEasyPayloadSchematic(s = getEffectiveSettings()) {
+/**
+ * @param {ReturnType<typeof getEffectiveSettings>} [s] - Current slider budgets.
+ * @returns {void}
+ */
+export function syncEasyPayloadSchematic(s = getEffectiveSettings()) {
     $('#sc_easy_payload_memory_budget').text(formatBudgetTokenLabel(s.memoryTokenBudget));
     $('#sc_easy_payload_verbatim_budget').text(formatBudgetTokenLabel(s.verbatimTokenBudget));
     $('#sc_easy_payload_queued_budget').text(formatBudgetTokenLabel(s.queuedTokenBudget));
@@ -225,7 +229,7 @@ function formatMicroficheBillingLine(billing) {
  * @param {{ modeLabel: string, work: import('../core/summarization-routes.js').AutoWorkReadModel | null, ghostedCount: number, metrics: { totalSnippets: number }, sealedFacts: { microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null }} overview - Header facts.
  * @returns {Promise<void>}
  */
-export async function renderStatusOverview(prefix, modeField, overview) {
+async function renderStatusOverview(prefix, modeField, overview) {
     const { modeLabel, work, ghostedCount, metrics, sealedFacts } = overview;
     $(`#${prefix}_${modeField}`).text(modeLabel);
     renderBacklogSplit(prefix, work, sealedFacts);
@@ -242,7 +246,7 @@ export async function renderStatusOverview(prefix, modeField, overview) {
  * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts
  * @returns {void}
  */
-export function renderBacklogSplit(prefix, work, sealedFacts) {
+function renderBacklogSplit(prefix, work, sealedFacts) {
     const slot = $(`#${prefix}_backlog`);
     const split = buildBacklogSplitModel(work, sealedFacts);
     slot.text(`backlog ${split.backlog} = ${split.images} images + ${split.text} text`);

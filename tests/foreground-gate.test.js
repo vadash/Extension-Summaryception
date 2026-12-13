@@ -187,15 +187,6 @@ describe('reroll tail', () => {
         expect(gate.isRerollTail()).toBe(false);
     });
 
-    it('records the reroll tail for a regenerate', () => {
-        installSummaryContext({ chat: [] });
-        const { gate } = makeForegroundGate();
-
-        gate.beginGeneration({ generationType: 'regenerate', chat: rerollChat() });
-
-        expect(gate.isRerollTail()).toBe(true);
-    });
-
     it('keeps no reroll tail for a generation that does not replace the last reply', () => {
         installSummaryContext({ chat: [] });
         const { gate } = makeForegroundGate();

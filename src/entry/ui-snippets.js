@@ -1,6 +1,8 @@
 import { TOAST_TITLE, layerLabel, listNonEmptyLayers } from '../foundation/constants.js';
 import { refreshUi } from '../foundation/refresh.js';
 import { getChatStore } from '../foundation/chat-store.js';
+import { getSettings } from '../foundation/settings.js';
+import { readOperationMode } from '../foundation/operation-mode.js';
 import { getSnippetDisplayMeta } from '../core/snippet-metadata.js';
 import {
     deleteSnippetAt,
@@ -74,6 +76,12 @@ const SNIPPET_BROWSER_EVENT_NS = '.summaryceptionSnippetBrowser';
  * @returns {void}
  */
 export function updateSnippetBrowser() {
+    if (
+        readOperationMode(getSettings()).complexity !== 'advanced' ||
+        !$('.sc-tab-panel[data-sc-panel="memory"]').hasClass('active')
+    ) {
+        return;
+    }
     const store = getChatStore();
     const browser = $('#sc_snippet_browser');
     if (!browser.length) {

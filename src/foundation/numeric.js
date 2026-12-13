@@ -8,7 +8,7 @@
  * @param {number} fallback
  * @returns {number}
  */
-export function coerceFiniteNumber(value, fallback) {
+function coerceFiniteNumber(value, fallback) {
     const number = Number(value);
     return Number.isFinite(number) ? number : fallback;
 }

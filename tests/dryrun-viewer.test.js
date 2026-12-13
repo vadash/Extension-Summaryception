@@ -9,7 +9,6 @@ import {
     initDryRunViewer,
     openDryRunPreview,
 } from '../src/entry/dryrun-viewer.js';
-import { onChatCompletionPromptReady } from '../src/entry/events.js';
 import { rewriteOutgoingPrompt } from '../src/core/outgoing-rewrite.js';
 import { buildOutgoingContext } from '../src/entry/outgoing-context.js';
 import {
@@ -653,15 +652,5 @@ describe('entry wiring', () => {
 
         expect(warmPages).toHaveBeenCalledTimes(1);
         expect(resolveMicrofichePage).toHaveBeenCalledWith(0);
-    });
-});
-
-describe('prod prompt-ready path', () => {
-    it('leaves a dry-run payload untouched', () => {
-        const chat = [{ role: 'system', content: `memory ${formatMicroficheMarker(0)} tail` }];
-        onChatCompletionPromptReady({ chat, dryRun: true }, true, {
-            resolveMicrofichePage: (pageIndex) => PAGES.get(pageIndex),
-        });
-        expect(chat[0].content).toBe(`memory ${formatMicroficheMarker(0)} tail`);
     });
 });

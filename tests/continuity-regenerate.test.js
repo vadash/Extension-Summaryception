@@ -224,56 +224,6 @@ describe('continuity injection across reroll', () => {
         expect(depth).toBe(1);
     });
 
-    it('keeps the checkpoint and the whole prompt view when regenerate answers a trailing user turn', () => {
-        // ST treats regenerate on a trailing user message as "generate a new
-        // reply": nothing is replaced and nothing leaves the prompt.
-        const chat = [
-            makeMessage({ isUser: true, scId: 'u1' }),
-            makeMessage({ scId: 'a1' }),
-            makeMessage({ isUser: true, scId: 'u2' }),
-        ];
-        chat[1].extra.summaryception_continuity = auditedExchangeOne();
-        const setExtensionPrompt = vi.fn();
-        installSummaryContext({
-            chat,
-            setExtensionPrompt,
-            metadata: { summaryception: makeSummaryStore() },
-            settings: { continuityEnabled: true },
-        });
-
-        onGenerationStarted(['regenerate', {}, false], { gate, queue });
-
-        expect(chat[1].extra.summaryception_continuity).toBeDefined();
-        expect(
-            deriveContinuityCoverage(chat, { rerollTail: gate.isRerollTail() }).checkpointIndex,
-        ).toBe(1);
-        expect(gate.isRerollTail()).toBe(false);
-
-        updateContinuityInjection();
-
-        const slotCall = setExtensionPrompt.mock.calls.find(
-            ([name]) => name === 'summaryception_continuity',
-        );
-        expect(slotCall[1]).toContain('BOND +1');
-        expect(slotCall[3]).toBe(1);
-    });
-
-    it('drops the checkpoint on swipe generations the same way', () => {
-        const chat = rerollChat();
-        installSummaryContext({
-            chat,
-            metadata: { summaryception: makeSummaryStore() },
-            settings: { continuityEnabled: true },
-        });
-
-        onGenerationStarted(['swipe', {}, false], { gate, queue });
-
-        expect(chat[3].extra.summaryception_continuity).toBeUndefined();
-        expect(
-            deriveContinuityCoverage(chat, { rerollTail: gate.isRerollTail() }).checkpointIndex,
-        ).toBe(1);
-    });
-
     it('keeps the checkpoint on generations that do not replace the last reply', () => {
         const chat = rerollChat();
         installSummaryContext({

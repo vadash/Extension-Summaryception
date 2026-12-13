@@ -1,4 +1,59 @@
-import { defaultSettings } from '../src/foundation/constants.js';
+import { defaultSettings, MEMORY_MODES } from '../src/foundation/constants.js';
+
+let nextMessageId = 0;
+
+export function makeMessage(options = {}) {
+    const {
+        isUser = false,
+        isSystem = false,
+        isHidden = false,
+        mes = 'Hello, world.',
+        name = 'Assistant',
+        sendDate,
+    } = options;
+    const scId = Object.hasOwn(options, 'scId') ? options.scId : `message-${nextMessageId++}`;
+    const message = {
+        sc_id: scId,
+        is_user: isUser,
+        is_system: isSystem,
+        is_hidden: isHidden,
+        mes,
+        name,
+        extra: {},
+    };
+    if (sendDate !== undefined) {
+        message.send_date = sendDate;
+    }
+    return message;
+}
+
+export function makeMessages(count, options = {}) {
+    return Array.from({ length: count }, (_value, index) => {
+        const messageOptions = typeof options === 'function' ? options(index) : options;
+        return makeMessage({ scId: `message-${index}`, ...messageOptions });
+    });
+}
+
+/** Build alternating user/assistant chat with fixed message sizes, ending on an assistant turn. */
+export function makeSizedChat(turnCount, { userLength = 100, assistantLength = 100 } = {}) {
+    return Array.from({ length: Math.max(0, turnCount) * 2 }, (_value, index) =>
+        makeMessage({
+            isUser: index % 2 === 0,
+            mes: 'x'.repeat(index % 2 === 0 ? userLength : assistantLength),
+        }),
+    );
+}
+
+/** Settings preset for provider prefix-cache / stale-advice tests. */
+export function cacheSettings(overrides = {}) {
+    return makeSummarySettings({
+        memoryMode: MEMORY_MODES.PREFIX_CACHE,
+        atomicPartitions: true,
+        cacheTtlMinutes: 30,
+        minSummaryTurns: 3,
+        ...overrides,
+    });
+}
 
 export function makeSummarySettings(overrides = {}) {
     return {

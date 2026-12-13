@@ -8,6 +8,7 @@ import {
     lookupModelShapes,
     RECALL_REPEAT_INJECTION_TEMPLATE,
     UI_MODES,
+    SLIDER_LIMITS,
     defaultSettings,
 } from '../foundation/constants.js';
 import { error, warn } from '../foundation/logger.js';
@@ -34,6 +35,7 @@ import {
     syncRoleMaskModeControl,
 } from './ui-bind.js';
 import { bindManualRunControls } from './ui-manual-run.js';
+import { syncEasyPayloadSchematic } from './ui.js';
 import { bindDryRunPreviewButton, initDryRunViewer } from './dryrun-viewer.js';
 import { bindPromptProfiles } from './ui-prompts.js';
 import {
@@ -250,7 +252,12 @@ function bindCustomPlacementHandlers() {
         eventName: 'input change',
         selector: '#sc_custom_memory_depth',
         key: 'customMemoryDepth',
-        read: ($element) => clampInteger($element.val(), 0, 10000),
+        read: ($element) =>
+            clampInteger(
+                $element.val(),
+                SLIDER_LIMITS.customMemoryDepth.MIN,
+                SLIDER_LIMITS.customMemoryDepth.MAX,
+            ),
         afterSave: refreshFull,
     });
 }
@@ -270,7 +277,10 @@ function requestAutoSummaryRefresh(queue, reason) {
 function bindSliderHandlers() {
     bindSliderSettingPairs(SETTING_SLIDER_SELECTOR, {
         beforeSave: (_settings, _value, _source, key) => enforceRetentionConstraints(key),
-        afterSave: refreshPreview,
+        afterSave: (settings) => {
+            syncEasyPayloadSchematic(settings);
+            refreshPreview();
+        },
         afterSavePartner: refreshFull,
     });
 }

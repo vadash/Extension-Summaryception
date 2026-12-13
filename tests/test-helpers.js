@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import {
     EXTENSION_PROMPT_POSITIONS,
     EXTENSION_PROMPT_ROLES,
-    MEMORY_MODES,
     MEMORY_MODE_PRESETS,
     SLIDER_LIMITS,
 } from '../src/foundation/constants.js';
@@ -17,13 +16,22 @@ import { getChat, getContext, isGeneratingFlagSet } from '../src/foundation/cont
 import { getEffectiveSettings } from '../src/foundation/settings.js';
 import { getChatIdentity } from '../src/core/summarizer-snapshot.js';
 import { createPreservedMessageApproval } from '../src/core/preserved-messages.js';
-import { installSummaryContext, makeSummarySettings, makeSummaryStore } from './test-context.js';
+import {
+    installSummaryContext,
+    makeSummarySettings,
+    makeSummaryStore,
+    makeMessages,
+} from './test-context.js';
 export {
     installSummaryContext,
     installSillyTavernStub,
     makeContext,
     makeSummarySettings,
     makeSummaryStore,
+    makeMessage,
+    makeMessages,
+    makeSizedChat,
+    cacheSettings,
 } from './test-context.js';
 
 /**
@@ -31,8 +39,6 @@ export {
  * Provides a minimal stub of the SillyTavern.getContext() contract
  * so modules can be tested without the browser runtime.
  */
-
-let nextMessageId = 0;
 
 /**
  * Parse the bundled bitmap fonts from disk and install them for the
@@ -143,38 +149,6 @@ export async function makeSummarizerDispatch() {
     return createSummarizerDispatch({ usage: createUsageLedger() });
 }
 
-export function makeMessage(options = {}) {
-    const {
-        isUser = false,
-        isSystem = false,
-        isHidden = false,
-        mes = 'Hello, world.',
-        name = 'Assistant',
-        sendDate,
-    } = options;
-    const scId = Object.hasOwn(options, 'scId') ? options.scId : `message-${nextMessageId++}`;
-    const message = {
-        sc_id: scId,
-        is_user: isUser,
-        is_system: isSystem,
-        is_hidden: isHidden,
-        mes,
-        name,
-        extra: {},
-    };
-    if (sendDate !== undefined) {
-        message.send_date = sendDate;
-    }
-    return message;
-}
-
-export function makeMessages(count, options = {}) {
-    return Array.from({ length: count }, (_value, index) => {
-        const messageOptions = typeof options === 'function' ? options(index) : options;
-        return makeMessage({ scId: `message-${index}`, ...messageOptions });
-    });
-}
-
 /** Build repeated long assistant messages for budget-window tests. */
 export function makeLongMessages(count, length = 3000) {
     return makeMessages(count, { mes: 'x'.repeat(length) });
@@ -188,16 +162,6 @@ export function makeRawChatSlice(count) {
     );
 }
 
-/** Build alternating user/assistant chat with fixed message sizes, ending on an assistant turn. */
-export function makeSizedChat(turnCount, { userLength = 100, assistantLength = 100 } = {}) {
-    return Array.from({ length: Math.max(0, turnCount) * 2 }, (_value, index) =>
-        makeMessage({
-            isUser: index % 2 === 0,
-            mes: 'x'.repeat(index % 2 === 0 ? userLength : assistantLength),
-        }),
-    );
-}
-
 /**
  * Predict a message's token count under the default String-length test tokenizer.
  * Mirrors the "Player: "/"Assistant: " line format used by the planner modules.
@@ -205,17 +169,6 @@ export function makeSizedChat(turnCount, { userLength = 100, assistantLength = 1
  */
 export function messageLineTokens(isUser, mesLength) {
     return (isUser ? 'Player: ' : 'Assistant: ').length + mesLength;
-}
-
-/** Settings preset for provider prefix-cache / stale-advice tests. */
-export function cacheSettings(overrides = {}) {
-    return makeSummarySettings({
-        memoryMode: MEMORY_MODES.PREFIX_CACHE,
-        atomicPartitions: true,
-        cacheTtlMinutes: 30,
-        minSummaryTurns: 3,
-        ...overrides,
-    });
 }
 
 /** Settings preset with tight budgets for chat-window planner tests. */
@@ -668,6 +621,25 @@ function createJQueryHarnessElement({ selector, attributes = {}, handlers, visib
                 return state.attrs[name];
             }
             state.attrs[name] = nextValue;
+            return api;
+        },
+        scrollTop(value) {
+            if (arguments.length === 0) {
+                return state.props.scrollTop ?? 0;
+            }
+            state.props.scrollTop = value;
+            return api;
+        },
+        removeAttr(name) {
+            delete state.attrs[name];
+            return api;
+        },
+        data(name, value) {
+            const key = `data-${name}`;
+            if (arguments.length === 1) {
+                return state.attrs[key];
+            }
+            state.attrs[key] = value;
             return api;
         },
         html(nextValue) {

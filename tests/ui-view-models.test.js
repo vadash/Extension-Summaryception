@@ -175,10 +175,17 @@ describe('context budget view model', () => {
 });
 
 describe('trigger gauge model', () => {
+    it('reads the trigger budget independently of queued text and image billing', () => {
+        expect(
+            buildTriggerGaugeModel(
+                { queuedTokens: 4321.2, queuedImageTokens: 2000, queuedEstimated: true },
+                { queuedTokenBudget: 16000 },
+            ),
+        ).toEqual({ triggerTokens: 16000, label: 'Summarize at Recent + Queued' });
+    });
+
     it('treats a missing work read model as an empty queue and ceil-normalizes the budget', () => {
         expect(buildTriggerGaugeModel(null, { queuedTokenBudget: 16000.4 })).toEqual({
-            queuedTokens: 0,
-            queuedEstimated: false,
             triggerTokens: 16001,
             label: 'Summarize at Recent + Queued',
         });

@@ -8,7 +8,7 @@ import {
     listCheckpointIndices,
     removeCheckpoints,
 } from '../src/core/continuity-checkpoint.js';
-import { makeMessage } from './test-helpers.js';
+import { makeMessage } from './test-context.js';
 
 /**
  * The Continuity Checkpoint: the payload a settled audit commits into the

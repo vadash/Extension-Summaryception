@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveCallProfile } from '../src/core/call-profile.js';
-import { REASONING_TAG, stripLeadingThinkRegion } from '../src/core/structural-headers.js';
-import { processSummarizerResponse } from '../src/core/summarizer-output.js';
 import { buildSummarizerPipelineInput } from '../src/core/summarizer-pipeline.js';
 import { EXECUTION_TRIGGER_L0, EXECUTION_TRIGGER_PROMO } from '../src/foundation/prompt-parts.js';
 import {
@@ -11,8 +8,6 @@ import {
     RECALL_COMPLIANCE,
 } from '../src/foundation/prompt-constants.js';
 import { installSummaryContext, makeSummarySettings } from './test-helpers.js';
-
-const { open: THINK_OPEN, close: THINK_CLOSE } = REASONING_TAG;
 
 /** Last non-empty line of a message. */
 function lastLine(text) {
@@ -165,50 +160,5 @@ describe('auditor request messages', () => {
         expect(request.recall).toBe('');
         expect(request.repairRecall).toBe('');
         expect(request.repairPrompt).toBe('');
-    });
-});
-
-describe('leading think region', () => {
-    it('strips exactly one closed leading think region and reports it', () => {
-        const text = `${THINK_OPEN}weigh the beats${THINK_CLOSE}\n<narrative>\nScene.\n</narrative>`;
-        const result = stripLeadingThinkRegion(text);
-
-        expect(result.stripped).toBe(true);
-        expect(result.text.startsWith('<narrative>')).toBe(true);
-        expect(result.text).not.toContain('weigh the beats');
-    });
-
-    it('strips an unclosed leading think region up to the envelope', () => {
-        const text = `${THINK_OPEN}weigh the beats\n<narrative>\nScene.\n</narrative>`;
-        const result = stripLeadingThinkRegion(text);
-
-        expect(result.stripped).toBe(true);
-        expect(result.text.startsWith('<narrative>')).toBe(true);
-    });
-
-    it('leaves text without a leading think region untouched', () => {
-        const text = '<narrative>\nScene.\n</narrative>';
-        expect(stripLeadingThinkRegion(text)).toEqual({ text, stripped: false });
-    });
-
-    it('leaves a mid-text think mention untouched', () => {
-        const text = `<narrative>\nShe said ${THINK_OPEN} aloud.\n</narrative>`;
-        expect(stripLeadingThinkRegion(text).stripped).toBe(false);
-    });
-
-    it('turns a think-prefixed valid envelope into a successful call', async () => {
-        installSummaryContext();
-        const raw =
-            `${THINK_OPEN}weigh the beats${THINK_CLOSE}\n` +
-            '<narrative>\nKaelen traded the map for safe passage.\n</narrative>\n\n' +
-            'current_date_time: 2024-07-04 16 Thu';
-
-        const processed = await processSummarizerResponse(
-            raw,
-            resolveCallProfile(makeSummarySettings(), { kind: 'layer0' }),
-        );
-
-        expect(processed.status).toBe('success');
-        expect(processed.text).not.toContain('weigh the beats');
     });
 });

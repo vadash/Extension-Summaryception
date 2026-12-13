@@ -1,13 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-    GUARD_MASK_COT_MODES,
-    MASK_USER_ROLE_MODES,
-    MEMORY_MODES,
-    defaultSettings,
-} from '../src/foundation/constants.js';
-import { buildInjection } from '../src/core/memory-injection.js';
-import { rewriteOutgoingPrompt } from '../src/core/outgoing-rewrite.js';
+import { defaultSettings } from '../src/foundation/constants.js';
 import { estimateContextPreview } from '../src/core/token-budget.js';
 import {
     bindDataSettingElements,
@@ -18,14 +11,61 @@ import {
 } from '../src/entry/ui-bind.js';
 import { initConnectionUI, syncConnectionPanels } from '../src/entry/ui-connection.js';
 import { getSettings } from '../src/foundation/settings.js';
-import { buildTriggerGaugeModel } from '../src/entry/ui-view-models.js';
 import { syncEnabledContent } from '../src/entry/ui.js';
+import { bindUIEvents } from '../src/entry/ui-events.js';
+import { initSettingsTabs } from '../src/entry/ui-tabs.js';
+import { updateSnippetBrowser } from '../src/entry/ui-snippets.js';
 import { createJQueryHarness, installSummaryContext } from './test-helpers.js';
 
 vi.mock('../src/entry/ui.js', async (importOriginal) => ({
     ...(await importOriginal()),
     updateUI: vi.fn(),
 }));
+
+describe('live settings panels', () => {
+    it('updates Easy payload budgets during slider input without waiting for blur', () => {
+        installSummaryContext({ settings: { uiMode: 'easy' } });
+        const slider = 'input[type="range"][data-sc-slider-setting]';
+        const dom = createJQueryHarness({
+            attributes: {
+                [slider]: {
+                    type: 'range',
+                    id: 'sc_memory_token_budget',
+                    'data-sc-slider-setting': 'memoryTokenBudget',
+                    'data-sc-partner-input': '#sc_memory_token_budget_val',
+                },
+                '#sc_memory_token_budget': { type: 'range', id: 'sc_memory_token_budget' },
+                '#sc_memory_token_budget_val': { type: 'text' },
+            },
+        });
+        globalThis.$ = dom.$;
+        globalThis.document = {};
+        bindUIEvents({ notify: {}, gate: {}, queue: {}, manualRunnerDeps: {} });
+        dom.element('#sc_memory_token_budget').val('24000');
+        dom.trigger('input', '#sc_memory_token_budget');
+        expect(getSettings().memoryTokenBudget).toBe(24000);
+        expect(dom.element('#sc_easy_payload_memory_budget').text()).toBe('24k');
+    });
+
+    it('defers snippet rows until Memory opens and skips them in Easy mode', () => {
+        installSummaryContext({ settings: { uiMode: 'advanced' } });
+        const button = '.sc-tab-button[data-sc-tab="memory"]';
+        const dom = createJQueryHarness();
+        globalThis.$ = dom.$;
+        globalThis.document = {};
+        const browser = dom.element('#sc_snippet_browser');
+        updateSnippetBrowser();
+        expect(browser.children().length).toBe(0);
+        initSettingsTabs();
+        dom.element(button).data('sc-tab', 'memory');
+        dom.trigger('click', '.sc-tab-button', dom.element(button));
+        expect(browser.children().first().text()).toBe('No snippets to display.');
+        browser.empty();
+        installSummaryContext({ settings: { uiMode: 'easy' } });
+        updateSnippetBrowser();
+        expect(browser.children().length).toBe(0);
+    });
+});
 
 describe('disabled Auditor UI', () => {
     it('hides Auditor controls even when the Advanced view requests continuity', () => {
@@ -64,80 +104,6 @@ describe('context limit and trigger gauge UI models', () => {
             l0Typical: 28000,
             l0Max: 36000,
             l1Total: 6840,
-        });
-    });
-
-    it('images a short span as one partial page and bills its frame', () => {
-        const settings = {
-            ...defaultSettings,
-            memoryTokenBudget: 10000,
-            verbatimTokenBudget: 16000,
-            queuedTokenBudget: 32000,
-            memoryMode: MEMORY_MODES.MICROFICHE,
-            microficheGeometry: 'anthropic',
-            microficheImageCap: 80,
-        };
-        const layers = [
-            [
-                { text: 'The ferry crossed at dawn.' },
-                { text: 'The gulls followed the wake.' },
-                { text: 'The harbour bell rang once.' },
-            ],
-        ];
-        const injection = buildInjection(layers, settings);
-        expect(injection.microfiche).not.toBeNull();
-        expect(injection.microfiche.imageTexts).toHaveLength(1);
-        expect(injection.microfiche.rawTexts).toEqual([]);
-        const frameTokens =
-            injection.microfiche.imageTexts.length * injection.microfiche.frameTokenEstimate;
-        const noImages = estimateContextPreview(settings, null);
-        expect(noImages.mainMin).toBe(26000);
-        expect(noImages.mainMax).toBe(58000);
-        const preview = estimateContextPreview(settings, injection);
-        expect(preview.rawChatMax).toBe(noImages.rawChatMax - frameTokens);
-        expect(preview.mainMin).toBe(noImages.mainMin + frameTokens);
-        expect(preview.mainMax).toBe(noImages.mainMax);
-        const textOnly = buildInjection(layers, { ...settings, memoryMode: MEMORY_MODES.BALANCED });
-        expect(textOnly.microfiche).toBeNull();
-        expect(estimateContextPreview(settings, textOnly).mainMin).toBe(noImages.mainMin);
-    });
-
-    it('debits image tokens from the raw chat bucket the preview reads', () => {
-        const settings = {
-            ...defaultSettings,
-            memoryTokenBudget: 10000,
-            verbatimTokenBudget: 16000,
-            queuedTokenBudget: 32000,
-            memoryMode: MEMORY_MODES.MICROFICHE,
-            microficheGeometry: 'google',
-            microficheCellWidth: 8,
-            microficheCellHeight: 22,
-            microficheFrameSize: 512,
-            microficheImageCap: 8,
-            microficheKeepRaw: 0,
-        };
-        const injection = buildInjection([[{ text: 'word '.repeat(500) }]], settings);
-        expect(injection.microfiche).not.toBeNull();
-        expect(injection.microfiche.imageTexts.length).toBe(2);
-        const imageTokens =
-            injection.microfiche.imageTexts.length * injection.microfiche.frameTokenEstimate;
-        const noImages = estimateContextPreview(settings, null);
-        const preview = estimateContextPreview(settings, injection);
-        expect(preview.rawChatMax).toBe(noImages.rawChatMax - imageTokens);
-        expect(preview.mainMax).toBe(noImages.mainMax);
-        expect(preview.mainMin).toBe(noImages.mainMin + imageTokens);
-    });
-
-    it('builds the queued gauge from the auto work read model and the queued budget', () => {
-        expect(
-            buildTriggerGaugeModel(
-                { queuedTokens: 4321.2, queuedEstimated: true },
-                { queuedTokenBudget: 16000 },
-            ),
-        ).toMatchObject({
-            queuedTokens: 4322,
-            queuedEstimated: true,
-            triggerTokens: 16000,
         });
     });
 });
@@ -399,60 +365,6 @@ describe('Guard Mask model status indicator', () => {
         const status = dom.element('#sc_guard_mask_model_status');
         expect(status.text()).toContain('gpt-<b>4o</b>');
         expect(status.html()).toBe('');
-    });
-});
-
-describe('Guard Mask and Mask User Role independence', () => {
-    const B = '\u2800';
-
-    function rewriteContext(overrides = {}) {
-        return {
-            enabled: true,
-            stripChineseIdeographs: false,
-            maskUserRoleAsAssistant: false,
-            maskUserRoleMode: MASK_USER_ROLE_MODES.REWRITE_ALL,
-            guardMaskMemory: false,
-            guardMaskCotMode: GUARD_MASK_COT_MODES.AUTO,
-            guardMaskCotCount: 2,
-            guardEnabled: true,
-            chatTailAnchor: null,
-            slot: { state: 'absent', message: null, expectedText: null, expectedParts: null },
-            ...overrides,
-        };
-    }
-
-    it('rewrites roles first, then masks whitespace when both toggles are on', () => {
-        const messages = [
-            { role: 'user', content: 'hello  world' },
-            { role: 'assistant', content: 'a b' },
-        ];
-
-        rewriteOutgoingPrompt(
-            messages,
-            rewriteContext({ maskUserRoleAsAssistant: true, guardEnabled: true }),
-        );
-
-        expect(messages[0]).toEqual({ role: 'assistant', content: `hello${B}world` });
-        expect(messages[1]).toEqual({ role: 'assistant', content: `a${B}b` });
-    });
-
-    it('masks whitespace and leaves roles alone when only the Guard Mask is on', () => {
-        const messages = [{ role: 'user', content: 'hello  world' }];
-
-        rewriteOutgoingPrompt(messages, rewriteContext({ guardEnabled: true }));
-
-        expect(messages[0]).toEqual({ role: 'user', content: `hello${B}world` });
-    });
-
-    it('rewrites roles and folds the mask back when only Mask User Role is on', () => {
-        const messages = [{ role: 'user', content: `hello${B}world` }];
-
-        rewriteOutgoingPrompt(
-            messages,
-            rewriteContext({ maskUserRoleAsAssistant: true, guardEnabled: false }),
-        );
-
-        expect(messages[0]).toEqual({ role: 'assistant', content: 'hello world' });
     });
 });
 

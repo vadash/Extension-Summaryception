@@ -76,8 +76,6 @@ function normalizeMicroficheSettings(settings) {
  * path all reach it without touching the host.
  */
 
-const PROMPT_PRESET_VALUES = Object.freeze(['narrative', 'continuity', 'custom']);
-
 /**
  * The retention and timeout passes always clamp and never report change,
  * because the load path persisted them unconditionally before this pass
@@ -381,7 +379,7 @@ export function deriveAdvancedEngineTuning(settings) {
     settings.maxL0SourceTokens = sourceCap;
     settings.minSummaryBudget = Math.min(SLIDER_LIMITS.minSummaryBudget.MAX, sourceCap);
     settings.layer0SummaryTokenTarget = clampToStep(
-        Number(settings.memoryTokenBudget) * 0.02,
+        Number(settings.memoryTokenBudget) * 0.028,
         SLIDER_LIMITS.layer0SummaryTokenTarget.MIN,
         SLIDER_LIMITS.layer0SummaryTokenTarget.MAX,
         SLIDER_LIMITS.layer0SummaryTokenTarget.STEP,
@@ -398,7 +396,7 @@ function normalizePromptSettings(settings) {
         const preset = settingsRecord[binding.presetKey];
         const isCustom = preset === 'custom';
 
-        if (!isSettingValue(PROMPT_PRESET_VALUES, preset)) {
+        if (!isCustom && preset !== binding.defaultPreset) {
             settingsRecord[binding.presetKey] = defaults[binding.presetKey];
             settingsRecord[binding.settingKey] = defaults[binding.settingKey];
             changed = true;

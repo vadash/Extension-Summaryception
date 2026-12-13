@@ -125,13 +125,10 @@ function buildSpanBudgetParts({ label, kind, billedTokens, imageTokens, estimate
 /**
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  * @param {ReturnType<import('../foundation/settings.js').getEffectiveSettings>} s
- * @returns {{ queuedTokens: number, queuedEstimated: boolean, triggerTokens: number, label: string }}
+ * @returns {{ triggerTokens: number, label: string }}
  */
 export function buildTriggerGaugeModel(work, s) {
-    const { text } = buildAutoWorkBudgetParts(work).queued;
     return {
-        queuedTokens: text.count,
-        queuedEstimated: text.estimated,
         triggerTokens: normalizeBudgetCount(s.queuedTokenBudget),
         label: 'Summarize at Recent + Queued',
     };

@@ -194,7 +194,7 @@ function buildLayer0SizeDiagnostics({
  * @param {string} text - Cleaned summarizer output
  * @returns {string}
  */
-export function extractLayer0Narrative(text) {
+function extractLayer0Narrative(text) {
     const envelope = parseNarrativeEnvelope(text);
     return envelope ? envelope.body.trim() : '';
 }

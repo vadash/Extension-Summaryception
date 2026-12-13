@@ -9,7 +9,7 @@ import {
     removeMessageIdentities,
     resolveScIdsToIndices,
 } from '../src/foundation/message-identity.js';
-import { makeMessage } from './test-helpers.js';
+import { makeMessage } from './test-context.js';
 
 describe('message identity', () => {
     afterEach(() => {

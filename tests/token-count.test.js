@@ -10,7 +10,7 @@ import {
     formatTokenValue,
     removeMessageTokenCaches,
 } from '../src/core/token-count.js';
-import { installSummaryContext, makeMessage } from './test-helpers.js';
+import { installSummaryContext, makeMessage } from './test-context.js';
 
 describe('createBudgetStats', () => {
     it('returns an all-zero stats object with estimate flags false', () => {

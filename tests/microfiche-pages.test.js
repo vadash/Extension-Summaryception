@@ -6,22 +6,12 @@ import {
     resolveMicroficheShape,
 } from '../src/core/microfiche-paginate.js';
 import { buildMicroficheRawPlan, splitMicroficheTexts } from '../src/core/microfiche-policy.js';
-import {
-    createMicrofichePageSource,
-    hashMicroficheShape,
-    selectSealedRegions,
-} from '../src/core/microfiche-pages.js';
+import { hashMicroficheShape, selectSealedRegions } from '../src/core/microfiche-pages.js';
 import { buildInjection } from '../src/core/memory-injection.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../src/core/token-budget.js';
-import {
-    expandMicrofichePromptChat,
-    formatMicroficheMarker,
-} from '../src/core/microfiche-transport.js';
 import { makeRawChatSlice, installTestMicroficheFonts } from './test-helpers.js';
 
-// Pagination, the split plan, and the page source seam live here: this suite
-// pins page strings, split order, and marker expansion. It never compares PNG
-// bytes; the fake renderer below is a deterministic placeholder.
+// Page strings and sealed-region selection stay independent of PNG rendering.
 
 beforeAll(() => {
     installTestMicroficheFonts();
@@ -42,44 +32,6 @@ const GEMINI_KNOBS = {
 function googleShape(overrides = {}) {
     return { ...resolveMicroficheShape(GEMINI_KNOBS), ...overrides };
 }
-
-function makeFakeRenderer() {
-    function renderPage(text) {
-        return { dataUrl: `data:fake:${text}`, text };
-    }
-    return { renderPage };
-}
-
-describe('microfiche splitMicroficheTexts', () => {
-    it('sends the oldest to images and keeps the newest K raw', () => {
-        expect(splitMicroficheTexts(['a', 'b', 'c', 'd'], 2)).toEqual({
-            imageTexts: ['a', 'b'],
-            rawTexts: ['c', 'd'],
-        });
-    });
-
-    it('sends everything to images when keepRaw is 0', () => {
-        expect(splitMicroficheTexts(['a', 'b'], 0)).toEqual({
-            imageTexts: ['a', 'b'],
-            rawTexts: [],
-        });
-    });
-
-    it('keeps everything raw when keepRaw covers the input', () => {
-        expect(splitMicroficheTexts(['a', 'b'], 2)).toEqual({
-            imageTexts: [],
-            rawTexts: ['a', 'b'],
-        });
-        expect(splitMicroficheTexts(['a', 'b'], 9)).toEqual({
-            imageTexts: [],
-            rawTexts: ['a', 'b'],
-        });
-    });
-
-    it('handles empty input', () => {
-        expect(splitMicroficheTexts([], 2)).toEqual({ imageTexts: [], rawTexts: [] });
-    });
-});
 
 describe('microfiche region selection', () => {
     const sealed = {
@@ -131,16 +83,6 @@ describe('microfiche frozen-raw plan', () => {
         expect(withRaw.microficheRaw).not.toBeNull();
     });
 
-    it('keeps the page after the cap in rawTexts', () => {
-        const settings = { ...rawSettings, microficheImageCap: 5 };
-        const injection = buildInjection([], settings, null, { rawTexts: rawChat });
-        const shape = injection.microficheRaw.shape;
-        const pages = buildMicrofichePageTexts(rawChat, shape).imageTexts;
-        expect(pages.length).toBeGreaterThan(5);
-        expect(injection.microficheRaw.imageTexts).toEqual(pages.slice(0, 5));
-        expect(injection.microficheRaw.rawTexts).toContain(pages[5]);
-    });
-
     it('leaves the region off when the frozen-raw toggle is off', () => {
         const injection = buildInjection(
             [],
@@ -169,27 +111,6 @@ describe('microfiche frozen-raw plan', () => {
         const preview = estimateContextPreview(rawSettings, injection);
         expect(preview.rawChatMax).toBe(noImages.rawChatMax - imageTokens);
         expect(preview.mainMax).toBe(noImages.mainMax);
-    });
-
-    it('reconciles the raw cap against the shared raw bucket', () => {
-        const settings = {
-            ...GEMINI_KNOBS,
-            memoryMode: 'microfiche',
-            microficheGeometry: 'anthropic',
-            microficheFont: '8x13',
-            microficheCellHeight: 16,
-            microficheFrameSize: 1568,
-            microficheImageCap: 8,
-            verbatimTokenBudget: 7000,
-            queuedTokenBudget: 5000,
-            microficheFrozenRawImages: true,
-        };
-        const slice = makeRawChatSlice(3);
-        const plan = buildMicroficheRawPlan(slice, settings, {});
-        const pages = buildMicrofichePageTexts(slice, plan.shape).imageTexts;
-        expect(plan.effectiveCap).toBe(4);
-        expect(plan.imageTexts).toEqual(pages.slice(0, 4));
-        expect(plan.rawTexts).toEqual(pages.slice(4));
     });
 });
 
@@ -278,49 +199,5 @@ describe('microfiche hashMicroficheShape', () => {
         expect(hashMicroficheShape({ ...shape, frameTokenEstimate: 2450, imageBudget: 5 })).toBe(
             hashMicroficheShape(shape),
         );
-    });
-});
-
-describe('microfiche oldest-to-images proof', () => {
-    it('expands oldest pages to images in order while the raw tail stays text', () => {
-        const shape = googleShape();
-        const snippets = ['alpha one', 'beta two', 'gamma three'];
-        const split = splitMicroficheTexts(snippets, 1);
-        expect(split).toEqual({
-            imageTexts: ['alpha one', 'beta two'],
-            rawTexts: ['gamma three'],
-        });
-
-        const built = buildMicrofichePageTexts(split.imageTexts, shape);
-        expect(built.imageTexts.length).toBe(1);
-
-        const { renderPage } = makeFakeRenderer();
-        const source = createMicrofichePageSource({ renderPage });
-        source.update({
-            plan: { shape, imageTexts: built.imageTexts },
-            epoch: 0,
-        });
-        const pages = built.imageTexts.map((_, index) => source.readPage(index));
-        expect(pages.length).toBeGreaterThan(0);
-
-        const markers = pages.map((_, index) => formatMicroficheMarker(index)).join(' ');
-        const chat = [{ role: 'user', content: `${markers} ${split.rawTexts.join(' ')}` }];
-        const swapped = expandMicrofichePromptChat(chat, (index) => source.readPage(index));
-        expect(swapped).toBe(pages.length);
-        const content = chat[0].content;
-        expect(Array.isArray(content)).toBe(true);
-        const parts = Array.isArray(content) ? content : [];
-        const imageParts = parts.filter((part) => part.type === 'image_url');
-        expect(imageParts.map((part) => part.image_url.url)).toEqual(
-            pages.map((page) => page.dataUrl),
-        );
-        const textParts = parts
-            .filter((part) => part.type === 'text')
-            .map((part) => part.text)
-            .join(' ');
-        expect(textParts).toContain('gamma three');
-        expect(textParts).not.toContain('alpha one');
-        expect(textParts).not.toContain('beta two');
-        expect(imageParts.length).toBe(pages.length);
     });
 });

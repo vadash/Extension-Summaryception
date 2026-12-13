@@ -26,17 +26,8 @@ describe('getLayer0SummaryTokenTarget', () => {
         expect(valid).toBeLessThanOrEqual(tooLarge);
     });
 
-    it('clamps two enormous targets to the same ceiling value', () => {
-        const huge = getLayer0SummaryTokenTarget({ layer0SummaryTokenTarget: 100000 });
-        const alsoHuge = getLayer0SummaryTokenTarget({ layer0SummaryTokenTarget: 500000 });
-        expect(huge).toBe(alsoHuge);
-    });
-
-    it('rounds a valid mid-range value through', () => {
+    it('rounds finite values and defaults a non-finite target', () => {
         expect(getLayer0SummaryTokenTarget({ layer0SummaryTokenTarget: 199.4 })).toBe(199);
-    });
-
-    it('falls back to the default setting for a non-finite target', () => {
         expect(getLayer0SummaryTokenTarget({ layer0SummaryTokenTarget: NaN })).toBe(
             defaultSettings.layer0SummaryTokenTarget,
         );

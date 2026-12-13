@@ -4,7 +4,7 @@ import {
     collectSnippetSourceIds,
     getCurrentSummarizedBoundary,
 } from '../src/core/snippet-provenance.js';
-import { makeMessages, makeSummaryStore } from './test-helpers.js';
+import { makeMessages, makeSummaryStore } from './test-context.js';
 
 /**
  * The Snippet provenance read models: which stable message identifiers the

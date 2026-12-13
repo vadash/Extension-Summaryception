@@ -1,6 +1,41 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizeStructuralHeaderLines } from '../src/core/structural-headers.js';
+import {
+    normalizeStructuralHeaderLines,
+    REASONING_TAG,
+    stripLeadingThinkRegion,
+} from '../src/core/structural-headers.js';
+
+const { open: THINK_OPEN, close: THINK_CLOSE } = REASONING_TAG;
+
+describe('leading think region', () => {
+    it('strips exactly one closed leading think region and reports it', () => {
+        const text = `${THINK_OPEN}weigh the beats${THINK_CLOSE}\n<narrative>\nScene.\n</narrative>`;
+        const result = stripLeadingThinkRegion(text);
+
+        expect(result.stripped).toBe(true);
+        expect(result.text.startsWith('<narrative>')).toBe(true);
+        expect(result.text).not.toContain('weigh the beats');
+    });
+
+    it('strips an unclosed leading think region up to the envelope', () => {
+        const text = `${THINK_OPEN}weigh the beats\n<narrative>\nScene.\n</narrative>`;
+        const result = stripLeadingThinkRegion(text);
+
+        expect(result.stripped).toBe(true);
+        expect(result.text.startsWith('<narrative>')).toBe(true);
+    });
+
+    it('leaves text without a leading think region untouched', () => {
+        const text = '<narrative>\nScene.\n</narrative>';
+        expect(stripLeadingThinkRegion(text)).toEqual({ text, stripped: false });
+    });
+
+    it('leaves a mid-text think mention untouched', () => {
+        const text = `<narrative>\nShe said ${THINK_OPEN} aloud.\n</narrative>`;
+        expect(stripLeadingThinkRegion(text).stripped).toBe(false);
+    });
+});
 
 describe('normalizeStructuralHeaderLines', () => {
     it.each([
