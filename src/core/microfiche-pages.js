@@ -16,7 +16,6 @@ const SHAPE_HASH_KEYS = [
     'font',
     'cellWidth',
     'cellHeight',
-    'stretch',
     'variant',
     'stopwordDim',
     'columns',

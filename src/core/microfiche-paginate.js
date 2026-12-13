@@ -2,7 +2,7 @@
 // Pure string math, no DOM.
 
 import { DIM_OFF, DIM_ON, NEWLINE_GLYPH, dimStopwords, normalize } from './microfiche-normalize.js';
-import { charCells, frameGrid, nextCell, usesWideCells } from './microfiche-geometry.js';
+import { charCells, frameGrid, nextCell } from './microfiche-geometry.js';
 
 /**
  * @typedef {object} MicrofichePageSplit
@@ -25,7 +25,6 @@ export function resolveMicroficheShape(settings) {
         ),
         cellWidth: /** @type {number} */ (source.microficheCellWidth),
         cellHeight: /** @type {number} */ (source.microficheCellHeight),
-        stretch: false,
         variant: /** @type {import('./microfiche-geometry.js').MicroficheShape['variant']} */ (
             source.microficheVariant
         ),
@@ -41,13 +40,12 @@ export function resolveMicroficheShape(settings) {
 /**
  * Total grid cells a string occupies, ignoring wrap and pads.
  * @param {string} text
- * @param {boolean} wideCells
  * @returns {number} Cell count.
  */
-function cellLength(text, wideCells) {
+function cellLength(text) {
     let cells = 0;
     for (const ch of text) {
-        cells += charCells(ch, wideCells);
+        cells += charCells(ch);
     }
     return cells;
 }
@@ -56,15 +54,14 @@ function cellLength(text, wideCells) {
  * Longest prefix of text fitting width cells, at least one character.
  * @param {string} text
  * @param {number} width
- * @param {boolean} wideCells
  * @returns {string} Fitting prefix.
  */
-function sliceCells(text, width, wideCells) {
+function sliceCells(text, width) {
     let cells = 0;
     let out = '';
     let placed = false;
     for (const ch of text) {
-        const size = charCells(ch, wideCells);
+        const size = charCells(ch);
         if (placed && cells + size > width) {
             break;
         }
@@ -104,10 +101,9 @@ function lastPageBreak(chars, start, end) {
  * @param {string} text - Normalized text.
  * @param {number} capacity - Grid cells per page.
  * @param {number} cols - Cells per row, for the straddle pad.
- * @param {boolean} wideCells - Whether wide glyphs span two cells.
  * @returns {string[]} Page strings in order.
  */
-function paginateCells(text, capacity, cols, wideCells) {
+function paginateCells(text, capacity, cols) {
     const chars = [...text];
     const pages = [];
     let start = 0;
@@ -116,7 +112,7 @@ function paginateCells(text, capacity, cols, wideCells) {
         let hasCell = false;
         let index = start;
         for (; index < chars.length; index += 1) {
-            const size = charCells(chars[index] ?? '', wideCells);
+            const size = charCells(chars[index] ?? '');
             if (size === 0) {
                 continue;
             }
@@ -176,10 +172,9 @@ function newlineChunks(text) {
  * but serialized text keeps them at word boundaries, so drift stays tiny.
  * @param {string} text - Normalized text.
  * @param {number} width - Column width in cells.
- * @param {boolean} [wideCells] - Whether wide glyphs span two cells.
  * @returns {string[]} Wrapped lines.
  */
-function wrapLines(text, width, wideCells = false) {
+function wrapLines(text, width) {
     const lines = [];
     let current = '';
     let currentCells = 0;
@@ -196,13 +191,13 @@ function wrapLines(text, width, wideCells = false) {
                 continue;
             }
             let word = token;
-            let wordCells = cellLength(word, wideCells);
+            let wordCells = cellLength(word);
             while (wordCells > width) {
                 flush();
-                const head = sliceCells(word, width, wideCells);
+                const head = sliceCells(word, width);
                 lines.push(head);
                 word = word.slice(head.length);
-                wordCells = cellLength(word, wideCells);
+                wordCells = cellLength(word);
             }
             if (!current) {
                 current = word;
@@ -247,11 +242,10 @@ function docPageBreak(lines, start, end) {
  * without forcing page alignment.
  * @param {string} normalized - Normalized text.
  * @param {import('./microfiche-geometry.js').MicroficheGeometry} geo - Frame grid.
- * @param {boolean} wideCells - Whether wide glyphs span two cells.
  * @returns {string[]} Page strings in order.
  */
-function docPages(normalized, geo, wideCells) {
-    const lines = wrapLines(normalized, geo.cols, wideCells);
+function docPages(normalized, geo) {
+    const lines = wrapLines(normalized, geo.cols);
     const perPage = 2 * geo.rows;
     const pages = [];
     let offset = 0;
@@ -283,11 +277,8 @@ export function buildMicrofichePageTexts(textsToImages, shape) {
         return { imageTexts: [], rawTexts: [] };
     }
     const geo = frameGrid(shape, shape.frameSize);
-    const wideCells = usesWideCells(shape);
     const rawPages =
-        shape.columns === 2
-            ? docPages(joined, geo, wideCells)
-            : paginateCells(joined, geo.capacity, geo.cols, wideCells);
+        shape.columns === 2 ? docPages(joined, geo) : paginateCells(joined, geo.capacity, geo.cols);
     // A dim span cut by a page edge must reopen on the next page, or the
     // remainder of that page prints bright. Track it across pages here.
     let dimOpen = false;

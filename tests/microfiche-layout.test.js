@@ -1,13 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DIM_OFF, DIM_ON, normalize } from '../src/core/microfiche-normalize.js';
-import {
-    DOC_GUTTER,
-    charCells,
-    frameGrid,
-    nextCell,
-    usesWideCells,
-} from '../src/core/microfiche-geometry.js';
+import { DOC_GUTTER, charCells, frameGrid, nextCell } from '../src/core/microfiche-geometry.js';
 import {
     buildMicrofichePageTexts,
     resolveMicroficheShape,
@@ -27,7 +21,6 @@ const GEMINI_KNOBS = {
     microficheFont: '8x8',
     microficheCellWidth: 8,
     microficheCellHeight: 22,
-    microficheStretch: false,
     microficheVariant: 'bw',
     microficheStopwordDim: false,
     microficheColumns: 1,
@@ -127,18 +120,6 @@ describe('microfiche text geometry', () => {
         });
     });
 
-    it('counts wide glyphs across two cells for every bitmap font', () => {
-        for (const font of ['5x8', '8x8', '6x12', '8x13']) {
-            expect(usesWideCells(geminiShape({ font }))).toBe(true);
-        }
-        expect(frameGrid(geminiShape({ font: '8x13' }), 2048)).toEqual({
-            cols: 256,
-            rows: 93,
-            capacity: 23808,
-            repeat: 1,
-        });
-    });
-
     it('clamps a degenerate frame to a one-cell grid', () => {
         expect(frameGrid(geminiShape(), 0)).toEqual({
             cols: 1,
@@ -155,11 +136,10 @@ describe('microfiche text geometry', () => {
     });
 
     it('counts narrow, wide, and zero-width characters', () => {
-        expect(charCells('a', true)).toBe(1);
-        expect(charCells('界', true)).toBe(2);
-        expect(charCells('界', false)).toBe(1);
-        expect(charCells(DIM_ON, true)).toBe(0);
-        expect(charCells(DIM_OFF, true)).toBe(0);
+        expect(charCells('a')).toBe(1);
+        expect(charCells('界')).toBe(2);
+        expect(charCells(DIM_ON)).toBe(0);
+        expect(charCells(DIM_OFF)).toBe(0);
     });
 
     it('pads a wide glyph off a row edge in grids and newspaper columns', () => {
@@ -178,7 +158,6 @@ function assertCapacityMatchesDraw(shape, corpus) {
     expect(result.imageTexts.length).toBeGreaterThan(0);
 
     const geo = frameGrid(shape);
-    const wideCells = usesWideCells(shape);
     const columnOffset = (geo.cols + DOC_GUTTER) * shape.cellWidth;
     const lastColumn = shape.columns === 2 ? 1 : 0;
 
@@ -188,11 +167,11 @@ function assertCapacityMatchesDraw(shape, corpus) {
         const drawn = drawMicrofichePage(pageText, shape, factory.canvasFactory);
 
         expect(drawn.cells.map((cell) => cell.ch).join('')).toBe(glyphText);
-        const expectedCells = [...glyphText].reduce((sum, ch) => sum + charCells(ch, wideCells), 0);
+        const expectedCells = [...glyphText].reduce((sum, ch) => sum + charCells(ch), 0);
         expect(drawn.cells.length).toBe(expectedCells);
 
         for (const cell of drawn.cells) {
-            const units = charCells(cell.ch, wideCells);
+            const units = charCells(cell.ch);
             const column = Math.floor(cell.x / columnOffset);
             const col = Math.round((cell.x - column * columnOffset) / shape.cellWidth);
             expect(column).toBeGreaterThanOrEqual(0);

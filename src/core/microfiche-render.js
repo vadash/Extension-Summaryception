@@ -5,13 +5,7 @@
 
 import { DIM_OFF, DIM_ON } from './microfiche-normalize.js';
 import { getMicroficheFont } from './microfiche-font-cache.js';
-import {
-    DOC_GUTTER,
-    charCells,
-    frameGrid,
-    nextCell,
-    usesWideCells,
-} from './microfiche-geometry.js';
+import { DOC_GUTTER, charCells, frameGrid, nextCell } from './microfiche-geometry.js';
 
 // Newline runs folded to one full-ink cell by the slice-1 normalizer.
 const FULL_BLOCK = '█';
@@ -58,7 +52,6 @@ function endsSentence(ch, next, doc) {
  * @typedef {object} MicroficheLayout
  * @property {MicroficheLaidCell[]} cells - Laid-out cells in draw order.
  * @property {boolean} doc - Whether newspaper columns split the grid.
- * @property {boolean} wideCells - Whether wide glyphs span two cells.
  * @property {boolean} blackInk - Whether the shape prints plain black ink.
  * @property {number} cols - Printable cells per row (per column for docs).
  * @property {number} rows - Printable text lines per frame.
@@ -96,7 +89,7 @@ function takeInk(layout, ch) {
  * @returns {boolean} False when the grid is full.
  */
 function placeCell(layout, ch, ink) {
-    const units = charCells(ch, layout.wideCells);
+    const units = charCells(ch);
     const cell = nextCell(layout.cursor, units, layout.cols, layout.doc);
     layout.cursor = cell + units;
     if (layout.doc) {
@@ -136,7 +129,6 @@ function layoutPage(pageText, shape, cols, rows) {
     const layout = {
         cells: [],
         doc: shape.columns === 2,
-        wideCells: usesWideCells(shape),
         blackInk: shape.variant !== 'sent',
         cols,
         rows,

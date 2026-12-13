@@ -9,7 +9,6 @@ import { isWideCodePoint } from './microfiche-wide.js';
  * @property {'5x8' | '8x8' | '6x12' | '8x13'} font - Bitmap cell family.
  * @property {number} cellWidth - Target cell advance in pixels.
  * @property {number} cellHeight - Target cell pitch in pixels.
- * @property {boolean} stretch - Lanczos stretch when the cell differs.
  * @property {'bw' | 'sent'} variant - Ink: plain black or sentence hues.
  * @property {boolean} stopwordDim - Print stopwords in dim ink.
  * @property {1 | 2} columns - 1 is a row-major grid, 2 is newspaper columns.
@@ -30,25 +29,14 @@ export const DOC_GUTTER = 3;
 
 /**
  * @param {string} ch - One Unicode character.
- * @param {boolean} wideCells - Whether wide glyphs span two cells.
  * @returns {number} Grid cells the character occupies.
  */
-export function charCells(ch, wideCells) {
+export function charCells(ch) {
     if (ch === DIM_ON || ch === DIM_OFF) {
         return 0;
     }
     const codePoint = ch.codePointAt(0);
-    return wideCells && codePoint !== undefined && isWideCodePoint(codePoint) ? 2 : 1;
-}
-
-/**
- * Bitmap glyphs span one cell, so a wide code point takes two cells in every
- * shape.
- * @param {Pick<MicroficheShape, 'font'>} _shape
- * @returns {boolean} True when wide code points take two cells.
- */
-export function usesWideCells(_shape) {
-    return true;
+    return codePoint !== undefined && isWideCodePoint(codePoint) ? 2 : 1;
 }
 
 /**
