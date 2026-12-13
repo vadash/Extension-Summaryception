@@ -19,12 +19,34 @@ import {
 import { initConnectionUI, syncConnectionPanels } from '../src/entry/ui-connection.js';
 import { getSettings } from '../src/foundation/settings.js';
 import { buildTriggerGaugeModel } from '../src/entry/ui-view-models.js';
+import { syncEnabledContent } from '../src/entry/ui.js';
 import { createJQueryHarness, installSummaryContext } from './test-helpers.js';
 
 vi.mock('../src/entry/ui.js', async (importOriginal) => ({
     ...(await importOriginal()),
     updateUI: vi.fn(),
 }));
+
+describe('disabled Auditor UI', () => {
+    it('hides Auditor controls even when the Advanced view requests continuity', () => {
+        const dom = createJQueryHarness();
+        globalThis.$ = dom.$;
+
+        syncEnabledContent({
+            off: false,
+            easyPanel: false,
+            advancedPanel: true,
+            continuitySection: true,
+            stop: true,
+            resume: false,
+        });
+
+        expect(dom.element('#sc_continuity_section').isVisible()).toBe(false);
+        expect(dom.element('#sc_continuity_connections').isVisible()).toBe(false);
+        expect(dom.element('[data-sc-prompt-tab="auditor"]').isVisible()).toBe(false);
+        expect(dom.element('#sc_enabled_content').isVisible()).toBe(true);
+    });
+});
 
 describe('context limit and trigger gauge UI models', () => {
     it('builds the context preview estimates from token budgets and defaults', () => {
