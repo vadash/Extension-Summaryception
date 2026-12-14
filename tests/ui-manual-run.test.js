@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindManualRunControls } from '../src/entry/ui-manual-run.js';
-import { createJQueryHarness, installSummaryContext, makeToastrMock } from './test-helpers.js';
+import { installJQueryDom, installSummaryContext, makeToastrMock } from './test-helpers.js';
 
 const summarizerMocks = vi.hoisted(() => ({
     describeManualRun: vi.fn(),
@@ -18,6 +18,19 @@ function makeIdleQueue() {
     return { isBusy: () => false, stop: vi.fn() };
 }
 
+function installManualDom() {
+    const dom = installJQueryDom({
+        html: '<button id="sc_force_summarize" type="button"></button>',
+    });
+    return { dom, button: dom.$('#sc_force_summarize') };
+}
+
+async function clickForce(button) {
+    button.trigger('click');
+    await vi.waitFor(() => expect(summarizerMocks.runManual).toHaveBeenCalled());
+    await vi.waitFor(() => expect(button.prop('disabled')).toBe(false));
+}
+
 describe('manual run failure handling', () => {
     let dom;
     let button;
@@ -25,17 +38,15 @@ describe('manual run failure handling', () => {
     beforeEach(() => {
         installSummaryContext();
         globalThis.toastr = makeToastrMock();
-        globalThis.document = {};
-        dom = createJQueryHarness();
-        globalThis.$ = dom.$;
+        ({ dom, button } = installManualDom());
         summarizerMocks.describeManualRun.mockResolvedValue({ ready: true, backlog: 2 });
         summarizerMocks.runManual.mockRejectedValue(new Error('provider exploded'));
         bindManualRunControls({ notify: null, manualRunnerDeps: { queue: makeIdleQueue() } });
-        button = dom.element('#sc_force_summarize');
     });
 
     afterEach(() => {
-        delete globalThis.document;
+        dom?.cleanup();
+        dom = undefined;
     });
 
     it('logs a failed manual run, shows an error toast, and restores the button', async () => {
@@ -43,7 +54,7 @@ describe('manual run failure handling', () => {
             expect(button.prop('disabled')).toBe(true);
             throw new Error('provider exploded');
         });
-        await dom.trigger('click', '#sc_force_summarize', button);
+        await clickForce(button);
 
         expect(summarizerMocks.runManual).toHaveBeenCalledTimes(1);
         expect(globalThis.summaryceptionFoundationMocks.logger.error).toHaveBeenCalled();
@@ -59,16 +70,14 @@ describe('manual run outcome notices', () => {
     beforeEach(() => {
         installSummaryContext();
         globalThis.toastr = makeToastrMock();
-        globalThis.document = {};
-        dom = createJQueryHarness();
-        globalThis.$ = dom.$;
+        ({ dom, button } = installManualDom());
         summarizerMocks.describeManualRun.mockResolvedValue({ ready: true, backlog: 2 });
         bindManualRunControls({ notify: null, manualRunnerDeps: { queue: makeIdleQueue() } });
-        button = dom.element('#sc_force_summarize');
     });
 
     afterEach(() => {
-        delete globalThis.document;
+        dom?.cleanup();
+        dom = undefined;
     });
 
     it('renders the notice the outcome status selects', async () => {
@@ -79,7 +88,7 @@ describe('manual run outcome notices', () => {
             totalBatches: 4,
         });
 
-        await dom.trigger('click', '#sc_force_summarize', button);
+        await clickForce(button);
 
         expect(globalThis.toastr.warning).toHaveBeenCalledTimes(1);
         expect(globalThis.toastr.success).not.toHaveBeenCalled();
@@ -94,7 +103,7 @@ describe('manual run outcome notices', () => {
             totalBatches: 0,
         });
 
-        await dom.trigger('click', '#sc_force_summarize', button);
+        await clickForce(button);
 
         expect(globalThis.toastr.info).toHaveBeenCalledTimes(2);
         expect(button.prop('disabled')).toBe(false);
@@ -108,7 +117,7 @@ describe('manual run outcome notices', () => {
             totalBatches: 0,
         });
 
-        await dom.trigger('click', '#sc_force_summarize', button);
+        await clickForce(button);
 
         expect(globalThis.toastr.success).not.toHaveBeenCalled();
         expect(globalThis.toastr.warning).not.toHaveBeenCalled();

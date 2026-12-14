@@ -1,79 +1,94 @@
+import { readFileSync } from 'node:fs';
+
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DIM_OFF, DIM_ON, normalize } from '../src/core/microfiche-normalize.js';
 import { DOC_GUTTER, charCells, frameGrid, nextCell } from '../src/core/microfiche-layout.js';
-import { buildMicrofichePageTexts, resolveMicroficheShape } from '../src/core/microfiche-layout.js';
+import { buildMicrofichePageTexts } from '../src/core/microfiche-layout.js';
+import {
+    MICROFICHE_FONT_FILES,
+    MICROFICHE_FONT_NAMES,
+    parseMicroficheFont,
+} from '../src/core/microfiche-fonts.js';
+import { renderMicrofichePages } from '../src/core/microfiche-pages.js';
 import { drawMicrofichePage } from '../src/core/microfiche-render.js';
 import { installTestMicroficheFonts } from './test-helpers.js';
+import { geminiShape, glyphPixels, makeFakeFactory } from './helpers/microfiche-fixtures.js';
 
-// One layout truth: the frame table, the cell rules, and the draw walk agree
-// cell-for-cell. Appearance assertions pin the visible blit structure only;
-// PNG bytes are never compared.
+// Font bits, the frame table, and the draw walk agree cell-for-cell. Appearance
+// assertions pin the visible blit structure only; PNG bytes are never compared.
 
 beforeAll(() => {
     installTestMicroficheFonts();
 });
 
-const GEMINI_KNOBS = {
-    microficheFont: '8x8',
-    microficheCellWidth: 8,
-    microficheCellHeight: 22,
-    microficheVariant: 'bw',
-    microficheStopwordDim: false,
-    microficheColumns: 1,
-    microficheLineRepeat: 1,
-    microficheFrameSize: 2048,
-};
+const FONT_DIR = new URL('../fonts/', import.meta.url);
+const parsed = new Map();
 
-function geminiShape(overrides = {}) {
-    return { ...resolveMicroficheShape(GEMINI_KNOBS), ...overrides };
+function loadFont(name) {
+    if (!parsed.has(name)) {
+        const source = readFileSync(new URL(MICROFICHE_FONT_FILES[name], FONT_DIR), 'utf8');
+        parsed.set(name, parseMicroficheFont(name, source));
+    }
+    return parsed.get(name);
 }
+
+describe('parseMicroficheFont', () => {
+    it('loads every bundled font with usable Latin glyphs', () => {
+        for (const name of MICROFICHE_FONT_NAMES) {
+            const font = loadFont(name);
+            expect(font.cellWidth).toBeGreaterThan(0);
+            expect(font.cellHeight).toBeGreaterThan(0);
+            expect(font.glyphs.get(65).rows.some((row) => row !== 0)).toBe(true);
+        }
+    });
+
+    it('parses BDF metrics and glyph bits from CRLF source', () => {
+        const bdf = [
+            'STARTFONT 2.1',
+            'FONTBOUNDINGBOX 5 8 0 -1',
+            'FONT_ASCENT 7',
+            'STARTCHAR A',
+            'ENCODING 65',
+            'BBX 5 8 0 -1',
+            'BITMAP',
+            '00',
+            '60',
+            '90',
+            '90',
+            'F0',
+            '90',
+            '90',
+            '00',
+            'ENDCHAR',
+            'ENDFONT',
+        ].join('\r\n');
+        const font = parseMicroficheFont('5x8', bdf);
+        expect(font).toMatchObject({ cellWidth: 5, cellHeight: 8, ascent: 7 });
+        expect(font.glyphs.get(0x41)).toEqual({
+            width: 5,
+            height: 8,
+            xOffset: 0,
+            yOffset: -1,
+            rows: [0x00, 0x60, 0x90, 0x90, 0xf0, 0x90, 0x90, 0x00],
+        });
+    });
+
+    it('parses HEX code points and bitmap rows from CRLF source', () => {
+        const font = parseMicroficheFont('8x8', '00041:183C66667E666600\r\n');
+        expect(font).toMatchObject({ cellWidth: 8, cellHeight: 8, ascent: 7 });
+        expect(font.glyphs.get(0x41)).toEqual({
+            width: 8,
+            height: 8,
+            xOffset: 0,
+            yOffset: -1,
+            rows: [0x18, 0x3c, 0x66, 0x66, 0x7e, 0x66, 0x66, 0x00],
+        });
+    });
+});
 
 function stripDimMarkers(text) {
     return String(text).split(DIM_ON).join('').split(DIM_OFF).join('');
-}
-
-function makeRecordingFactory() {
-    const calls = [];
-    const canvases = [];
-    function canvasFactory(width, height) {
-        const pageIndex = canvases.length;
-        const canvas = {
-            width,
-            height,
-            toDataURL: (mime) => `data:image/png;fake:${pageIndex}:${mime}`,
-        };
-        const ctx = {
-            fillStyle: '#000000',
-            fillRect(x, y, w, h) {
-                calls.push({
-                    type: 'fillRect',
-                    x,
-                    y,
-                    w,
-                    h,
-                    fillStyle: ctx.fillStyle,
-                    page: pageIndex,
-                });
-            },
-        };
-        canvases.push({ canvas, ctx, width, height });
-        return { canvas, ctx };
-    }
-    return { canvasFactory, calls, canvases };
-}
-
-/**
- * @param {{ calls: Array<{ type: string, x?: number, y?: number, w?: number, h?: number, fillStyle?: string, page?: number }> }} factory
- * @returns {Array<{ x: number, y: number, fillStyle: string, page: number }>} One-pixel glyph blits.
- */
-function glyphPixels(factory) {
-    return factory.calls
-        .filter((call) => call.type === 'fillRect' && call.w === 1 && call.h === 1)
-        .map(
-            (call) =>
-                /** @type {{ x: number, y: number, fillStyle: string, page: number }} */ (call),
-        );
 }
 
 const EDGE_CORPUS = [
@@ -160,7 +175,7 @@ function assertCapacityMatchesDraw(shape, corpus) {
 
     for (const pageText of result.imageTexts) {
         const glyphText = stripDimMarkers(pageText).split('\n').join('');
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         const drawn = drawMicrofichePage(pageText, shape, factory.canvasFactory);
 
         expect(drawn.cells.map((cell) => cell.ch).join('')).toBe(glyphText);
@@ -196,7 +211,7 @@ describe('microfiche capacity and draw parity', () => {
         const result = buildMicrofichePageTexts([EDGE_CORPUS], shape);
         const xs = [];
         for (const pageText of result.imageTexts) {
-            const factory = makeRecordingFactory();
+            const factory = makeFakeFactory();
             const drawn = drawMicrofichePage(pageText, shape, factory.canvasFactory);
             for (const cell of drawn.cells) {
                 if (cell.x >= secondColumnX) {
@@ -221,7 +236,7 @@ describe('microfiche capacity and draw parity', () => {
 
 describe('microfiche draw appearance', () => {
     it('draws through the injected factory with a hugging height and a 64px floor', () => {
-        const shortFactory = makeRecordingFactory();
+        const shortFactory = makeFakeFactory();
         const short = drawMicrofichePage('Hi', geminiShape(), shortFactory.canvasFactory);
         expect(short.width).toBe(2048);
         expect(short.height).toBe(64);
@@ -229,7 +244,7 @@ describe('microfiche draw appearance', () => {
         expect(shortFactory.canvases[0].height).toBe(64);
         expect(typeof document).toBe('undefined');
 
-        const tallFactory = makeRecordingFactory();
+        const tallFactory = makeFakeFactory();
         const tallText = `A${'.'.repeat(600)}`;
         const tall = drawMicrofichePage(tallText, geminiShape(), tallFactory.canvasFactory);
         expect(tall.height).toBeGreaterThan(64);
@@ -245,7 +260,7 @@ describe('microfiche draw appearance', () => {
             cellHeight: 8,
             frameSize: 64,
         });
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         const drawn = drawMicrofichePage('a', shape, factory.canvasFactory);
         expect(drawn.cells.map((cell) => cell.ch)).toEqual(['a']);
         const pixels = glyphPixels(factory);
@@ -266,7 +281,7 @@ describe('microfiche draw appearance', () => {
 
     it('keeps natural size and pads below the baseline on a taller cell', () => {
         const shape = geminiShape({ font: '8x13', cellWidth: 11, cellHeight: 16, frameSize: 64 });
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         drawMicrofichePage('A', shape, factory.canvasFactory);
         const pixels = glyphPixels(factory);
         expect(new Set(pixels.map((pixel) => pixel.y))).toEqual(
@@ -282,7 +297,7 @@ describe('microfiche draw appearance', () => {
         const result = buildMicrofichePageTexts([source], shape);
         expect(result.imageTexts).toEqual([source]);
 
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         const drawn = drawMicrofichePage(result.imageTexts[0], shape, factory.canvasFactory);
         expect(drawn.cells.map((cell) => cell.ch).join('')).toBe(source);
         const pixels = glyphPixels(factory);
@@ -294,7 +309,7 @@ describe('microfiche draw appearance', () => {
 
     it('paints a full-block cell as one solid cell rect', () => {
         const shape = geminiShape({ frameSize: 64, cellWidth: 8, cellHeight: 22 });
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         drawMicrofichePage('█', shape, factory.canvasFactory);
         expect(
             factory.calls.filter(
@@ -305,7 +320,7 @@ describe('microfiche draw appearance', () => {
 
     it('skips a cell whose code point has no glyph in the shape font', () => {
         const shape = geminiShape({ font: '8x13', cellWidth: 11, cellHeight: 16, frameSize: 64 });
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         const drawn = drawMicrofichePage('界', shape, factory.canvasFactory);
         expect(drawn.cells.map((cell) => cell.ch)).toEqual(['界']);
         expect(glyphPixels(factory)).toEqual([]);
@@ -313,7 +328,7 @@ describe('microfiche draw appearance', () => {
 
     it('places every glyph at its grid x and row y', () => {
         const shape = geminiShape({ frameSize: 64 });
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         drawMicrofichePage('abcdefghij', shape, factory.canvasFactory);
         const pixels = glyphPixels(factory);
         const firstRow = new Set(
@@ -328,12 +343,12 @@ describe('microfiche draw appearance', () => {
 
     it('cycles sentence hues only for the sent variant', () => {
         const text = 'Hello world. Again here.';
-        const bwFactory = makeRecordingFactory();
+        const bwFactory = makeFakeFactory();
         drawMicrofichePage(text, geminiShape({ variant: 'bw' }), bwFactory.canvasFactory);
         const bwInks = new Set(glyphPixels(bwFactory).map((call) => call.fillStyle));
         expect(bwInks.size).toBe(1);
 
-        const sentFactory = makeRecordingFactory();
+        const sentFactory = makeFakeFactory();
         drawMicrofichePage(text, geminiShape({ variant: 'sent' }), sentFactory.canvasFactory);
         const sentInks = new Set(glyphPixels(sentFactory).map((call) => call.fillStyle));
         expect(sentInks.size).toBeGreaterThan(1);
@@ -341,7 +356,7 @@ describe('microfiche draw appearance', () => {
 
     it('prints dim spans in dim ink', () => {
         // Cells: t 0, h 8, e 16, space 24, c 32, a 40, t 48.
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         drawMicrofichePage(`${DIM_ON}the${DIM_OFF} cat`, geminiShape(), factory.canvasFactory);
         const pixels = glyphPixels(factory);
         const dim = pixels.filter((pixel) => pixel.fillStyle === '#808080');
@@ -353,7 +368,7 @@ describe('microfiche draw appearance', () => {
     });
 
     it('paints a highlight band only when lines repeat', () => {
-        const onceFactory = makeRecordingFactory();
+        const onceFactory = makeFakeFactory();
         drawMicrofichePage('Hello', geminiShape({ lineRepeat: 1 }), onceFactory.canvasFactory);
         expect(
             onceFactory.calls.some(
@@ -361,7 +376,7 @@ describe('microfiche draw appearance', () => {
             ),
         ).toBe(false);
 
-        const repeatFactory = makeRecordingFactory();
+        const repeatFactory = makeFakeFactory();
         const repeatShape = geminiShape({ lineRepeat: 2, frameSize: 64 });
         drawMicrofichePage('Hello', repeatShape, repeatFactory.canvasFactory);
         const bands = repeatFactory.calls.filter(
@@ -380,8 +395,62 @@ describe('microfiche draw appearance', () => {
         for (let index = 0; index < geo.rows + 2; index += 1) {
             lines.push(`w${index}`);
         }
-        const factory = makeRecordingFactory();
+        const factory = makeFakeFactory();
         drawMicrofichePage(lines.join('\n'), shape, factory.canvasFactory);
         expect(glyphPixels(factory).some((call) => call.x >= secondColumnX)).toBe(true);
     });
+});
+
+describe('microfiche renderMicrofichePages', () => {
+    it('keeps input order and calls toDataURL on the injected canvas', () => {
+        const factory = makeFakeFactory();
+        const pages = renderMicrofichePages(
+            ['AAA first', 'BBB second'],
+            geminiShape(),
+            factory.canvasFactory,
+        );
+        expect(pages.map((page) => page.text)).toEqual(['AAA first', 'BBB second']);
+        expect(factory.canvases.length).toBe(2);
+        const dataCalls = factory.calls.filter((call) => call.type === 'toDataURL');
+        expect(dataCalls.map((call) => call.mime)).toEqual(['image/png', 'image/png']);
+        expect(dataCalls.map((call) => call.page)).toEqual([0, 1]);
+        const glyphCalls = glyphPixels(factory);
+        const firstPageLast = glyphCalls.map((call) => call.page).lastIndexOf(0);
+        const secondPageFirst = glyphCalls.map((call) => call.page).indexOf(1);
+        expect(firstPageLast).toBeGreaterThan(-1);
+        expect(firstPageLast).toBeLessThan(secondPageFirst);
+        for (const page of pages) {
+            expect(typeof page.dataUrl).toBe('string');
+        }
+    });
+
+    it.each([
+        ['5x8', 'bw', false, 1, 1, 1568],
+        ['5x8', 'sent', true, 2, 2, 2048],
+        ['8x8', 'bw', true, 1, 2, 2048],
+        ['8x8', 'sent', false, 2, 1, 1568],
+        ['6x12', 'bw', false, 2, 2, 1568],
+        ['6x12', 'sent', true, 1, 1, 2048],
+        ['8x13', 'bw', true, 2, 1, 2048],
+        ['8x13', 'sent', false, 1, 2, 1568],
+    ])(
+        'draws %s/%s dim=%s columns=%s repeat=%s frame=%s in order',
+        (font, variant, stopwordDim, columns, lineRepeat, frameSize) => {
+            const texts = ['A one two three', 'B four five six'];
+            const factory = makeFakeFactory();
+            const pages = renderMicrofichePages(
+                texts,
+                geminiShape({ font, variant, stopwordDim, columns, lineRepeat, frameSize }),
+                factory.canvasFactory,
+            );
+            expect(pages.map((page) => page.text)).toEqual(texts);
+            expect(factory.canvases.map(({ width }) => width)).toEqual([frameSize, frameSize]);
+            for (const { height } of factory.canvases) {
+                expect(height).toBeGreaterThan(0);
+                expect(height).toBeLessThanOrEqual(frameSize);
+            }
+            expect(glyphPixels(factory).some((pixel) => pixel.page === 0)).toBe(true);
+            expect(glyphPixels(factory).some((pixel) => pixel.page === 1)).toBe(true);
+        },
+    );
 });

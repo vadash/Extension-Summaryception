@@ -23,6 +23,7 @@
         "useDefaultPatterns": true,
         "customPatterns": [
             "docs/**",
+            "src/**",
             "README.md",
             "LICENSE",
             ".gitignore",

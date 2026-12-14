@@ -8,7 +8,6 @@ import {
 import { MEMORY_MODES, defaultSettings } from '../src/foundation/constants.js';
 import { getEffectiveSettings } from '../src/foundation/settings.js';
 import { buildInjection } from '../src/core/memory-injection.js';
-import { resolveMicroficheShape } from '../src/core/microfiche-layout.js';
 import { createMicrofichePageSource } from '../src/core/microfiche-pages.js';
 import {
     extractMicroficheMarkers,
@@ -25,18 +24,7 @@ import {
     makeMessages,
     makeSummaryStore,
 } from './test-helpers.js';
-
-const GEMINI_KNOBS = {
-    microficheFont: '8x8',
-    microficheCellWidth: 8,
-    microficheCellHeight: 22,
-    microficheStretch: false,
-    microficheVariant: 'bw',
-    microficheStopwordDim: false,
-    microficheColumns: 1,
-    microficheLineRepeat: 1,
-    microficheFrameSize: 2048,
-};
+import { geminiShape, makeFakeFactory } from './helpers/microfiche-fixtures.js';
 
 const MICROFICHE_SETTINGS = {
     memoryMode: MEMORY_MODES.MICROFICHE,
@@ -48,7 +36,7 @@ const MICROFICHE_SETTINGS = {
     microficheFrameSize: 512,
 };
 
-function makePlan(imageTexts, shape = resolveMicroficheShape(GEMINI_KNOBS)) {
+function makePlan(imageTexts, shape = geminiShape()) {
     return { shape, imageTexts };
 }
 
@@ -59,45 +47,6 @@ function makeFakeRenderer() {
         return { dataUrl: `data:fake:${text}`, text };
     }
     return { renderPage, calls };
-}
-
-function makeFakeCanvas() {
-    return {
-        width: 0,
-        height: 0,
-        toDataURL(mime) {
-            return `data:image/png;fake:${this.width}x${this.height}:${mime}`;
-        },
-    };
-}
-
-function makeFakeContext(calls, pageIndex) {
-    const ctx = {
-        fillStyle: '#000000',
-        fillRect(x, y, w, h) {
-            calls.push({ type: 'fillRect', x, y, w, h, fillStyle: ctx.fillStyle, page: pageIndex });
-        },
-    };
-    return ctx;
-}
-
-function makeFakeFactory() {
-    const calls = [];
-    const canvases = [];
-    function canvasFactory(width, height) {
-        const pageIndex = canvases.length;
-        const canvas = makeFakeCanvas();
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = makeFakeContext(calls, pageIndex);
-        canvas.toDataURL = (mime) => {
-            calls.push({ type: 'toDataURL', mime, page: pageIndex });
-            return `data:image/png;fake:page${pageIndex}:${canvas.width}x${canvas.height}`;
-        };
-        canvases.push({ canvas, ctx, width, height });
-        return { canvas, ctx };
-    }
-    return { canvasFactory, calls, canvases };
 }
 
 function installMicroficheContext({ layers, setExtensionPrompt, settings, chat } = {}) {
@@ -205,7 +154,7 @@ describe('microfiche page source', () => {
 
     it('keeps pixels when the plan repeats and re-renders on geometry change, ignoring billing extras', () => {
         const texts = ['page zero', 'page one'];
-        const shape = resolveMicroficheShape(GEMINI_KNOBS);
+        const shape = geminiShape();
         const { renderPage, calls } = makeFakeRenderer();
         const source = createMicrofichePageSource({ renderPage });
 

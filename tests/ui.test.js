@@ -14,17 +14,35 @@ import { bindUIEvents } from '../src/entry/ui-events.js';
 import { syncEnabledContent } from '../src/entry/ui.js';
 import { initSettingsTabs } from '../src/entry/ui-events.js';
 import { updateSnippetBrowser } from '../src/entry/ui-snippets.js';
-import { createJQueryHarness, installSummaryContext } from './test-helpers.js';
+import { installJQueryDom, installSummaryContext } from './test-helpers.js';
 
 vi.mock('../src/entry/ui.js', async (importOriginal) => ({
     ...(await importOriginal()),
     updateUI: vi.fn(),
 }));
 
+let dom;
+
+function installDom(options) {
+    dom = installJQueryDom(options);
+    return dom;
+}
+
+afterEach(() => {
+    dom?.cleanup();
+    dom = undefined;
+});
+
 describe('enabled content chrome', () => {
     it('shows the remembered panel beside the Off banner while Off', () => {
-        const dom = createJQueryHarness();
-        globalThis.$ = dom.$;
+        const { $ } = installDom({
+            html: `
+                <div class="sc-settings">
+                    <div id="sc_off_content" style="display: none;"></div>
+                    <button id="sc_stop_summarize"></button>
+                </div>
+            `,
+        });
 
         syncEnabledContent({
             off: true,
@@ -33,23 +51,32 @@ describe('enabled content chrome', () => {
             resume: false,
         });
 
-        expect(dom.element('#sc_off_content').isVisible()).toBe(true);
-        expect(dom.element('.sc-settings').hasClass('sc-easy-mode')).toBe(false);
-        expect(dom.element('#sc_stop_summarize').isVisible()).toBe(false);
+        expect($('#sc_off_content').css('display')).not.toBe('none');
+        expect($('.sc-settings').hasClass('sc-easy-mode')).toBe(false);
+        expect($('#sc_stop_summarize').css('display')).toBe('none');
     });
 
     it('keeps shared settings editable across Easy, Advanced, and Off transitions', () => {
-        const dom = createJQueryHarness();
-        globalThis.$ = dom.$;
-        const panel = dom.element('.sc-tab-panel');
-        const settings = dom.element('.sc-settings');
-        const connection = dom.element('#summaryception_connection_settings');
+        const { $ } = installDom({
+            html: `
+                <div class="sc-settings">
+                    <div id="sc_off_content" style="display: none;"></div>
+                    <div class="sc-tab-panel"></div>
+                    <details id="summaryception_connection_settings"></details>
+                    <button id="sc_stop_summarize"></button>
+                    <button id="sc_resume_summarize" style="display: none;"></button>
+                </div>
+            `,
+        });
+        const panel = $('.sc-tab-panel');
+        const settings = $('.sc-settings');
+        const connection = $('#summaryception_connection_settings');
         for (const off of [false, true]) {
             syncEnabledContent({ off, easy: true, stop: !off, resume: false });
             expect(settings.hasClass('sc-easy-mode')).toBe(true);
             expect(panel.prop('hidden')).toBe(false);
             expect(connection.prop('open')).toBe(true);
-            expect(dom.element('#sc_off_content').isVisible()).toBe(off);
+            expect($('#sc_off_content').css('display') === 'none').toBe(!off);
 
             syncEnabledContent({ off, easy: false, stop: false, resume: !off });
             expect(settings.hasClass('sc-easy-mode')).toBe(false);
@@ -57,7 +84,7 @@ describe('enabled content chrome', () => {
             panel.addClass('active');
             syncEnabledContent({ off, easy: false, stop: false, resume: !off });
             expect(panel.prop('hidden')).toBe(false);
-            expect(dom.element('#sc_resume_summarize').isVisible()).toBe(!off);
+            expect($('#sc_resume_summarize').css('display') === 'none').toBe(off);
             panel.removeClass('active');
         }
     });
@@ -70,45 +97,46 @@ describe('live settings panels', () => {
         ['queuedTokenBudget', 12000, '12k'],
     ])('updates shared %s during slider input without waiting for blur', (key, value, label) => {
         installSummaryContext({ settings: { uiMode: 'easy' } });
-        const slider = 'input[type="range"][data-sc-slider-setting]';
-        const dom = createJQueryHarness({
-            attributes: {
-                [slider]: {
-                    type: 'range',
-                    id: 'sc_memory_token_budget',
-                    'data-sc-slider-setting': key,
-                    'data-sc-partner-input': '#sc_memory_token_budget_val',
-                },
-                '#sc_memory_token_budget': { type: 'range', id: 'sc_memory_token_budget' },
-                '#sc_memory_token_budget_val': { type: 'text' },
-            },
+        const { $ } = installDom({
+            html: `
+                <input type="range" id="sc_memory_token_budget"
+                    data-sc-slider-setting="${key}"
+                    data-sc-partner-input="#sc_memory_token_budget_val"
+                    min="4000" max="32000" step="1000" />
+                <input type="text" id="sc_memory_token_budget_val" />
+            `,
         });
-        globalThis.$ = dom.$;
-        globalThis.document = {};
         bindUIEvents({ notify: {}, gate: {}, queue: {}, manualRunnerDeps: {} });
-        dom.element('#sc_memory_token_budget').val(String(value));
-        dom.trigger('input', '#sc_memory_token_budget');
+
+        $('#sc_memory_token_budget').val(String(value)).trigger('input');
+
         expect(getSettings()[key]).toBe(value);
-        expect(dom.element('#sc_memory_token_budget_val').val()).toBe(label);
+        expect($('#sc_memory_token_budget_val').val()).toBe(label);
     });
 
     it('defers snippet rows until Memory opens and skips them in Easy mode', () => {
         installSummaryContext({ settings: { uiMode: 'advanced' } });
-        const button = '.sc-tab-button[data-sc-tab="memory"]';
-        const dom = createJQueryHarness();
-        globalThis.$ = dom.$;
-        globalThis.document = {};
-        const browser = dom.element('#sc_snippet_browser');
+        const { $ } = installDom({
+            html: `
+                <div class="sc-tab-list">
+                    <button class="sc-tab-button active" type="button" data-sc-tab="status">Status</button>
+                    <button class="sc-tab-button" type="button" data-sc-tab="memory">Memory</button>
+                </div>
+                <div class="sc-tab-panel active" data-sc-panel="status"></div>
+                <div class="sc-tab-panel" data-sc-panel="memory"></div>
+                <div id="sc_snippet_browser"></div>
+            `,
+        });
+        const browser = $('#sc_snippet_browser');
         updateSnippetBrowser();
-        expect(browser.children().length).toBe(0);
+        expect(browser.children()).toHaveLength(0);
         initSettingsTabs();
-        dom.element(button).data('sc-tab', 'memory');
-        dom.trigger('click', '.sc-tab-button', dom.element(button));
+        $('.sc-tab-button[data-sc-tab="memory"]').trigger('click');
         expect(browser.children().first().text()).toBe('No snippets to display.');
         browser.empty();
         installSummaryContext({ settings: { uiMode: 'easy' } });
         updateSnippetBrowser();
-        expect(browser.children().length).toBe(0);
+        expect(browser.children()).toHaveLength(0);
     });
 });
 
@@ -136,9 +164,6 @@ describe('data-attr setting binding engine', () => {
     beforeEach(() => {
         installSummaryContext({ settings: { debugMode: false, stripPatterns: [] } });
     });
-    afterEach(() => {
-        delete globalThis.document;
-    });
 
     it('reads textarea content as trimmed non-empty lines', () => {
         expect(readLines({ val: () => '  foo\n\n  bar \n   \nbaz' })).toEqual([
@@ -150,37 +175,26 @@ describe('data-attr setting binding engine', () => {
     });
 
     it('binds checkbox settings from data attributes on change and syncs at bind time', () => {
-        const dom = createJQueryHarness({
-            attributes: {
-                '#sc_debug_mode': { type: 'checkbox', 'data-sc-setting': 'debugMode' },
-            },
+        const { $ } = installDom({
+            html: '<input type="checkbox" id="sc_debug_mode" data-sc-setting="debugMode" />',
         });
-        globalThis.$ = dom.$;
 
         bindDataSettingElements('#sc_debug_mode', { eventName: 'change' });
 
-        expect(dom.element('#sc_debug_mode').prop('checked')).toBe(false);
-        expect(() => dom.trigger('input', '#sc_debug_mode')).toThrow(
-            'No handler registered for input',
-        );
-        dom.element('#sc_debug_mode').prop('checked', true);
-        dom.trigger('change', '#sc_debug_mode');
+        expect($('#sc_debug_mode').prop('checked')).toBe(false);
+        $('#sc_debug_mode').trigger('input');
+        expect(getSettings().debugMode).toBe(false);
+        $('#sc_debug_mode').prop('checked', true).trigger('change');
         expect(getSettings().debugMode).toBe(true);
     });
 
     it('binds lines and plain string settings from their declared data types', () => {
-        const dom = createJQueryHarness({
-            attributes: {
-                '#sc_strip_patterns': {
-                    'data-sc-setting': 'stripPatterns',
-                    'data-sc-type': 'lines',
-                },
-                '#sc_custom_memory_position': {
-                    'data-sc-setting': 'customMemoryPosition',
-                },
-            },
+        const { $ } = installDom({
+            html: `
+                <textarea id="sc_strip_patterns" data-sc-setting="stripPatterns" data-sc-type="lines"></textarea>
+                <input id="sc_custom_memory_position" data-sc-setting="customMemoryPosition" />
+            `,
         });
-        globalThis.$ = dom.$;
         const afterSave = vi.fn();
 
         bindDataSettingElements('#sc_strip_patterns, #sc_custom_memory_position', {
@@ -188,118 +202,85 @@ describe('data-attr setting binding engine', () => {
             afterSave,
         });
 
-        dom.element('#sc_strip_patterns').val('  foo\n\nbar ');
-        dom.trigger('change', '#sc_strip_patterns');
-        dom.element('#sc_custom_memory_position').val('in_prompt');
-        dom.trigger('change', '#sc_custom_memory_position');
+        $('#sc_strip_patterns').val('  foo\n\nbar ').trigger('change');
+        $('#sc_custom_memory_position').val('in_prompt').trigger('change');
         expect(getSettings().stripPatterns).toEqual(['foo', 'bar']);
         expect(getSettings().customMemoryPosition).toBe('in_prompt');
         expect(afterSave).toHaveBeenCalledTimes(2);
     });
 
     it('clamps slider writes to SLIDER_LIMITS bounds, not the template attributes', () => {
-        const dom = createJQueryHarness({
-            attributes: {
-                'input[type="range"][data-sc-slider-setting]': {
-                    type: 'range',
-                    id: 'sc_memory_token_budget',
-                    'data-sc-slider-setting': 'memoryTokenBudget',
-                    'data-sc-partner-input': '#sc_memory_token_budget_val',
-                },
-                '#sc_memory_token_budget': {
-                    type: 'range',
-                    id: 'sc_memory_token_budget',
-                    // The stale max is intentional: the template says 16000, but
-                    // SLIDER_LIMITS.memoryTokenBudget.MAX is 32000.
-                    min: '4000',
-                    max: '16000',
-                    step: '1000',
-                },
-                '#sc_memory_token_budget_val': { type: 'text' },
-            },
+        const { $ } = installDom({
+            html: `
+                <input type="range" id="sc_memory_token_budget"
+                    data-sc-slider-setting="memoryTokenBudget"
+                    data-sc-partner-input="#sc_memory_token_budget_val"
+                    min="4000" max="16000" step="1000" />
+                <input type="text" id="sc_memory_token_budget_val" />
+            `,
         });
-        globalThis.$ = dom.$;
-        globalThis.document = {};
 
         bindSliderSettingPairs();
 
-        dom.element('#sc_memory_token_budget_val').val('24k');
-        dom.trigger('change', '#sc_memory_token_budget_val');
+        $('#sc_memory_token_budget_val').val('24k').trigger('change');
         expect(getSettings().memoryTokenBudget).toBe(24000);
 
-        dom.element('#sc_memory_token_budget_val').val('99k');
-        dom.trigger('change', '#sc_memory_token_budget_val');
+        $('#sc_memory_token_budget_val').val('99k').trigger('change');
         expect(getSettings().memoryTokenBudget).toBe(32000);
     });
 
     it('round-trips slider writes when the template attributes match the declared bounds', () => {
-        const dom = createJQueryHarness({
-            attributes: {
-                'input[type="range"][data-sc-slider-setting]': {
-                    type: 'range',
-                    id: 'sc_memory_token_budget',
-                    'data-sc-slider-setting': 'memoryTokenBudget',
-                    'data-sc-partner-input': '#sc_memory_token_budget_val',
-                },
-                '#sc_memory_token_budget': {
-                    type: 'range',
-                    id: 'sc_memory_token_budget',
-                    min: '4000',
-                    max: '32000',
-                    step: '1000',
-                },
-                '#sc_memory_token_budget_val': { type: 'text' },
-            },
+        const { $ } = installDom({
+            html: `
+                <input type="range" id="sc_memory_token_budget"
+                    data-sc-slider-setting="memoryTokenBudget"
+                    data-sc-partner-input="#sc_memory_token_budget_val"
+                    min="4000" max="32000" step="1000" />
+                <input type="text" id="sc_memory_token_budget_val" />
+            `,
         });
-        globalThis.$ = dom.$;
-        globalThis.document = {};
 
         bindSliderSettingPairs();
 
-        dom.element('#sc_memory_token_budget_val').val('24k');
-        dom.trigger('change', '#sc_memory_token_budget_val');
+        $('#sc_memory_token_budget_val').val('24k').trigger('change');
         expect(getSettings().memoryTokenBudget).toBe(24000);
-        expect(dom.element('#sc_memory_token_budget').val()).toBe(24000);
+        expect($('#sc_memory_token_budget').val()).toBe('24000');
     });
 });
 
 describe('Guard Mask gating', () => {
-    const MEMORY_MASK_ATTRS = {
-        '#sc_guard_mask_memory': { type: 'checkbox', 'data-sc-setting': 'guardMaskMemory' },
-    };
-
     beforeEach(() => {
         installSummaryContext({ settings: { guardMask: false, guardMaskMemory: true } });
     });
-    afterEach(() => {
-        delete globalThis.document;
-    });
 
     it('disables the memory mask while the main mask is off and keeps its stored value', () => {
-        const dom = createJQueryHarness({ attributes: MEMORY_MASK_ATTRS });
-        globalThis.$ = dom.$;
+        const { $ } = installDom({
+            html: '<input type="checkbox" id="sc_guard_mask_memory" data-sc-setting="guardMaskMemory" />',
+        });
 
         syncGuardMaskMemoryControl(false);
 
-        expect(dom.element('#sc_guard_mask_memory').prop('disabled')).toBe(true);
+        expect($('#sc_guard_mask_memory').prop('disabled')).toBe(true);
         expect(getSettings().guardMaskMemory).toBe(true);
     });
 
     it('enables the memory mask when the main mask is on', () => {
-        const dom = createJQueryHarness({ attributes: MEMORY_MASK_ATTRS });
-        globalThis.$ = dom.$;
+        const { $ } = installDom({
+            html: '<input type="checkbox" id="sc_guard_mask_memory" data-sc-setting="guardMaskMemory" />',
+        });
 
         syncGuardMaskMemoryControl(true);
 
-        expect(dom.element('#sc_guard_mask_memory').prop('disabled')).toBe(false);
+        expect($('#sc_guard_mask_memory').prop('disabled')).toBe(false);
     });
 });
 
 describe('Guard Mask model status indicator', () => {
     it('updates the supported verdict when the active model changes', () => {
-        const dom = createJQueryHarness();
-        globalThis.$ = dom.$;
-        const status = dom.element('#sc_guard_mask_model_status');
+        const { $ } = installDom({
+            html: '<small id="sc_guard_mask_model_status"></small>',
+        });
+        const status = $('#sc_guard_mask_model_status');
 
         syncGuardMaskModelStatus('Claude-Sonnet-4');
         expect(status.hasClass('sc-model-supported')).toBe(true);
@@ -311,89 +292,54 @@ describe('Guard Mask model status indicator', () => {
     });
 
     it('writes untrusted model names as text, never markup', () => {
-        const dom = createJQueryHarness();
-        globalThis.$ = dom.$;
+        const { $ } = installDom({
+            html: '<small id="sc_guard_mask_model_status"></small>',
+        });
         syncGuardMaskModelStatus('gpt-<b>4o</b>');
-        const status = dom.element('#sc_guard_mask_model_status');
+        const status = $('#sc_guard_mask_model_status');
         expect(status.text()).toContain('gpt-<b>4o</b>');
-        expect(status.html()).toBe('');
+        expect(status.children()).toHaveLength(0);
     });
 });
 
 describe('Guard Mask model status in the render pass', () => {
     const STATUS_ID = '#sc_guard_mask_model_status';
 
-    /**
-     * A chainable stand-in for the full settings DOM: every call is a no-op
-     * except captured `.text()` writes. Length reads stay zero so element
-     * lists like the snippet browser skip rendering.
-     * @returns {Map<string, string>} Text written per selector.
-     */
-    function installPhantomDom() {
-        const texts = new Map();
-        const make = (selector) => {
-            const api = new Proxy(
-                {},
-                {
-                    get(_target, key) {
-                        if (key === 'length') {
-                            return 0;
-                        }
-                        if (key === 'text') {
-                            return (value) => {
-                                texts.set(selector, value);
-                                return api;
-                            };
-                        }
-                        return () => api;
-                    },
-                },
-            );
-            return api;
-        };
-        globalThis.document = {};
-        globalThis.$ = (target) => make(String(target));
-        return texts;
-    }
-
-    afterEach(() => {
-        delete globalThis.$;
-        delete globalThis.document;
-    });
-
     async function renderUpdateUi(context) {
         installSummaryContext({ chat: [], ...context });
-        const texts = installPhantomDom();
+        const { $ } = installDom({ html: `<small id="sc_guard_mask_model_status"></small>` });
         const { updateUI } = await vi.importActual('../src/entry/ui.js');
         await updateUI();
-        return texts;
+        return $;
     }
 
     it('renders queued text and images without subtracting images twice', async () => {
-        const texts = installPhantomDom();
+        const { $ } = installDom({
+            html: '<span id="sc_trigger_budget_total"></span>',
+        });
         const { renderBudgetStatus } = await vi.importActual('../src/entry/ui.js');
         await renderBudgetStatus(
             { ...defaultSettings, queuedTokenBudget: 32000 },
             { queuedTokens: 5000, queuedImageTokens: 3000, queuedEstimated: false },
             { parts: [] },
         );
-        expect(texts.get('#sc_trigger_budget_total')).toBe('5k / 32k');
+        expect($('#sc_trigger_budget_total').text()).toBe('5k / 32k');
     });
 
     it('renders the live model name from an empty chat', async () => {
-        const texts = await renderUpdateUi({
+        const $ = await renderUpdateUi({
             getChatCompletionModel: () => 'Claude-Sonnet-4',
         });
 
-        expect(texts.get(STATUS_ID)).toContain('Claude-Sonnet-4');
+        expect($(STATUS_ID).text()).toContain('Claude-Sonnet-4');
     });
 
     it('renders a nonempty text-API connection status as unsupported', async () => {
-        const texts = await renderUpdateUi({
+        const $ = await renderUpdateUi({
             mainApi: 'textgenerationwebui',
             onlineStatus: 'no_connection',
         });
 
-        expect(texts.get(STATUS_ID)).toContain('no_connection');
+        expect($(STATUS_ID).text()).toContain('no_connection');
     });
 });

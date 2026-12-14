@@ -6,7 +6,7 @@ import { bindUIEvents } from '../src/entry/ui-events.js';
 import { syncPreservedMessageActions } from '../src/entry/preserved-message-actions.js';
 import { onAppReady } from '../src/entry/events.js';
 import {
-    createJQueryHarness,
+    installJQueryDom,
     deferred,
     installSummaryContext,
     makeForegroundGate,
@@ -18,6 +18,8 @@ import {
 } from './test-helpers.js';
 
 const PRESERVE_SELECTOR = '.sc-preserve-verbatim';
+const DIALOG_RESULTS = [];
+let activeDom = null;
 
 function installPopup(result) {
     const instances = [];
@@ -36,7 +38,13 @@ function installPopup(result) {
             return await result;
         }
     };
+    DIALOG_RESULTS.push(result);
     return instances;
+}
+
+function makeDom(options) {
+    activeDom = installJQueryDom(options);
+    return activeDom;
 }
 
 function setupActions({
@@ -48,9 +56,8 @@ function setupActions({
     ...host
 } = {}) {
     installSummaryContext({ chat, metadata: { summaryception: store }, settings, ...host });
-    const dom = createJQueryHarness({ messages: chat });
+    const dom = makeDom({ html: '<button id="sc_clear_memory"></button>', chat });
     globalThis.toastr = makeToastrMock();
-    globalThis.$ = dom.$;
     const queue = { isBusy: () => busy, request: async () => {} };
     const gate = makeForegroundGate().gate;
     const preservedApproval = makePreservedApproval({ gate, queue });
@@ -66,23 +73,27 @@ function setupActions({
     return { dom, queue, gate, store, deps, preservedApproval };
 }
 
-function clickPreserve(dom, index) {
-    const $action = dom.renderedMessages[index].$buttons.find(PRESERVE_SELECTOR);
-    return dom.trigger('click', PRESERVE_SELECTOR, $action.nodes[0]);
+async function clickPreserve(dom, index) {
+    const $action = dom.messages[index].$buttons.find(PRESERVE_SELECTOR);
+    $action.trigger('click');
+    await Promise.all(DIALOG_RESULTS.map((result) => Promise.resolve(result)));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 describe('Preserve verbatim message actions', () => {
     beforeEach(() => {
-        globalThis.document = {};
+        DIALOG_RESULTS.length = 0;
     });
 
     afterEach(() => {
         vi.restoreAllMocks();
-        delete globalThis.document;
+        vi.unstubAllGlobals();
+        activeDom?.cleanup();
+        activeDom = null;
+        DIALOG_RESULTS.length = 0;
         delete globalThis.$;
         delete globalThis.MutationObserver;
         delete globalThis.confirm;
-        vi.unstubAllGlobals();
     });
 
     it('approves the exact projected memory and persists its immutable snapshot', async () => {
@@ -116,7 +127,7 @@ describe('Preserve verbatim message actions', () => {
         await clickPreserve(dom, 2);
 
         expect(popups).toHaveLength(1);
-        const $preview = globalThis.$(popups[0].content.find('.sc-preserve-preview').nodes[0]);
+        const $preview = popups[0].content.find('.sc-preserve-preview');
         expect($preview.text()).toBe(
             'BEGIN\n' +
                 '[0-1@2024-07-04T16] Earlier\n' +
@@ -137,7 +148,7 @@ describe('Preserve verbatim message actions', () => {
         expect(getChatStore().mutationEpoch).toBe(1);
         expect(chat[2].mes).toBe('raw target');
         expect(chat[2].is_hidden).toBe(false);
-        const $action = dom.renderedMessages[2].$buttons.find(PRESERVE_SELECTOR);
+        const $action = dom.messages[2].$buttons.find(PRESERVE_SELECTOR);
         expect($action.prop('disabled')).toBe(true);
     });
 
@@ -156,19 +167,20 @@ describe('Preserve verbatim message actions', () => {
         expect(content.find('.sc-preserve-regex-depth').prop('checked')).toBe(true);
         expect(content.find('.sc-preserve-strip-cn').prop('checked')).toBe(true);
         expect(content.find('.sc-preserve-strip-tags').prop('checked')).toBe(false);
-        const previewText = () =>
-            globalThis.$(content.find('.sc-preserve-preview').nodes[0]).text();
+        const previewText = () => content.find('.sc-preserve-preview').text();
         expect(previewText()).not.toContain('漢');
         expect(previewText()).toContain('<marigold:whisper>B</marigold:whisper>');
 
         content.find('.sc-preserve-strip-tags').prop('checked', true);
-        dom.trigger('change', '<fieldset class="sc-preserve-options"></fieldset>');
+        content.find('.sc-preserve-options').trigger('change');
 
         await vi.waitFor(() => expect(previewText()).not.toContain('<marigold:whisper>'));
         expect(previewText()).toContain('A B');
         dialog.resolve(1);
         await clicking;
-        expect(getChatStore().preservedMessages[0].text).toBe('Assistant: A B');
+        await vi.waitFor(() =>
+            expect(getChatStore().preservedMessages[0].text).toBe('Assistant: A B'),
+        );
     });
 
     it('approves preservation when the host returns a fresh context wrapper per call', async () => {
@@ -201,9 +213,7 @@ describe('Preserve verbatim message actions', () => {
 
         expect(getChatStore().preservedMessages).toEqual([]);
         expect(getChatStore().mutationEpoch).toBe(0);
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(
-            false,
-        );
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(false);
     });
 
     it('does not commit when the chat changes while the dialog is open', async () => {
@@ -248,15 +258,17 @@ describe('Preserve verbatim message actions', () => {
         await vi.waitFor(() => expect(popups).toHaveLength(1));
         const content = popups[0].content;
         content.find('.sc-preserve-strip-tags').prop('checked', true);
-        dom.trigger('change', '<fieldset class="sc-preserve-options"></fieldset>');
+        content.find('.sc-preserve-options').trigger('change');
         await vi.waitFor(() => expect(regexProxy.applyRegexToMessage).toHaveBeenCalledTimes(2));
         dialog.resolve(1);
         releaseRerender();
         await clicking;
 
-        expect(getChatStore().preservedMessages).toEqual([
-            expect.objectContaining({ id: 'm0', text: 'Assistant: rerendered' }),
-        ]);
+        await vi.waitFor(() =>
+            expect(getChatStore().preservedMessages).toEqual([
+                expect.objectContaining({ id: 'm0', text: 'Assistant: rerendered' }),
+            ]),
+        );
         expect(getChatStore().mutationEpoch).toBe(1);
         expect(globalThis.toastr.warning).not.toHaveBeenCalled();
     });
@@ -286,13 +298,12 @@ describe('Preserve verbatim message actions', () => {
         const clicking = clickPreserve(dom, 0);
         await vi.waitFor(() => expect(popups).toHaveLength(1));
         const content = popups[0].content;
-        const previewText = () =>
-            globalThis.$(content.find('.sc-preserve-preview').nodes[0]).text();
+        const previewText = () => content.find('.sc-preserve-preview').text();
         content.find('.sc-preserve-strip-tags').prop('checked', true);
-        dom.trigger('change', '<fieldset class="sc-preserve-options"></fieldset>');
+        content.find('.sc-preserve-options').trigger('change');
         await vi.waitFor(() => expect(regexProxy.applyRegexToMessage).toHaveBeenCalledTimes(2));
         content.find('.sc-preserve-strip-cn').prop('checked', false);
-        dom.trigger('change', '<fieldset class="sc-preserve-options"></fieldset>');
+        content.find('.sc-preserve-options').trigger('change');
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(regexProxy.applyRegexToMessage).toHaveBeenCalledTimes(2);
         releaseSlow();
@@ -301,9 +312,11 @@ describe('Preserve verbatim message actions', () => {
         dialog.resolve(1);
         await clicking;
 
-        expect(getChatStore().preservedMessages).toEqual([
-            expect.objectContaining({ id: 'm0', text: 'Assistant: FAST RESULT' }),
-        ]);
+        await vi.waitFor(() =>
+            expect(getChatStore().preservedMessages).toEqual([
+                expect.objectContaining({ id: 'm0', text: 'Assistant: FAST RESULT' }),
+            ]),
+        );
         expect(getChatStore().mutationEpoch).toBe(1);
     });
 
@@ -324,10 +337,9 @@ describe('Preserve verbatim message actions', () => {
         const clicking = clickPreserve(dom, 0);
         await vi.waitFor(() => expect(popups).toHaveLength(1));
         const content = popups[0].content;
-        const previewText = () =>
-            globalThis.$(content.find('.sc-preserve-preview').nodes[0]).text();
+        const previewText = () => content.find('.sc-preserve-preview').text();
         content.find('.sc-preserve-strip-tags').prop('checked', true);
-        dom.trigger('change', '<fieldset class="sc-preserve-options"></fieldset>');
+        content.find('.sc-preserve-options').trigger('change');
         await vi.waitFor(() =>
             expect(previewText()).toBe('Preview update failed. Choose No and try again.'),
         );
@@ -347,8 +359,7 @@ describe('Preserve verbatim message actions', () => {
             makeMessage({ scId: 'system', isSystem: true }),
         ];
         installSummaryContext({ chat });
-        const dom = createJQueryHarness({ messages: chat });
-        globalThis.$ = dom.$;
+        const dom = makeDom({ chat });
         const queue = { isBusy: () => false, request: async () => {} };
         const gate = makeForegroundGate().gate;
         const deps = {
@@ -362,9 +373,9 @@ describe('Preserve verbatim message actions', () => {
         bindUIEvents(deps);
         bindUIEvents(deps);
 
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(1);
-        expect(dom.renderedMessages[1].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(1);
-        expect(dom.renderedMessages[2].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(1);
+        expect(dom.messages[1].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(1);
+        expect(dom.messages[2].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
     });
 
     it('does not render a dead action for empty or unidentified messages', () => {
@@ -374,15 +385,15 @@ describe('Preserve verbatim message actions', () => {
         const chat = [empty, unidentified];
         const { dom } = setupActions({ chat });
 
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
-        expect(dom.renderedMessages[1].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
+        expect(dom.messages[1].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
     });
 
     it('restores one action after the host rerenders a message', () => {
         const chat = [makeMessage({ scId: 'm0', mes: 'target' })];
         const { dom } = setupActions({ chat });
 
-        const $buttons = dom.renderedMessages[0].rerender();
+        const $buttons = dom.messages[0].rerender();
         syncPreservedMessageActions();
 
         expect($buttons.find(PRESERVE_SELECTOR)).toHaveLength(1);
@@ -401,22 +412,16 @@ describe('Preserve verbatim message actions', () => {
 
         expect(copy.sc_id).not.toBe(original.sc_id);
         expect(getChatStore().preservedMessages).toHaveLength(1);
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(
-            true,
-        );
-        expect(dom.renderedMessages[1].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(
-            false,
-        );
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(true);
+        expect(dom.messages[1].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(false);
 
         chat.shift();
         await onAppReady({ gate, queue });
 
         expect(getChatStore().preservedMessages).toEqual([]);
         expect(getChatStore().mutationEpoch).toBe(1);
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(
-            false,
-        );
-        expect(dom.renderedMessages[1].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(false);
+        expect(dom.messages[1].$buttons.find(PRESERVE_SELECTOR)).toHaveLength(0);
     });
 
     it('shows memory handoff state without a toast', () => {
@@ -425,7 +430,7 @@ describe('Preserve verbatim message actions', () => {
             preservedMessages: [{ id: 'm0', text: 'Assistant: target', handedOff: false }],
         });
         const { dom } = setupActions({ chat, store });
-        const $action = dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR);
+        const $action = dom.messages[0].$buttons.find(PRESERVE_SELECTOR);
         const chatTitle = $action.attr('title');
         expect(chatTitle).toBeTruthy();
         expect($action.prop('disabled')).toBe(true);
@@ -530,9 +535,7 @@ describe('Preserve verbatim message actions', () => {
 
         await vi.waitFor(() => expect(getChatStore().preservedMessages).toEqual([]));
         expect(getChatStore().mutationEpoch).toBe(1);
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(
-            false,
-        );
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(false);
     });
 
     it('reconciles chat mutations when the host emits no lifecycle event', async () => {
@@ -542,7 +545,6 @@ describe('Preserve verbatim message actions', () => {
                 return true;
             }
         }
-        vi.stubGlobal('Element', MessageElement);
         const chat = [makeMessage({ scId: 'm0', mes: 'preserved' })];
         const store = makeSummaryStore({
             preservedMessages: [{ id: 'm0', text: 'Assistant: preserved', handedOff: false }],
@@ -550,8 +552,8 @@ describe('Preserve verbatim message actions', () => {
         setupActions({
             chat,
             store,
-            beforeBind(dom) {
-                globalThis.document.querySelector = () => dom.element('#chat')[0];
+            beforeBind() {
+                vi.stubGlobal('Element', MessageElement);
                 globalThis.MutationObserver = class {
                     constructor(callback) {
                         notifyMutation = callback;
@@ -586,7 +588,6 @@ describe('Preserve verbatim message actions', () => {
                     return null;
                 }
             }
-            vi.stubGlobal('Element', ChatElement);
             const chat = [makeMessage({ scId: 'm0', mes: 'preserved' })];
             const store = makeSummaryStore({
                 preservedMessages: [{ id: 'm0', text: 'Approved', handedOff: false }],
@@ -594,8 +595,8 @@ describe('Preserve verbatim message actions', () => {
             setupActions({
                 chat,
                 store,
-                beforeBind(dom) {
-                    globalThis.document.querySelector = () => dom.element('#chat')[0];
+                beforeBind() {
+                    vi.stubGlobal('Element', ChatElement);
                     globalThis.MutationObserver = class {
                         constructor(callback) {
                             notifyMutation = callback;
@@ -605,7 +606,7 @@ describe('Preserve verbatim message actions', () => {
                 },
             });
             chat.splice(0);
-            globalThis.document.body = { dataset: { generating: String(kind === 'generation') } };
+            globalThis.document.body.dataset.generating = String(kind === 'generation');
             notifyMutation([
                 {
                     type: 'childList',
@@ -638,17 +639,15 @@ describe('Preserve verbatim message actions', () => {
         const originalOrder = [...chat];
 
         chat.reverse();
-        dom.renderedMessages.forEach(({ $message }, renderedIndex) => {
+        dom.messages.forEach(({ $message }, renderedIndex) => {
             $message.attr('mesid', String(chat.indexOf(originalOrder[renderedIndex])));
         });
         syncPreservedMessageActions();
 
-        expect(
-            dom.renderedMessages.map(({ $buttons }) => $buttons.find(PRESERVE_SELECTOR).length),
-        ).toEqual([1, 1, 1]);
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(
-            true,
+        expect(dom.messages.map(({ $buttons }) => $buttons.find(PRESERVE_SELECTOR).length)).toEqual(
+            [1, 1, 1],
         );
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(true);
     });
 
     it('does nothing while foreground generation freezes prompt mutations', async () => {
@@ -673,12 +672,13 @@ describe('Preserve verbatim message actions', () => {
         const { dom, gate, queue } = setupActions({ chat, store });
         globalThis.confirm = vi.fn(() => true);
 
-        await dom.trigger('click', '#sc_clear_memory');
+        dom.$('#sc_clear_memory').trigger('click');
+        await vi.waitFor(() => {
+            expect(getChatStore().preservedMessages).toEqual([]);
+            expect(globalThis.toastr.success).toHaveBeenCalled();
+        });
         await onAppReady({ gate, queue });
 
-        expect(getChatStore().preservedMessages).toEqual([]);
-        expect(dom.renderedMessages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(
-            false,
-        );
+        expect(dom.messages[0].$buttons.find(PRESERVE_SELECTOR).prop('disabled')).toBe(false);
     });
 });

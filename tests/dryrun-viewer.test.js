@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     applyOutgoingRewriteToPreview,
@@ -17,15 +17,22 @@ import {
     formatMicroficheRawMarker,
 } from '../src/core/microfiche-transport.js';
 import {
-    createJQueryHarness,
+    installJQueryDom,
     installSummaryContext,
     makePreservedApproval,
     makeToastrMock,
 } from './test-helpers.js';
 
+let dom;
+
 const EVENT_NAME = 'chat_completion_prompt_ready';
 
 const PAGES = new Map([[0, { dataUrl: 'data:image/png;base64,PAGE0', text: 'PAGE ZERO TEXT' }]]);
+
+afterEach(() => {
+    dom?.cleanup();
+    dom = undefined;
+});
 
 /** Build one event source whose listeners a test can emit through. */
 function makeEventSource() {
@@ -626,8 +633,7 @@ describe('entry wiring', () => {
         installPromptHost({ eventSource });
         const ctx = globalThis.SillyTavern.getContext();
         globalThis.toastr = makeToastrMock();
-        globalThis.document = {};
-        globalThis.$ = createJQueryHarness().$;
+        dom = installJQueryDom();
         const raw = [{ role: 'system', content: `memory ${formatMicroficheMarker(0)} tail` }];
         ctx.generate = async () => {
             eventSource.emit(EVENT_NAME, { chat: raw, dryRun: true });

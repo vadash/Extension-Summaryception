@@ -14,54 +14,47 @@ import {
     syncSliderSettingPairs,
 } from '../src/entry/ui-bind.js';
 import {
-    createJQueryHarness,
+    installJQueryDom,
     installSummaryContext,
     makeForegroundGate,
     makePreservedApproval,
 } from './test-helpers.js';
 
-const GUARD_COT_ATTRS = {
-    '#sc_guard_mask': { type: 'checkbox', 'data-sc-setting': 'guardMask' },
-    '#sc_guard_mask_cot_mode': { 'data-sc-setting': 'guardMaskCotMode' },
-    '#sc_guard_mask_cot_mode_row': {},
-    [SETTING_SLIDER_SELECTOR]: {
-        type: 'range',
-        id: 'sc_guard_mask_cot_count',
-        'data-sc-slider-setting': 'guardMaskCotCount',
-        'data-sc-partner-input': '#sc_guard_mask_cot_count_val',
-    },
-    '#sc_guard_mask_cot_count': {
-        type: 'range',
-        id: 'sc_guard_mask_cot_count',
-        min: String(SLIDER_LIMITS.guardMaskCotCount.MIN),
-        max: String(SLIDER_LIMITS.guardMaskCotCount.MAX),
-        step: String(SLIDER_LIMITS.guardMaskCotCount.STEP),
-        'data-sc-slider-setting': 'guardMaskCotCount',
-        'data-sc-partner-input': '#sc_guard_mask_cot_count_val',
-    },
-    '#sc_guard_mask_cot_count_val': {
-        type: 'text',
-        'data-sc-slider-setting': 'guardMaskCotCount',
-        'data-sc-partner-input': '#sc_guard_mask_cot_count',
-    },
-    '#sc_guard_mask_cot_count_row': {},
-};
+const COT_COUNT = SLIDER_LIMITS.guardMaskCotCount;
+
+const GUARD_COT_HTML = `
+    <input type="checkbox" id="sc_guard_mask" data-sc-setting="guardMask" />
+    <div id="sc_guard_mask_cot_mode_row">
+        <select id="sc_guard_mask_cot_mode" data-sc-setting="guardMaskCotMode">
+            <option value="${GUARD_MASK_COT_MODES.AUTO}">Auto</option>
+            <option value="${GUARD_MASK_COT_MODES.ON}">On</option>
+            <option value="${GUARD_MASK_COT_MODES.OFF}">Off</option>
+        </select>
+    </div>
+    <div id="sc_guard_mask_cot_count_row">
+        <input type="range" id="sc_guard_mask_cot_count"
+            data-sc-slider-setting="guardMaskCotCount"
+            data-sc-partner-input="#sc_guard_mask_cot_count_val"
+            min="${COT_COUNT.MIN}" max="${COT_COUNT.MAX}" step="${COT_COUNT.STEP}" />
+        <input type="text" id="sc_guard_mask_cot_count_val" />
+    </div>
+`;
+
+let dom;
 
 /**
- * Install the live settings and the harness for the guard controls.
+ * Install the live settings and a real DOM for the guard controls.
  * @param {object} settings - Stored guard settings for this test.
- * @returns {ReturnType<typeof createJQueryHarness>}
+ * @returns {object} Installed DOM handle.
  */
 function installGuardDom(settings) {
     installSummaryContext({ settings });
-    const dom = createJQueryHarness({ attributes: GUARD_COT_ATTRS });
-    globalThis.$ = dom.$;
-    globalThis.document = {};
+    dom = installJQueryDom({ html: GUARD_COT_HTML });
     return dom;
 }
 
 /**
- * Bind the settings entry against the installed harness.
+ * Bind the settings entry against the installed DOM.
  * @returns {Promise<void>}
  */
 async function bindGuardSettings() {
@@ -77,89 +70,89 @@ async function bindGuardSettings() {
 
 /** @returns {void} */
 afterEach(() => {
+    dom?.cleanup();
+    dom = undefined;
     delete globalThis.$;
     delete globalThis.document;
 });
 
 describe('guard mask Preset CoT settings round-trip', () => {
     it('saves the mode on change and restores it on the next sync', async () => {
-        const dom = installGuardDom({
+        const { $ } = installGuardDom({
             guardMask: true,
             guardMaskCotMode: GUARD_MASK_COT_MODES.AUTO,
             guardMaskCotCount: 2,
         });
         await bindGuardSettings();
 
-        dom.element('#sc_guard_mask_cot_mode').val(GUARD_MASK_COT_MODES.ON);
-        dom.trigger('change', '#sc_guard_mask_cot_mode');
+        $('#sc_guard_mask_cot_mode').val(GUARD_MASK_COT_MODES.ON).trigger('change');
         expect(getSettings().guardMaskCotMode).toBe(GUARD_MASK_COT_MODES.ON);
 
-        dom.element('#sc_guard_mask_cot_mode').val(GUARD_MASK_COT_MODES.OFF);
+        $('#sc_guard_mask_cot_mode').val(GUARD_MASK_COT_MODES.OFF);
         syncDataSettingElements('#sc_guard_mask_cot_mode', getSettings());
-        expect(dom.element('#sc_guard_mask_cot_mode').val()).toBe(GUARD_MASK_COT_MODES.ON);
+        expect($('#sc_guard_mask_cot_mode').val()).toBe(GUARD_MASK_COT_MODES.ON);
     });
 
     it('saves the count slider on input and restores it on the next sync', async () => {
-        const dom = installGuardDom({
+        const { $ } = installGuardDom({
             guardMask: true,
             guardMaskCotMode: GUARD_MASK_COT_MODES.ON,
             guardMaskCotCount: 2,
         });
         await bindGuardSettings();
 
-        dom.element('#sc_guard_mask_cot_count').val('4');
-        dom.trigger('input', '#sc_guard_mask_cot_count');
+        $('#sc_guard_mask_cot_count').val('4').trigger('input');
         expect(getSettings().guardMaskCotCount).toBe(4);
 
-        dom.element('#sc_guard_mask_cot_count').val('1');
+        $('#sc_guard_mask_cot_count').val('1');
         syncSliderSettingPairs(SETTING_SLIDER_SELECTOR, getSettings());
-        expect(dom.element('#sc_guard_mask_cot_count').val()).toBe(4);
+        expect($('#sc_guard_mask_cot_count').val()).toBe('4');
     });
 
     it('hides the CoT rows while the main mask is off and keeps the stored choice', async () => {
-        const dom = installGuardDom({
+        const { $ } = installGuardDom({
             guardMask: true,
             guardMaskCotMode: GUARD_MASK_COT_MODES.ON,
             guardMaskCotCount: 4,
         });
         await bindGuardSettings();
 
-        dom.element('#sc_guard_mask').prop('checked', false);
-        dom.trigger('change', '#sc_guard_mask');
+        $('#sc_guard_mask').prop('checked', false).trigger('change');
 
         expect(getSettings().guardMask).toBe(false);
-        expect(dom.element('#sc_guard_mask_cot_mode_row').isVisible()).toBe(false);
-        expect(dom.element('#sc_guard_mask_cot_mode').prop('disabled')).toBe(true);
-        expect(dom.element('#sc_guard_mask_cot_count').prop('disabled')).toBe(true);
+        expect($('#sc_guard_mask_cot_mode_row').css('display')).toBe('none');
+        expect($('#sc_guard_mask_cot_mode').prop('disabled')).toBe(true);
+        expect($('#sc_guard_mask_cot_count').prop('disabled')).toBe(true);
         expect(getSettings().guardMaskCotMode).toBe(GUARD_MASK_COT_MODES.ON);
         expect(getSettings().guardMaskCotCount).toBe(4);
     });
 
     it('enables the count slider only in on mode', () => {
-        const dom = installGuardDom({ guardMask: true });
+        const { $ } = installGuardDom({ guardMask: true });
 
         syncGuardMaskCotControl(true, GUARD_MASK_COT_MODES.AUTO);
-        expect(dom.element('#sc_guard_mask_cot_mode_row').isVisible()).toBe(true);
-        expect(dom.element('#sc_guard_mask_cot_mode').prop('disabled')).toBe(false);
-        expect(dom.element('#sc_guard_mask_cot_count_row').isVisible()).toBe(true);
-        expect(dom.element('#sc_guard_mask_cot_count').prop('disabled')).toBe(true);
+        expect($('#sc_guard_mask_cot_mode_row').css('display')).not.toBe('none');
+        expect($('#sc_guard_mask_cot_mode').prop('disabled')).toBe(false);
+        expect($('#sc_guard_mask_cot_count_row').css('display')).not.toBe('none');
+        expect($('#sc_guard_mask_cot_count').prop('disabled')).toBe(true);
 
         syncGuardMaskCotControl(true, GUARD_MASK_COT_MODES.ON);
-        expect(dom.element('#sc_guard_mask_cot_count').prop('disabled')).toBe(false);
-        expect(dom.element('#sc_guard_mask_cot_count_val').prop('disabled')).toBe(false);
+        expect($('#sc_guard_mask_cot_count').prop('disabled')).toBe(false);
+        expect($('#sc_guard_mask_cot_count_val').prop('disabled')).toBe(false);
     });
 });
 
 describe('guard mask and role mask independence', () => {
-    const ROLE_ATTRS = {
-        '#sc_guard_mask': { type: 'checkbox', 'data-sc-setting': 'guardMask' },
-        '#sc_mask_user_role_as_assistant': {
-            type: 'checkbox',
-            'data-sc-setting': 'maskUserRoleAsAssistant',
-        },
-        '#sc_mask_user_role_mode': { 'data-sc-setting': 'maskUserRoleMode' },
-        '#sc_mask_user_role_mode_row': {},
-    };
+    const ROLE_HTML = `
+        <input type="checkbox" id="sc_guard_mask" data-sc-setting="guardMask" />
+        <input type="checkbox" id="sc_mask_user_role_as_assistant"
+            data-sc-setting="maskUserRoleAsAssistant" />
+        <div id="sc_mask_user_role_mode_row">
+            <select id="sc_mask_user_role_mode" data-sc-setting="maskUserRoleMode">
+                <option value="keep_last_user">Keep last user</option>
+            </select>
+        </div>
+    `;
 
     it('leaves Mask User Role and its mode untouched when the Guard Mask toggles', async () => {
         installSummaryContext({
@@ -171,19 +164,10 @@ describe('guard mask and role mask independence', () => {
                 maskUserRoleMode: 'keep_last_user',
             },
         });
-        const dom = createJQueryHarness({
-            attributes: ROLE_ATTRS,
-            collections: {
-                '[data-sc-setting]': ['#sc_mask_user_role_as_assistant'],
-                '#sc_snippet_browser': [],
-            },
-        });
-        globalThis.$ = dom.$;
-        globalThis.document = {};
+        dom = installJQueryDom({ html: ROLE_HTML });
         await bindGuardSettings();
 
-        dom.element('#sc_guard_mask').prop('checked', false);
-        dom.trigger('change', '#sc_guard_mask');
+        dom.$('#sc_guard_mask').prop('checked', false).trigger('change');
 
         const { updateUI } = await import('../src/entry/ui.js');
         await updateUI();
@@ -192,9 +176,9 @@ describe('guard mask and role mask independence', () => {
         expect(settings.guardMask).toBe(false);
         expect(settings.maskUserRoleAsAssistant).toBe(true);
         expect(settings.maskUserRoleMode).toBe('keep_last_user');
-        expect(dom.element('#sc_mask_user_role_as_assistant').prop('checked')).toBe(true);
-        expect(dom.element('#sc_mask_user_role_mode_row').isVisible()).toBe(true);
-        expect(dom.element('#sc_mask_user_role_mode').prop('disabled')).toBe(false);
+        expect(dom.$('#sc_mask_user_role_as_assistant').prop('checked')).toBe(true);
+        expect(dom.$('#sc_mask_user_role_mode_row').css('display')).not.toBe('none');
+        expect(dom.$('#sc_mask_user_role_mode').prop('disabled')).toBe(false);
     });
 });
 
