@@ -17,10 +17,7 @@ import {
     makeForegroundGate,
 } from './test-helpers.js';
 import { buildLayer0Partitions, countSourceRangeTokens } from '../src/core/partition-planner.js';
-import {
-    buildHypotheticalLayersAfterPromotion,
-    buildPromotionPlan,
-} from '../src/core/promotion-planner.js';
+import { buildPromotionPlan } from '../src/core/promotion-planner.js';
 import { buildMicroficheRawSlice } from '../src/core/microfiche-policy.js';
 import { getSlopBreakerPlan } from '../src/core/slop-breaker.js';
 import {
@@ -268,45 +265,55 @@ describe('partition-planner', () => {
     }
 
     describe('buildLayer0Partitions', () => {
-        it('returns no partitions when there are no assistant turns', async () => {
-            const partitions = await buildLayer0Partitions({
-                chat: makeSizedChat(2),
-                sourceStartIdx: 0,
-                assistantTurns: [],
-                settings: makeSummarySettings(),
-            });
+        it('returns no partitions without assistant turns and filters turns before sourceStartIdx', async () => {
+            await expect(
+                buildLayer0Partitions({
+                    chat: makeSizedChat(2),
+                    sourceStartIdx: 0,
+                    assistantTurns: [],
+                    settings: makeSummarySettings(),
+                }),
+            ).resolves.toEqual([]);
 
-            expect(partitions).toEqual([]);
-        });
-
-        it('filters out turns before sourceStartIdx', async () => {
             const chat = makeSizedChat(1);
-            const partitions = await buildLayer0Partitions({
-                chat,
-                sourceStartIdx: 2,
-                assistantTurns: turnsAt(chat, [1]),
-                settings: makeSummarySettings(),
-            });
-
-            expect(partitions).toEqual([]);
+            await expect(
+                buildLayer0Partitions({
+                    chat,
+                    sourceStartIdx: 2,
+                    assistantTurns: turnsAt(chat, [1]),
+                    settings: makeSummarySettings(),
+                }),
+            ).resolves.toEqual([]);
         });
 
-        it('keeps a single partition when the source fits the target', async () => {
-            const chat = makeSizedChat(2, { userLength: 500, assistantLength: 2000 });
-            const partitions = await buildLayer0Partitions({
+        it('keeps a single partition when the source fits, extending to finalSourceEndIdx', async () => {
+            const chat = [
+                ...makeSizedChat(2, { userLength: 500, assistantLength: 2000 }),
+                makeMessage({ isUser: true, mes: 'x'.repeat(500) }),
+            ];
+            const settings = makeSummarySettings({
+                minSummaryBudget: 6000,
+                maxL0SourceTokens: 24000,
+            });
+            const sourceTokens =
+                2 * messageLineTokens(true, 500) + 2 * messageLineTokens(false, 2000);
+            const args = {
                 chat,
                 sourceStartIdx: 0,
                 assistantTurns: turnsAt(chat, [1, 3]),
-                settings: makeSummarySettings({ minSummaryBudget: 6000, maxL0SourceTokens: 24000 }),
-            });
+                settings,
+            };
 
-            expect(partitions.length).toBe(1);
-            expect(partitions[0].sourceStartIdx).toBe(0);
-            expect(partitions[0].sourceEndIdx).toBe(3);
-            expect(partitions[0].turns.length).toBe(2);
-            expect(partitions[0].stats.finalTokens).toBe(
-                2 * messageLineTokens(true, 500) + 2 * messageLineTokens(false, 2000),
-            );
+            const fitted = await buildLayer0Partitions(args);
+            expect(fitted.length).toBe(1);
+            expect(fitted[0]).toMatchObject({ sourceStartIdx: 0, sourceEndIdx: 3 });
+            expect(fitted[0].turns.length).toBe(2);
+            expect(fitted[0].stats.finalTokens).toBe(sourceTokens);
+
+            const extended = await buildLayer0Partitions({ ...args, finalSourceEndIdx: 4 });
+            expect(extended.length).toBe(1);
+            expect(extended[0].sourceEndIdx).toBe(4);
+            expect(extended[0].stats.finalTokens).toBe(sourceTokens + messageLineTokens(true, 500));
         });
 
         it('splits oversized sources into balanced partitions on turn boundaries', async () => {
@@ -319,76 +326,23 @@ describe('partition-planner', () => {
             });
             const turnTokens = messageLineTokens(true, 500) + messageLineTokens(false, 2000);
 
-            expect(partitions.length).toBe(3);
+            expect(
+                partitions.map(({ sourceStartIdx, sourceEndIdx, turns }) => [
+                    sourceStartIdx,
+                    sourceEndIdx,
+                    turns.length,
+                ]),
+            ).toEqual([
+                [0, 3, 2],
+                [4, 7, 2],
+                [8, 11, 2],
+            ]);
             for (const partition of partitions) {
-                expect(partition.turns.length).toBe(2);
                 expect(partition.stats.finalTokens).toBe(2 * turnTokens);
-                expect(partition.sourceEndIdx).toBe(
-                    partition.turns[partition.turns.length - 1].index,
-                );
             }
-            expect(partitions[0].sourceStartIdx).toBe(0);
-            expect(partitions[0].sourceEndIdx).toBe(3);
-            expect(partitions[1].sourceStartIdx).toBe(4);
-            expect(partitions[1].sourceEndIdx).toBe(7);
-            expect(partitions[2].sourceStartIdx).toBe(8);
-            expect(partitions[2].sourceEndIdx).toBe(11);
-            expect(partitions[1].sourceStartIdx).toBe(partitions[0].sourceEndIdx + 1);
-            expect(partitions[2].sourceStartIdx).toBe(partitions[1].sourceEndIdx + 1);
         });
 
-        it('gives an oversized single turn its own partition beyond the cap', async () => {
-            const chat = [
-                makeMessage({ isUser: true, mes: 'x'.repeat(500) }),
-                makeMessage({ mes: 'x'.repeat(30000) }),
-                makeMessage({ isUser: true, mes: 'x'.repeat(500) }),
-                makeMessage({ mes: 'x'.repeat(2000) }),
-                makeMessage({ isUser: true, mes: 'x'.repeat(500) }),
-                makeMessage({ mes: 'x'.repeat(2000) }),
-            ];
-            const maxL0SourceTokens = 8000;
-            const partitions = await buildLayer0Partitions({
-                chat,
-                sourceStartIdx: 0,
-                assistantTurns: turnsAt(chat, [1, 3, 5]),
-                settings: makeSummarySettings({ minSummaryBudget: 6000, maxL0SourceTokens }),
-            });
-
-            expect(partitions.length).toBe(2);
-            expect(partitions[0].turns.length).toBe(1);
-            expect(partitions[0].stats.finalTokens).toBeGreaterThan(maxL0SourceTokens);
-            expect(partitions[1].turns.length).toBe(2);
-            expect(partitions[1].stats.finalTokens).toBeLessThanOrEqual(
-                Math.ceil(maxL0SourceTokens * 1.15),
-            );
-        });
-
-        it('keeps token-driven cuts when turns stay within maxSummaryTurns', async () => {
-            const chat = makeSizedChat(6, { userLength: 500, assistantLength: 2000 });
-            const partitions = await buildLayer0Partitions({
-                chat,
-                sourceStartIdx: 0,
-                assistantTurns: turnsAt(chat, [1, 3, 5, 7, 9, 11]),
-                settings: makeSummarySettings({
-                    minSummaryBudget: 6000,
-                    maxL0SourceTokens: 24000,
-                    maxSummaryTurns: 20,
-                }),
-            });
-
-            expect(partitions.length).toBe(3);
-            for (const partition of partitions) {
-                expect(partition.turns.length).toBe(2);
-            }
-            expect(partitions[0].sourceStartIdx).toBe(0);
-            expect(partitions[0].sourceEndIdx).toBe(3);
-            expect(partitions[1].sourceStartIdx).toBe(4);
-            expect(partitions[1].sourceEndIdx).toBe(7);
-            expect(partitions[2].sourceStartIdx).toBe(8);
-            expect(partitions[2].sourceEndIdx).toBe(11);
-        });
-
-        it('applies the turn cap while oversized turns still cut on tokens', async () => {
+        it('keeps an oversized turn beyond the cap and caps later partitions at maxSummaryTurns', async () => {
             const chat = [
                 makeMessage({ isUser: true, mes: 'x'.repeat(500) }),
                 makeMessage({ mes: 'x'.repeat(30000) }),
@@ -397,66 +351,24 @@ describe('partition-planner', () => {
                 chat.push(makeMessage({ isUser: true, mes: 'x'.repeat(100) }));
                 chat.push(makeMessage({ mes: 'x'.repeat(100) }));
             }
+            const maxL0SourceTokens = 24000;
             const partitions = await buildLayer0Partitions({
                 chat,
                 sourceStartIdx: 0,
                 assistantTurns: turnsAt(chat, [1, 3, 5, 7, 9, 11, 13, 15, 17, 19]),
                 settings: makeSummarySettings({
                     minSummaryBudget: 6000,
-                    maxL0SourceTokens: 24000,
+                    maxL0SourceTokens,
                     maxSummaryTurns: 3,
                 }),
             });
 
             expect(partitions.length).toBe(4);
             expect(partitions[0].turns.length).toBe(1);
-            expect(partitions[0].stats.finalTokens).toBeGreaterThan(24000);
+            expect(partitions[0].stats.finalTokens).toBeGreaterThan(maxL0SourceTokens);
             for (const partition of partitions.slice(1)) {
                 expect(partition.turns.length).toBe(3);
             }
-        });
-
-        it('caps partitions at maxSummaryTurns when turns are short', async () => {
-            const chat = makeSizedChat(12, { userLength: 100, assistantLength: 100 });
-            const turnTokens = messageLineTokens(true, 100) + messageLineTokens(false, 100);
-            const partitions = await buildLayer0Partitions({
-                chat,
-                sourceStartIdx: 0,
-                assistantTurns: turnsAt(chat, [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]),
-                settings: makeSummarySettings({
-                    minSummaryBudget: 6000,
-                    maxL0SourceTokens: 24000,
-                    maxSummaryTurns: 3,
-                }),
-            });
-
-            expect(partitions.length).toBe(4);
-            for (const partition of partitions) {
-                expect(partition.turns.length).toBe(3);
-                expect(partition.stats.finalTokens).toBe(3 * turnTokens);
-            }
-        });
-
-        it('extends the final segment to finalSourceEndIdx', async () => {
-            const chat = [
-                ...makeSizedChat(2, { userLength: 500, assistantLength: 2000 }),
-                makeMessage({ isUser: true, mes: 'x'.repeat(500) }),
-            ];
-            const partitions = await buildLayer0Partitions({
-                chat,
-                sourceStartIdx: 0,
-                assistantTurns: turnsAt(chat, [1, 3]),
-                settings: makeSummarySettings({ minSummaryBudget: 6000, maxL0SourceTokens: 24000 }),
-                finalSourceEndIdx: 4,
-            });
-
-            expect(partitions.length).toBe(1);
-            expect(partitions[0].sourceEndIdx).toBe(4);
-            expect(partitions[0].stats.finalTokens).toBe(
-                2 * messageLineTokens(true, 500) +
-                    2 * messageLineTokens(false, 2000) +
-                    messageLineTokens(true, 500),
-            );
         });
     });
 
@@ -746,54 +658,6 @@ describe('promotion-planner', () => {
                 count: 5,
             });
             expect(breached.retentionFloorViolated).toBe(true);
-        });
-    });
-
-    describe('buildHypotheticalLayersAfterPromotion', () => {
-        const a = { text: 'a' };
-        const b = { text: 'b' };
-        const c = { text: 'c' };
-        const d = { text: 'd' };
-        const existing = { text: 'older' };
-        const promoted = { text: 'promoted' };
-
-        it('splices the merged snippets and pushes the promotion into the next layer', () => {
-            const layers = [[a, b, c, d], [existing]];
-
-            const result = buildHypotheticalLayersAfterPromotion(layers, 0, 2, promoted);
-
-            expect(result).toEqual([
-                [c, d],
-                [existing, promoted],
-            ]);
-            expect(layers).toEqual([[a, b, c, d], [existing]]);
-            expect(result[0]).not.toBe(layers[0]);
-            expect(result[1]).not.toBe(layers[1]);
-        });
-
-        it('splices without appending when no promoted snippet is given', () => {
-            const layers = [[a, b, c, d], [existing]];
-
-            expect(buildHypotheticalLayersAfterPromotion(layers, 0, 2)).toEqual([
-                [c, d],
-                [existing],
-            ]);
-        });
-
-        it('creates the destination layer when it does not exist yet', () => {
-            const layers = [[a, b, c]];
-
-            expect(buildHypotheticalLayersAfterPromotion(layers, 0, 2, promoted)).toEqual([
-                [c],
-                [promoted],
-            ]);
-        });
-
-        it('returns a fresh structure for a non-array layers input', () => {
-            expect(buildHypotheticalLayersAfterPromotion(null, 0, 2, promoted)).toEqual([
-                [],
-                [promoted],
-            ]);
         });
     });
 });

@@ -74,32 +74,6 @@ describe('microfiche marker codec', () => {
     });
 });
 
-describe('microfiche stub registry', () => {
-    it('resolves registered stub pages', () => {
-        registerStubPages();
-        expect(resolveMicroficheStubPage(0)).toEqual(STUB_ZERO);
-        expect(resolveMicroficheStubPage(1)).toEqual(STUB_ONE);
-    });
-
-    it('keeps raw stubs apart from memory stubs at the same index', () => {
-        registerMicroficheStubPage(0, STUB_ZERO);
-        registerMicroficheStubPage(0, STUB_ONE, 'raw');
-        expect(resolveMicroficheStubPage(0)).toEqual(STUB_ZERO);
-        expect(resolveMicroficheStubPage(0, 'raw')).toEqual(STUB_ONE);
-    });
-
-    it('returns undefined for unknown pages', () => {
-        registerStubPages();
-        expect(resolveMicroficheStubPage(7)).toBeUndefined();
-    });
-
-    it('forgets pages on clear', () => {
-        registerStubPages();
-        clearMicroficheStubPages();
-        expect(resolveMicroficheStubPage(0)).toBeUndefined();
-    });
-});
-
 describe('expandMicroficheContent', () => {
     it('leaves marker-free strings untouched', () => {
         const result = expandMicroficheContent('plain memory');

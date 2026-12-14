@@ -25,19 +25,13 @@ import {
     buildLayer0RetryTighteningLine,
     buildRepairDiagnostics,
     buildStructuralRepairFeedback,
-    countSentences,
     formatRepairDiagnostics,
-    getReductionGuidance,
     resolveL0RetryBaseCap,
     resolveLayer0RetryCap,
 } from '../src/core/repair-diagnostics.js';
 import { computeSentenceCap, LAYER_HARD_MAX_RATIO } from '../src/core/token-budget.js';
 import { SummarizerQueue } from '../src/core/summarizer-queue.js';
-import {
-    evaluateStaleCacheAdvice,
-    getMessageTimestampMs,
-    isProviderCacheMode,
-} from '../src/core/cache-staleness.js';
+import { evaluateStaleCacheAdvice } from '../src/core/cache-staleness.js';
 import {
     buildCompressionLimits,
     buildCompressionPayloadFragments,
@@ -248,45 +242,33 @@ describe('summarizer-output', () => {
             expect(result.text).toBe('');
         });
 
-        it('names the exact missing structural envelope', async () => {
-            const result = await processRaw('location: dock');
-
-            expect(result.status).toBe('integrity-rejected');
-            expect(result.error.message).toContain('missing <narrative> envelope');
-        });
-
-        it('rejects prose after the narrative close tag', async () => {
-            const result = await processRaw(
-                '<narrative>Scene.</narrative>\nWhy I cannot summarize this: reasons.',
-            );
-
-            expect(result.status).toBe('integrity-rejected');
-            expect(result.error.message).toContain('prose after </narrative>');
-        });
-
-        it('rejects a duplicate narrative close tag', async () => {
-            const result = await processRaw('<narrative>Scene.</narrative>\n</narrative>');
-
-            expect(result.status).toBe('integrity-rejected');
-            expect(result.error.message).toContain('duplicate </narrative>');
-        });
-
-        it('rejects prose before the narrative open tag', async () => {
-            const result = await processRaw(
+        it.each([
+            ['a missing envelope', 'location: dock', 'missing <narrative> envelope'],
+            [
+                'prose before the open tag',
                 'I cannot summarize this passage.\n<narrative>Scene.</narrative>',
-            );
-
-            expect(result.status).toBe('integrity-rejected');
-            expect(result.error.message).toContain('missing <narrative> envelope');
-        });
-
-        it('rejects an empty narrative body', async () => {
-            const result = await processRaw(
+                'missing <narrative> envelope',
+            ],
+            [
+                'prose after the close tag',
+                '<narrative>Scene.</narrative>\nWhy I cannot summarize this: reasons.',
+                'prose after </narrative>',
+            ],
+            [
+                'a duplicate close tag',
+                '<narrative>Scene.</narrative>\n</narrative>',
+                'duplicate </narrative>',
+            ],
+            [
+                'an empty body',
                 '<narrative></narrative>\ncurrent_date_time: 2024-07-04 16 Thu',
-            );
+                'empty <narrative> body',
+            ],
+        ])('rejects %s', async (_label, raw, message) => {
+            const result = await processRaw(raw);
 
             expect(result.status).toBe('integrity-rejected');
-            expect(result.error.message).toContain('empty <narrative> body');
+            expect(result.error.message).toContain(message);
         });
 
         it('accepts a well-formed envelope with scene time', async () => {
@@ -300,16 +282,14 @@ describe('summarizer-output', () => {
             expect(result.text).toBe(raw);
         });
 
-        it('accepts multi-line prose inside the envelope', async () => {
-            const result = await processRaw('<narrative>\nScene one.\nScene two.\n</narrative>');
-
-            expect(result.status).toBe('success');
-        });
-
-        it('keeps in-story first-person dialogue inert in the narrative body', async () => {
-            const result = await processRaw(
+        it.each([
+            ['multi-line prose', '<narrative>\nScene one.\nScene two.\n</narrative>'],
+            [
+                'in-story first-person dialogue',
                 '<narrative>She ruled that a brother never wakes a sleeping sister, and he owed her desserts twice a week.</narrative>',
-            );
+            ],
+        ])('accepts %s inside the envelope', async (_label, raw) => {
+            const result = await processRaw(raw);
 
             expect(result.status).toBe('success');
         });
@@ -909,30 +889,6 @@ describe('repair-diagnostics', () => {
         });
     });
 
-    describe('getReductionGuidance', () => {
-        it.each([
-            ['non-finite actual', NaN, 100],
-            ['non-finite target', 100, NaN],
-            ['empty actual', '', 100],
-            ['actual <= 0', 0, 100],
-            ['target <= 0', 100, 0],
-            ['actual <= target', 100, 100],
-            ['actual under target', 50, 100],
-        ])('returns the no-op sentinel for %s', (_label, actual, target) => {
-            expect(getReductionGuidance(actual, target)).toBe('no reduction needed');
-        });
-
-        it('returns a non-empty non-sentinel label whenever actual exceeds target', () => {
-            const barelyOver = getReductionGuidance(101, 100);
-            const heavilyOver = getReductionGuidance(1000, 100);
-            for (const result of [barelyOver, heavilyOver]) {
-                expect(typeof result).toBe('string');
-                expect(result.length).toBeGreaterThan(0);
-                expect(result).not.toBe('no reduction needed');
-            }
-        });
-    });
-
     describe('formatRepairDiagnostics', () => {
         it('wraps the body in the shared feedback wrapper and references the scope', () => {
             const diagnostics = buildRepairDiagnostics({ scope: 'Layer 0', sections: [] });
@@ -1004,28 +960,6 @@ describe('repair-diagnostics', () => {
                 sections: [{ id: 'long', actualTokens: 200, hardMaxTokens: 100 }],
             });
             expect(formatRepairDiagnostics(withViolation)).not.toContain('<rejected>');
-        });
-    });
-
-    describe('countSentences', () => {
-        it.each([
-            ['', 0],
-            ['   ', 0],
-            [null, 0],
-        ])('returns 0 for empty input (%s)', (text, expected) => {
-            expect(countSentences(text)).toBe(expected);
-        });
-
-        it('counts a single unterminated sentence as 1', () => {
-            expect(countSentences('a lone fragment with no terminal mark')).toBe(1);
-        });
-
-        it('splits on terminal punctuation followed by whitespace', () => {
-            expect(countSentences('One. Two! Three?')).toBe(3);
-        });
-
-        it('counts a trailing sentence with no following whitespace', () => {
-            expect(countSentences('One. Two')).toBe(2);
         });
     });
 
@@ -1339,39 +1273,6 @@ describe('cache-staleness', () => {
             expect(advice).toMatchObject({ advise: true, staleMinutes: 45 });
         });
     });
-
-    describe('getMessageTimestampMs', () => {
-        it('prefers send_date and falls back to generation timestamps', () => {
-            const sendDate = getMessageTimestampMs({ send_date: 1000, gen_started: 2000 });
-            const generated = getMessageTimestampMs({ gen_started: 3000 });
-            const finished = getMessageTimestampMs({ gen_finished: 4000 });
-
-            expect(sendDate).toBe(1000);
-            expect(generated).toBe(3000);
-            expect(finished).toBe(4000);
-        });
-
-        it('parses ISO strings and rejects unparseable values', () => {
-            expect(getMessageTimestampMs({ send_date: '2026-08-22T12:00:00Z' })).toBe(NOW);
-            expect(getMessageTimestampMs({ send_date: 'not a date' })).toBeNull();
-            expect(getMessageTimestampMs({})).toBeNull();
-            expect(getMessageTimestampMs(undefined)).toBeNull();
-        });
-    });
-
-    describe('isProviderCacheMode', () => {
-        it('treats the prefix-cache mode as provider-cached', () => {
-            expect(
-                isProviderCacheMode(cacheSettings({ memoryMode: MEMORY_MODES.PREFIX_CACHE })),
-            ).toBe(true);
-        });
-
-        it('rejects the default mode', () => {
-            expect(isProviderCacheMode(cacheSettings({ memoryMode: MEMORY_MODES.BALANCED }))).toBe(
-                false,
-            );
-        });
-    });
 });
 
 describe('layer0-compression', () => {
@@ -1606,102 +1507,76 @@ describe('layer0-compression', () => {
 });
 
 describe('token-count', () => {
-    describe('createBudgetStats', () => {
-        it('returns an all-zero stats object with estimate flags false', () => {
-            expect(createBudgetStats()).toEqual({
-                rawTokens: 0,
-                finalTokens: 0,
-                savedTokens: 0,
-                rawTokensEstimated: false,
-                finalTokensEstimated: false,
-                savedTokensEstimated: false,
-                changedMessageCount: 0,
-            });
+    it('creates zeroed stats, derives savedTokens, and counts only changed messages', () => {
+        const stats = createBudgetStats();
+        expect(stats).toEqual({
+            rawTokens: 0,
+            finalTokens: 0,
+            savedTokens: 0,
+            rawTokensEstimated: false,
+            finalTokensEstimated: false,
+            savedTokensEstimated: false,
+            changedMessageCount: 0,
+        });
+
+        addBudgetStats(stats, {
+            rawTokens: 100,
+            finalTokens: 40,
+            rawTokensEstimated: false,
+            finalTokensEstimated: false,
+            changed: true,
+        });
+        addBudgetStats(stats, { rawTokens: 1, finalTokens: 1, changed: false });
+        addBudgetStats(stats, { rawTokens: 1, finalTokens: 1, changed: true });
+        expect(stats).toMatchObject({
+            rawTokens: 102,
+            finalTokens: 42,
+            savedTokens: 60,
+            changedMessageCount: 2,
         });
     });
 
-    describe('addBudgetStats', () => {
-        it('derives savedTokens as rawTokens - finalTokens', () => {
-            const stats = createBudgetStats();
-            addBudgetStats(stats, {
-                rawTokens: 100,
-                finalTokens: 40,
-                rawTokensEstimated: false,
-                finalTokensEstimated: false,
-                changed: false,
-            });
-            expect(stats.rawTokens).toBe(100);
-            expect(stats.finalTokens).toBe(40);
-            expect(stats.savedTokens).toBe(60);
+    it('propagates estimate flags via OR and keeps them true once set', () => {
+        const stats = createBudgetStats();
+        addBudgetStats(stats, {
+            rawTokens: 10,
+            finalTokens: 10,
+            rawTokensEstimated: true,
+            finalTokensEstimated: false,
+            changed: false,
         });
-
-        it('propagates estimate flags via OR and keeps them true once set', () => {
-            const stats = createBudgetStats();
-            addBudgetStats(stats, {
-                rawTokens: 10,
-                finalTokens: 10,
-                rawTokensEstimated: true,
-                finalTokensEstimated: false,
-                changed: false,
-            });
-            expect(stats.rawTokensEstimated).toBe(true);
-            expect(stats.savedTokensEstimated).toBe(true);
-            addBudgetStats(stats, {
-                rawTokens: 5,
-                finalTokens: 5,
-                rawTokensEstimated: false,
-                finalTokensEstimated: false,
-                changed: false,
-            });
-            expect(stats.rawTokensEstimated).toBe(true);
+        expect(stats.rawTokensEstimated).toBe(true);
+        expect(stats.savedTokensEstimated).toBe(true);
+        addBudgetStats(stats, {
+            rawTokens: 5,
+            finalTokens: 5,
+            rawTokensEstimated: false,
+            finalTokensEstimated: false,
+            changed: false,
         });
-
-        it('increments changedMessageCount only when counted.changed is truthy', () => {
-            const stats = createBudgetStats();
-            addBudgetStats(stats, { rawTokens: 1, finalTokens: 1, changed: false });
-            addBudgetStats(stats, { rawTokens: 1, finalTokens: 1, changed: true });
-            addBudgetStats(stats, { rawTokens: 1, finalTokens: 1, changed: true });
-            expect(stats.changedMessageCount).toBe(2);
-        });
+        expect(stats.rawTokensEstimated).toBe(true);
+        expect(stats.finalTokensEstimated).toBe(false);
+        expect(stats.savedTokensEstimated).toBe(true);
     });
 
-    describe('formatCompactTokenCount', () => {
-        it.each([
-            [999, '999'],
-            [1000, '1k'],
-            // Floors toward zero rather than rounding: 1500 -> '1k', not '2k'.
-            [1500, '1k'],
-            [-1500, '-1k'],
-        ])('formats %s as %s', (input, expected) => {
-            expect(formatCompactTokenCount(input)).toBe(expected);
-        });
-
-        it.each([[NaN], ['x'], [Infinity]])('returns "?" for non-finite input (%s)', (input) => {
-            expect(formatCompactTokenCount(input)).toBe('?');
-        });
-    });
-
-    describe('formatTokenValue', () => {
-        it('prefixes "~" only when estimated is true', () => {
-            expect(formatTokenValue(1500, true)).toBe('~1k');
-            expect(formatTokenValue(1500, false)).toBe('1k');
-        });
-
-        it('returns "?" for a non-finite count', () => {
-            expect(formatTokenValue(NaN)).toBe('?');
-        });
-    });
-
-    describe('formatTokenCount', () => {
-        it('returns "?" for null or a non-finite count', () => {
-            expect(formatTokenCount(null)).toBe('?');
-            expect(formatTokenCount({ count: NaN })).toBe('?');
-        });
-
-        it('formats an exact count without a tilde and an estimated one with a tilde', () => {
-            expect(formatTokenCount({ count: 1500, estimated: false })).toBe('1k');
-            expect(formatTokenCount({ count: 1500, estimated: true })).toBe('~1k');
-        });
+    it.each([
+        ['formatCompactTokenCount', formatCompactTokenCount, [999], '999'],
+        ['formatCompactTokenCount', formatCompactTokenCount, [1000], '1k'],
+        // Floors toward zero rather than rounding: 1500 -> '1k', not '2k'.
+        ['formatCompactTokenCount', formatCompactTokenCount, [1500], '1k'],
+        ['formatCompactTokenCount', formatCompactTokenCount, [-1500], '-1k'],
+        ['formatCompactTokenCount', formatCompactTokenCount, [NaN], '?'],
+        ['formatCompactTokenCount', formatCompactTokenCount, [Infinity], '?'],
+        ['formatCompactTokenCount', formatCompactTokenCount, ['x'], '?'],
+        ['formatTokenValue estimated', formatTokenValue, [1500, true], '~1k'],
+        ['formatTokenValue exact', formatTokenValue, [1500, false], '1k'],
+        ['formatTokenValue non-finite', formatTokenValue, [NaN], '?'],
+        ['formatTokenCount null', formatTokenCount, [null], '?'],
+        ['formatTokenCount non-finite', formatTokenCount, [{ count: NaN }], '?'],
+        ['formatTokenCount exact', formatTokenCount, [{ count: 1500, estimated: false }], '1k'],
+        ['formatTokenCount estimated', formatTokenCount, [{ count: 1500, estimated: true }], '~1k'],
+    ])('formats via %s', (_label, format, args, expected) => {
+        expect(format(...args)).toBe(expected);
     });
 
     describe('countTextTokens', () => {

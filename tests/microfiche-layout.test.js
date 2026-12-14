@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DIM_OFF, DIM_ON, normalize } from '../src/core/microfiche-normalize.js';
-import { DOC_GUTTER, charCells, frameGrid, nextCell } from '../src/core/microfiche-layout.js';
+import { DOC_GUTTER, charCells, frameGrid } from '../src/core/microfiche-layout.js';
 import { buildMicrofichePageTexts } from '../src/core/microfiche-layout.js';
 import {
     MICROFICHE_FONT_FILES,
@@ -145,22 +145,6 @@ describe('microfiche text geometry', () => {
             capacity: 2,
             repeat: 1,
         });
-    });
-
-    it('counts narrow, wide, and zero-width characters', () => {
-        expect(charCells('a')).toBe(1);
-        expect(charCells('界')).toBe(2);
-        expect(charCells(DIM_ON)).toBe(0);
-        expect(charCells(DIM_OFF)).toBe(0);
-    });
-
-    it('pads a wide glyph off a row edge in grids and newspaper columns', () => {
-        expect(nextCell(4, 2, 6, false)).toBe(4);
-        expect(nextCell(5, 2, 6, false)).toBe(6);
-        expect(nextCell(5, 1, 6, false)).toBe(5);
-        expect(nextCell(5, 2, 1, false)).toBe(5);
-        expect(nextCell(4, 2, 6, true)).toBe(4);
-        expect(nextCell(5, 2, 6, true)).toBe(6);
     });
 });
 

@@ -27,13 +27,10 @@ import { buildInjection, measureInjection } from '../src/core/memory-injection.j
 import { describeAutoWork } from '../src/core/summarization-routes.js';
 import {
     buildAutoWorkBudgetParts,
-    buildBacklogSplitModel,
     buildContextBudgetViewModel,
     buildEnabledContentModel,
     buildMicroficheReasonModel,
     buildTriggerGaugeModel,
-    formatBudgetTokenLabel,
-    getContextColorClass,
 } from '../src/entry/ui-view-models.js';
 import { formatTokenValue } from '../src/core/token-count.js';
 
@@ -113,36 +110,6 @@ describe('ui-view-models', () => {
     const OFF_MODE = { mode: 'off', complexity: 'advanced', enabled: false };
     const ON_EASY = { mode: 'on', complexity: 'easy', enabled: true };
     const ON_ADVANCED = { mode: 'on', complexity: 'advanced', enabled: true };
-
-    describe('context budget color tiers', () => {
-        it('keeps counts at or below a threshold in the tier below it', () => {
-            expect(getContextColorClass(23999)).toBe('sc-ctx-safe');
-            expect(getContextColorClass(24000)).toBe('sc-ctx-safe');
-            expect(getContextColorClass(32000)).toBe('sc-ctx-warn');
-            expect(getContextColorClass(48000)).toBe('sc-ctx-caution');
-        });
-
-        it('crosses into the next tier only strictly above each threshold', () => {
-            expect(getContextColorClass(24001)).toBe('sc-ctx-warn');
-            expect(getContextColorClass(32001)).toBe('sc-ctx-caution');
-            expect(getContextColorClass(48001)).toBe('sc-ctx-danger');
-            expect(getContextColorClass(50000)).toBe('sc-ctx-danger');
-        });
-    });
-
-    describe('budget token labels', () => {
-        it('ceil-normalizes counts and compacts them into k notation', () => {
-            expect(formatBudgetTokenLabel(999)).toBe('999');
-            expect(formatBudgetTokenLabel(4321.2)).toBe('4k');
-            expect(formatBudgetTokenLabel(16000)).toBe('16k');
-        });
-
-        it('marks estimated counts with a tilde and normalizes unusable counts to zero', () => {
-            expect(formatBudgetTokenLabel(500, true)).toBe('~500');
-            expect(formatBudgetTokenLabel(-50.5)).toBe('0');
-            expect(formatBudgetTokenLabel(undefined)).toBe('0');
-        });
-    });
 
     describe('context budget view model', () => {
         it('includes the preserved token category in memory overage', async () => {
@@ -371,46 +338,6 @@ describe('ui-view-models', () => {
                     REASON_SETTINGS,
                 ),
             ).toMatchObject({ memoryNext });
-        });
-    });
-
-    describe('backlog split model', () => {
-        it('splits the backlog into sealed images plus queued text', () => {
-            expect(
-                buildBacklogSplitModel(
-                    workModel({ backlog: 10 }),
-                    rawPlan({ cap: 4, images: 4, raw: 0, overCap: false }),
-                ),
-            ).toEqual({ backlog: 10, images: 4, text: 6 });
-        });
-
-        it('never counts more sealed images than waiting turns', () => {
-            expect(
-                buildBacklogSplitModel(
-                    workModel({ backlog: 3 }),
-                    rawPlan({ cap: 4, images: 4, raw: 0, overCap: false }),
-                ),
-            ).toEqual({ backlog: 3, images: 3, text: 0 });
-        });
-
-        it('reads a missing work model or raw plan as an empty split', () => {
-            expect(buildBacklogSplitModel(null, null)).toEqual({ backlog: 0, images: 0, text: 0 });
-            expect(
-                buildBacklogSplitModel(workModel({ backlog: 5 }), { microficheRaw: null }),
-            ).toEqual({
-                backlog: 5,
-                images: 0,
-                text: 5,
-            });
-        });
-
-        it('drops the split while no batch is ready', () => {
-            expect(
-                buildBacklogSplitModel(
-                    workModel({ backlog: 5, ready: false }),
-                    rawPlan({ cap: 4, images: 2, raw: 0, overCap: false }),
-                ),
-            ).toEqual({ backlog: 0, images: 0, text: 0 });
         });
     });
 

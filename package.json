@@ -12,6 +12,7 @@
         "test:watch": "vitest",
         "test:coverage": "vitest run --coverage",
         "lint": "eslint . --max-warnings 0",
+        "lint:contracts": "node scripts/check-contracts.js",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "knip": "knip",

@@ -903,16 +903,14 @@ describe('mode-parity', () => {
     }
 
     describe('mode parity', () => {
-        it('builds identical promotion plans across modes', async () => {
+        it('builds identical promotion, injection, and route artifacts across modes', async () => {
             const plans = [];
             for (const mode of MODES) {
                 plans.push(await buildPromotionPlan(store, modeSettings[mode]));
             }
             expectParity(plans);
             expect(plans[0].candidate).not.toBeNull();
-        });
 
-        it('validates identical promotion candidates across modes', async () => {
             installSummaryContext({ metadata: { summaryception: store } });
             const outcomes = [];
             for (const mode of MODES) {
@@ -925,9 +923,7 @@ describe('mode-parity', () => {
             }
             expectParity(outcomes);
             expect(outcomes[0].result).not.toBeNull();
-        });
 
-        it('builds identical injections with identical token costs across modes', async () => {
             const injections = [];
             for (const mode of MODES) {
                 const injection = buildInjection(layers, modeSettings[mode]);
@@ -936,9 +932,7 @@ describe('mode-parity', () => {
             expectParity(injections);
             expect(injections[0].injection.text).not.toBe('');
             expect(injections[0].usage.total.count).toBeGreaterThan(0);
-        });
 
-        it('builds identical route plans across modes', async () => {
             const auto = [];
             const force = [];
             const slop = [];
@@ -1219,85 +1213,71 @@ describe('call-profile', () => {
             promotionUserPrompt: 'PROMO-USER',
         });
 
-        it('routes each call family to its own prompt settings', () => {
-            const layer0 = resolveCallProfile(promptSettings, { kind: 'layer0' }).policy;
-            expect(layer0.systemPrompt).toBe('L0-SYS');
-            expect(layer0.userPromptTemplate).toBe('L0-USER');
+        function promptPolicy(call) {
+            return resolveCallProfile(promptSettings, call).policy;
+        }
 
-            const regenerate = resolveCallProfile(promptSettings, { kind: 'regenerate' }).policy;
-            expect(regenerate.systemPrompt).toBe('L0-SYS');
-            expect(regenerate.userPromptTemplate).toBe('L0-USER');
+        it('routes prompts and recall bodies per family and falls back only for malformed settings', () => {
+            for (const kind of ['layer0', 'regenerate']) {
+                const policy = promptPolicy({ kind });
+                expect(policy.systemPrompt).toBe('L0-SYS');
+                expect(policy.userPromptTemplate).toBe('L0-USER');
+            }
 
-            const promotion = resolveCallProfile(promptSettings, { kind: 'promotion' }).policy;
+            const promotion = promptPolicy({ kind: 'promotion' });
             expect(promotion.systemPrompt).toBe('PROMO-SYS');
             expect(promotion.userPromptTemplate).toBe('PROMO-USER');
-        });
+            expect(
+                promptPolicy({ kind: 'promotion', promotionRepair: { rejectedSummary: 'draft' } })
+                    .userPromptTemplate,
+            ).toBe('PROMO-USER');
 
-        it('keeps the promotion user prompt for a promotion repair dispatch', () => {
-            const policy = resolveCallProfile(promptSettings, {
-                kind: 'promotion',
-                promotionRepair: { rejectedSummary: 'draft' },
-            }).policy;
-            expect(policy.userPromptTemplate).toBe('PROMO-USER');
-
-            const plain = resolveCallProfile(promptSettings, { kind: 'promotion' }).policy;
-            expect(plain.userPromptTemplate).toBe('PROMO-USER');
-        });
-
-        it('falls back to the default prompts for malformed non-string settings', () => {
             const broken = makeSummarySettings({
                 summarizerSystemPrompt: 42,
                 summarizerUserPrompt: null,
             });
-            expect(resolveCallProfile(broken, { kind: 'layer0' }).policy.systemPrompt).toBe(
-                defaultSettings.summarizerSystemPrompt,
-            );
-            expect(resolveCallProfile(broken, { kind: 'layer0' }).policy.userPromptTemplate).toBe(
-                defaultSettings.summarizerUserPrompt,
-            );
-        });
+            const brokenPolicy = resolveCallProfile(broken, { kind: 'layer0' }).policy;
+            expect(brokenPolicy.systemPrompt).toBe(defaultSettings.summarizerSystemPrompt);
+            expect(brokenPolicy.userPromptTemplate).toBe(defaultSettings.summarizerUserPrompt);
 
-        it('carries an intentionally empty prompt string through without substituting the default', () => {
-            const policy = resolveCallProfile(makeSummarySettings({ summarizerUserPrompt: '' }), {
-                kind: 'layer0',
-            }).policy;
-            expect(policy.userPromptTemplate).toBe('');
-        });
+            expect(
+                resolveCallProfile(makeSummarySettings({ summarizerUserPrompt: '' }), {
+                    kind: 'layer0',
+                }).policy.userPromptTemplate,
+            ).toBe('');
 
-        it('freezes the resolved recall body into the policy', () => {
-            const settings = makeSummarySettings({
+            const recallSettings = makeSummarySettings({
                 layer0RecallBody: 'L0-RECALL',
                 promotionRecallBody: 'PROMO-RECALL',
             });
-
-            expect(resolveCallProfile(settings, { kind: 'layer0' }).policy.recallBody).toBe(
+            expect(resolveCallProfile(recallSettings, { kind: 'layer0' }).policy.recallBody).toBe(
                 'L0-RECALL',
             );
-            expect(resolveCallProfile(settings, { kind: 'promotion' }).policy.recallBody).toBe(
-                'PROMO-RECALL',
-            );
+            expect(
+                resolveCallProfile(recallSettings, { kind: 'promotion' }).policy.recallBody,
+            ).toBe('PROMO-RECALL');
             // A promotion repair dispatch keeps its frozen repair tasks.
-            const repair = resolveCallProfile(settings, {
+            const repair = resolveCallProfile(recallSettings, {
                 kind: 'promotion',
                 promotionRepair: { rejectedSummary: 'draft' },
             }).policy;
             expect(repair.recallBody).toBe(repair.repairRecallBody);
-        });
 
-        it('falls back to the shipped recall body for a malformed setting', () => {
-            const broken = makeSummarySettings({ layer0RecallBody: 42, promotionRecallBody: null });
-
-            expect(resolveCallProfile(broken, { kind: 'layer0' }).policy.recallBody).toBe(
+            const brokenRecall = makeSummarySettings({
+                layer0RecallBody: 42,
+                promotionRecallBody: null,
+            });
+            expect(resolveCallProfile(brokenRecall, { kind: 'layer0' }).policy.recallBody).toBe(
                 defaultSettings.layer0RecallBody,
             );
-            expect(resolveCallProfile(broken, { kind: 'promotion' }).policy.recallBody).toBe(
+            expect(resolveCallProfile(brokenRecall, { kind: 'promotion' }).policy.recallBody).toBe(
                 defaultSettings.promotionRecallBody,
             );
         });
     });
 
     describe('resolveCallProfile route timeouts', () => {
-        it('reads each route from its own settings field and applies the full window', () => {
+        it('reads each route timeout from its own field and applies the per-family fallback', () => {
             const settings = makeSummarySettings({
                 requestTimeoutSeconds: 30,
                 mergeRequestTimeoutSeconds: 40,
@@ -1311,26 +1291,25 @@ describe('call-profile', () => {
             const promotion = resolveCallProfile(settings, { kind: 'promotion' }).policy.routes;
             expect(promotion[0].timeoutMs).toBe(40000);
             expect(promotion[1].timeoutMs).toBe(50000);
-        });
 
-        it('applies the per-family hard fallback when the setting is not a positive number', () => {
             for (const overrides of [
                 {},
                 { requestTimeoutSeconds: 0 },
                 { mergeRequestTimeoutSeconds: -5 },
                 { fallbackRequestTimeoutSeconds: Number.NaN },
             ]) {
-                const settings = makeSummarySettings({
+                const broken = makeSummarySettings({
                     fallbackConnectionSource: 'profile',
                     ...overrides,
                 });
-                const layer0 = resolveCallProfile(settings, { kind: 'layer0' }).policy.routes;
-                expect(layer0[0].timeoutMs).toBe(120000);
-                expect(layer0[1].timeoutMs).toBe(120000);
+                const brokenLayer0 = resolveCallProfile(broken, { kind: 'layer0' }).policy.routes;
+                expect(brokenLayer0[0].timeoutMs).toBe(120000);
+                expect(brokenLayer0[1].timeoutMs).toBe(120000);
 
-                const promotion = resolveCallProfile(settings, { kind: 'promotion' }).policy.routes;
-                expect(promotion[0].timeoutMs).toBe(90000);
-                expect(promotion[1].timeoutMs).toBe(90000);
+                const brokenPromotion = resolveCallProfile(broken, { kind: 'promotion' }).policy
+                    .routes;
+                expect(brokenPromotion[0].timeoutMs).toBe(90000);
+                expect(brokenPromotion[1].timeoutMs).toBe(90000);
             }
         });
     });
@@ -1351,30 +1330,25 @@ describe('call-profile', () => {
     });
 
     describe('resolveCallProfile connections', () => {
-        it('keeps the settings object as the primary connection for plain calls', () => {
+        it('folds merge and fallback sources into the primary connection per route', () => {
             const settings = makeSummarySettings();
             expect(
                 resolveCallProfile(settings, { kind: 'layer0' }).policy.routes[0].connection,
             ).toBe(settings);
-        });
 
-        it('folds the promotion merge route into the primary connection', () => {
-            const settings = makeSummarySettings({
+            const merged = makeSummarySettings({
                 mergeConnectionSource: 'profile',
                 mergeConnectionProfileId: 'deep-merge',
             });
-            const primary = resolveCallProfile(settings, { kind: 'promotion' }).policy.routes[0]
+            const primary = resolveCallProfile(merged, { kind: 'promotion' }).policy.routes[0]
                 .connection;
-            expect(primary).not.toBe(settings);
+            expect(primary).not.toBe(merged);
             expect(primary.connectionSource).toBe('profile');
             expect(primary.connectionProfileId).toBe('deep-merge');
+            expect(resolveCallProfile(merged, { kind: 'layer0' }).policy.routes[0].connection).toBe(
+                merged,
+            );
 
-            const layer0 = resolveCallProfile(settings, { kind: 'layer0' }).policy.routes[0]
-                .connection;
-            expect(layer0).toBe(settings);
-        });
-
-        it('resolves a configured distinct fallback route and drops an unconfigured one', () => {
             const configured = makeSummarySettings({
                 fallbackConnectionSource: 'profile',
                 fallbackConnectionProfileId: 'backup',
@@ -1383,7 +1357,6 @@ describe('call-profile', () => {
                 .connection;
             expect(fallback?.connectionSource).toBe('profile');
             expect(fallback?.connectionProfileId).toBe('backup');
-
             expect(
                 resolveCallProfile(makeSummarySettings(), { kind: 'layer0' }).policy.routes,
             ).toHaveLength(1);
@@ -1392,111 +1365,88 @@ describe('call-profile', () => {
                     kind: 'layer0',
                 }).policy.routes,
             ).toHaveLength(1);
-        });
 
-        it('folds the fallback away when it matches the already-merged promotion route', () => {
-            const settings = makeSummarySettings({
+            const duplicate = makeSummarySettings({
                 mergeConnectionSource: 'profile',
                 mergeConnectionProfileId: 'same-1',
                 fallbackConnectionSource: 'profile',
                 fallbackConnectionProfileId: 'same-1',
             });
-            const promotion = resolveCallProfile(settings, { kind: 'promotion' }).policy.routes;
+            const promotion = resolveCallProfile(duplicate, { kind: 'promotion' }).policy.routes;
             expect(promotion[0].connection.connectionProfileId).toBe('same-1');
             expect(promotion).toHaveLength(1);
 
-            const layer0 = resolveCallProfile(settings, { kind: 'layer0' }).policy.routes;
+            const layer0 = resolveCallProfile(duplicate, { kind: 'layer0' }).policy.routes;
             expect(layer0[1].connection.connectionProfileId).toBe('same-1');
         });
     });
 
     describe('resolveCallProfile guard flags', () => {
-        it.each([
-            ['layer0', true, true],
-            ['regenerate', true, true],
-            ['promotion', true, false],
-        ])('resolves compression and the frozen size band for %s', (kind, compression, guarded) => {
-            const policy = resolveCallProfile(
-                makeSummarySettings({ layer0SummaryTokenTarget: 300 }),
-                {
-                    kind,
-                },
-            ).policy;
-            expect(policy.compression).toBe(compression);
-            if (guarded) {
-                expect(policy.sizeGuard).toEqual({
-                    target: 300,
-                    min: 50,
-                    max: 450,
-                    repairCeiling: 495,
-                });
-            } else {
-                expect(policy.sizeGuard).toBeNull();
-            }
-        });
-
-        it('leaves compression and the size band unset for uncategorized calls', () => {
-            const policy = resolveCallProfile(makeSummarySettings(), {}).policy;
-            expect(policy.compression).toBe(false);
-            expect(policy.sizeGuard).toBeNull();
-        });
-
-        it('freezes the Easy context limit only for Easy mode with a positive finite cap', () => {
-            const easy = resolveCallProfile(
-                makeSummarySettings({ uiMode: UI_MODES.EASY, advancedModelContext: 4000 }),
-                { kind: 'layer0' },
-            ).policy;
-            expect(easy.easyContextLimit).toBe(4000);
-
-            const advanced = resolveCallProfile(
-                makeSummarySettings({ uiMode: UI_MODES.ADVANCED, advancedModelContext: 4000 }),
-                { kind: 'layer0' },
-            ).policy;
-            expect(advanced.easyContextLimit).toBeNull();
-
-            const off = resolveCallProfile(
-                makeSummarySettings({ uiMode: UI_MODES.OFF, advancedModelContext: 4000 }),
-                { kind: 'layer0' },
-            ).policy;
-            expect(off.easyContextLimit).toBeNull();
-        });
-
-        it('leaves the Easy context limit unset for malformed caps', () => {
-            for (const cap of [0, -5, 'abc']) {
+        it('resolves compression, size band, Easy cap, CN policy, and strip patterns', () => {
+            for (const [kind, compression, guarded] of [
+                ['layer0', true, true],
+                ['regenerate', true, true],
+                ['promotion', true, false],
+            ]) {
                 const policy = resolveCallProfile(
-                    makeSummarySettings({ uiMode: UI_MODES.EASY, advancedModelContext: cap }),
-                    { kind: 'layer0' },
+                    makeSummarySettings({ layer0SummaryTokenTarget: 300 }),
+                    { kind },
                 ).policy;
-                expect(policy.easyContextLimit).toBeNull();
+                expect(policy.compression).toBe(compression);
+                if (guarded) {
+                    expect(policy.sizeGuard).toEqual({
+                        target: 300,
+                        min: 50,
+                        max: 450,
+                        repairCeiling: 495,
+                    });
+                } else {
+                    expect(policy.sizeGuard).toBeNull();
+                }
             }
-        });
 
-        it('carries the CN ideograph policy verbatim', () => {
-            const on = resolveCallProfile(makeSummarySettings({ stripChineseIdeographs: true }), {
+            const uncategorized = resolveCallProfile(makeSummarySettings(), {}).policy;
+            expect(uncategorized.compression).toBe(false);
+            expect(uncategorized.sizeGuard).toBeNull();
+
+            const easyLimit = (uiMode, cap) =>
+                resolveCallProfile(makeSummarySettings({ uiMode, advancedModelContext: cap }), {
+                    kind: 'layer0',
+                }).policy.easyContextLimit;
+            expect(easyLimit(UI_MODES.EASY, 4000)).toBe(4000);
+            expect(easyLimit(UI_MODES.ADVANCED, 4000)).toBeNull();
+            expect(easyLimit(UI_MODES.OFF, 4000)).toBeNull();
+            for (const cap of [0, -5, 'abc']) {
+                expect(easyLimit(UI_MODES.EASY, cap)).toBeNull();
+            }
+
+            expect(
+                resolveCallProfile(makeSummarySettings({ stripChineseIdeographs: true }), {
+                    kind: 'layer0',
+                }).policy.stripChineseIdeographs,
+            ).toBe(true);
+            expect(
+                resolveCallProfile(makeSummarySettings(), { kind: 'layer0' }).policy
+                    .stripChineseIdeographs,
+            ).toBe(false);
+
+            const stripSettings = makeSummarySettings({ stripPatterns: ['<tag>', 'noise'] });
+            const stripPolicy = resolveCallProfile(stripSettings, { kind: 'layer0' }).policy;
+            expect(stripPolicy.stripPatterns).toEqual(['<tag>', 'noise']);
+            expect(stripPolicy.stripPatterns).not.toBe(stripSettings.stripPatterns);
+
+            const defaultStrip = resolveCallProfile(makeSummarySettings(), {
                 kind: 'layer0',
             }).policy;
-            expect(on.stripChineseIdeographs).toBe(true);
-
-            const off = resolveCallProfile(makeSummarySettings(), { kind: 'layer0' }).policy;
-            expect(off.stripChineseIdeographs).toBe(false);
-        });
-
-        it('freezes the configured output-strip patterns as a copy', () => {
-            const settings = makeSummarySettings({ stripPatterns: ['<tag>', 'noise'] });
-            const policy = resolveCallProfile(settings, { kind: 'layer0' }).policy;
-            expect(policy.stripPatterns).toEqual(['<tag>', 'noise']);
-            expect(policy.stripPatterns).not.toBe(settings.stripPatterns);
-
-            const fallback = resolveCallProfile(makeSummarySettings(), { kind: 'layer0' }).policy;
-            expect(fallback.stripPatterns).toEqual(defaultSettings.stripPatterns);
-            expect(fallback.stripPatterns).not.toBe(defaultSettings.stripPatterns);
+            expect(defaultStrip.stripPatterns).toEqual(defaultSettings.stripPatterns);
+            expect(defaultStrip.stripPatterns).not.toBe(defaultSettings.stripPatterns);
         });
     });
 
     describe('resolveCallProfile label', () => {
         const settings = makeSummarySettings();
 
-        it('builds one human label per call family', () => {
+        it('labels each call family and degrades missing range and count data', () => {
             expect(
                 resolveCallProfile(settings, { kind: 'layer0', sourceRange: [3, 7] }).policy.label,
             ).toBe('L0 turns 3-7');
@@ -1511,16 +1461,12 @@ describe('call-profile', () => {
                     mergedSnippetCount: 2,
                 }).policy.label,
             ).toBe('promotion L1 -> L2 (2 snippets)');
-        });
 
-        it('falls back to the raw category and the generic summarizer label', () => {
             expect(resolveCallProfile(settings, { kind: 'ghost-repair' }).policy.label).toBe(
                 'ghost-repair',
             );
             expect(resolveCallProfile(settings, {}).policy.label).toBe('summarizer');
-        });
 
-        it('degrades missing range and count data without throwing', () => {
             expect(resolveCallProfile(settings, { kind: 'layer0' }).policy.label).toBe(
                 'L0 turns ?',
             );
@@ -1531,7 +1477,7 @@ describe('call-profile', () => {
     });
 
     describe('resolveCallProfile provenance', () => {
-        it('carries the dispatch provenance verbatim', () => {
+        it('carries provenance verbatim and never leaks route or repair flags', () => {
             const regexStats = { rawTokens: 10, finalTokens: 8 };
             const call = {
                 kind: 'layer0',
@@ -1545,11 +1491,9 @@ describe('call-profile', () => {
             expect(provenance.regexStats).toBe(regexStats);
             expect(provenance.sourceTokensBefore).toBe(55);
             expect(provenance.sourceTokensBeforeEstimated).toBe(true);
-        });
 
-        it('keeps promotion overflow and repair payloads verbatim', () => {
             const promotionRepair = { rejectedSummary: 'draft', outputTokens: 200 };
-            const { provenance } = resolveCallProfile(makeSummarySettings(), {
+            const promotion = resolveCallProfile(makeSummarySettings(), {
                 kind: 'promotion',
                 layerIndex: 2,
                 mergedSnippetCount: 4,
@@ -1561,27 +1505,25 @@ describe('call-profile', () => {
                 overflowTokens: 4000,
                 overflowTokenQuota: 3000,
                 promotionRepair,
-            });
-            expect(provenance.layerIndex).toBe(2);
-            expect(provenance.mergedSnippetCount).toBe(4);
-            expect(provenance.memoryTokensBefore).toBe(900);
-            expect(provenance.overflowLayerIndex).toBe(2);
-            expect(provenance.overflowMemoryCount).toBe(30);
-            expect(provenance.overflowMemoryLimit).toBe(24);
-            expect(provenance.overflowTokens).toBe(4000);
-            expect(provenance.overflowTokenQuota).toBe(3000);
-            expect(provenance.promotionRepair).toBe(promotionRepair);
-        });
+            }).provenance;
+            expect(promotion.layerIndex).toBe(2);
+            expect(promotion.mergedSnippetCount).toBe(4);
+            expect(promotion.memoryTokensBefore).toBe(900);
+            expect(promotion.overflowLayerIndex).toBe(2);
+            expect(promotion.overflowMemoryCount).toBe(30);
+            expect(promotion.overflowMemoryLimit).toBe(24);
+            expect(promotion.overflowTokens).toBe(4000);
+            expect(promotion.overflowTokenQuota).toBe(3000);
+            expect(promotion.promotionRepair).toBe(promotionRepair);
 
-        it('carries provenance keys and never leaks route or repair flags', () => {
-            const { provenance } = resolveCallProfile(makeSummarySettings(), {
+            const leaks = resolveCallProfile(makeSummarySettings(), {
                 kind: 'layer0',
                 useFallback: true,
                 layer0Repair: true,
-            });
-            expect('useFallback' in provenance).toBe(false);
-            expect('layer0Repair' in provenance).toBe(false);
-            expect('kind' in provenance).toBe(false);
+            }).provenance;
+            expect('useFallback' in leaks).toBe(false);
+            expect('layer0Repair' in leaks).toBe(false);
+            expect('kind' in leaks).toBe(false);
         });
     });
 });

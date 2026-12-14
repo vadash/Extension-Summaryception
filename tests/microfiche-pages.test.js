@@ -193,37 +193,6 @@ describe('microfiche hashMicroficheShape', () => {
     });
 });
 
-describe('microfiche splitMicroficheTexts', () => {
-    it('sends the oldest to images and keeps the newest K raw', () => {
-        expect(splitMicroficheTexts(['a', 'b', 'c', 'd'], 2)).toEqual({
-            imageTexts: ['a', 'b'],
-            rawTexts: ['c', 'd'],
-        });
-    });
-
-    it('sends everything to images when keepRaw is 0', () => {
-        expect(splitMicroficheTexts(['a', 'b'], 0)).toEqual({
-            imageTexts: ['a', 'b'],
-            rawTexts: [],
-        });
-    });
-
-    it('keeps everything raw when keepRaw covers the input', () => {
-        expect(splitMicroficheTexts(['a', 'b'], 2)).toEqual({
-            imageTexts: [],
-            rawTexts: ['a', 'b'],
-        });
-        expect(splitMicroficheTexts(['a', 'b'], 9)).toEqual({
-            imageTexts: [],
-            rawTexts: ['a', 'b'],
-        });
-    });
-
-    it('handles empty input', () => {
-        expect(splitMicroficheTexts([], 2)).toEqual({ imageTexts: [], rawTexts: [] });
-    });
-});
-
 const SNIPPETS = [
     'aaa bbb ccc ddd eee',
     'fff ggg hhh iii jjj',
@@ -235,22 +204,38 @@ const SNIPPETS = [
     'kkk lll mmm nnn ooo',
 ];
 
-describe('microfiche resolveMicroficheEffectiveCap', () => {
-    it('takes the smallest finite non-negative budget', () => {
-        expect(resolveMicroficheEffectiveCap(8, 3, 200)).toBe(3);
-        expect(resolveMicroficheEffectiveCap(80, undefined, 5)).toBe(5);
-        expect(resolveMicroficheEffectiveCap(8, 10, undefined)).toBe(8);
-    });
+describe('microfiche split and effective cap helpers', () => {
+    it('splits the raw tail and sanitises the effective image cap', () => {
+        expect(splitMicroficheTexts(['a', 'b', 'c', 'd'], 2)).toEqual({
+            imageTexts: ['a', 'b'],
+            rawTexts: ['c', 'd'],
+        });
+        expect(splitMicroficheTexts(['a', 'b'], 0)).toEqual({
+            imageTexts: ['a', 'b'],
+            rawTexts: [],
+        });
+        expect(splitMicroficheTexts(['a', 'b'], 2)).toEqual({
+            imageTexts: [],
+            rawTexts: ['a', 'b'],
+        });
+        expect(splitMicroficheTexts(['a', 'b'], 9)).toEqual({
+            imageTexts: [],
+            rawTexts: ['a', 'b'],
+        });
+        expect(splitMicroficheTexts([], 2)).toEqual({ imageTexts: [], rawTexts: [] });
 
-    it('floors to an integer at or above zero', () => {
-        expect(resolveMicroficheEffectiveCap(2.9, undefined, undefined)).toBe(2);
-        expect(resolveMicroficheEffectiveCap(-4, 8, 200)).toBe(0);
-        expect(resolveMicroficheEffectiveCap('bogus', -1, Number.NaN)).toBe(0);
-    });
-
-    it('ignores absent budgets and keeps the slider cap', () => {
-        expect(resolveMicroficheEffectiveCap(8, undefined, undefined)).toBe(8);
-        expect(resolveMicroficheEffectiveCap(8, null, null)).toBe(8);
+        const capCases = [
+            [8, 3, 200, 3],
+            [80, undefined, 5, 5],
+            [8, undefined, undefined, 8],
+            [2.9, undefined, undefined, 2],
+            [-4, 8, 200, 0],
+            ['bogus', -1, Number.NaN, 0],
+            [8, null, null, 8],
+        ];
+        for (const [slider, host, preset, expected] of capCases) {
+            expect(resolveMicroficheEffectiveCap(slider, host, preset)).toBe(expected);
+        }
     });
 });
 

@@ -79,6 +79,7 @@ function runNpm(label, args) {
 }
 
 runNpm('tsc', ['exec', '--', 'tsc', '--noEmit', '--pretty', 'false']);
+runNpm('contracts', ['run', 'lint:contracts']);
 // Auto-format the whole repo and stage anything prettier rewrote.
 // Runs before lint-staged so staged files are already formatted, and
 // before tests so the committed state is canonical. Unsafe on purpose.

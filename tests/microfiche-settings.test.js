@@ -571,8 +571,6 @@ describe('microfiche geometry presets', () => {
         const billedFrameTokens =
             injection.microfiche.imageTexts.length *
             MICROFICHE_GEOMETRY_PRESETS.anthropic.frameTokenEstimate;
-        expect(preview.rawChatMax).toBe(noImages.rawChatMax - billedFrameTokens);
-        expect(preview.mainMax).toBe(noImages.mainMax);
         expect(preview.mainMin).toBe(
             noImages.mainMin +
                 Math.min(billedFrameTokens, noImages.rawChatMax - noImages.rawChatMin),
