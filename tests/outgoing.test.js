@@ -13,11 +13,7 @@ import {
     maskGuardText,
     unmaskGuardText,
 } from '../src/core/guard-mask.js';
-import {
-    buildOutgoingContext,
-    captureOutgoingSnapshot,
-    deriveOutgoingDivergence,
-} from '../src/entry/outgoing-context.js';
+import { buildOutgoingContext } from '../src/entry/outgoing-context.js';
 import { onGenerateAfterData } from '../src/entry/events.js';
 import { formatMicroficheMarker } from '../src/core/microfiche-transport.js';
 import { renderInjectionTemplate } from '../src/core/memory-injection.js';
@@ -870,77 +866,6 @@ describe('outgoing-context', () => {
                 modelName: 'argon-x',
             });
             expect(disabledPayload.prompt[0].content).toBe('off  here');
-        });
-    });
-    describe('outgoing capture divergence', () => {
-        it('returns no divergence when nothing changed', () => {
-            const writer = makeWriter(makeSlotFacts('MEMORY body'));
-            const options = { writer, settings: makeSettings(), chat: [], modelName: 'argon-x' };
-            const captured = captureOutgoingSnapshot(options);
-            const current = captureOutgoingSnapshot(options);
-
-            expect(deriveOutgoingDivergence(captured, current)).toEqual([]);
-        });
-
-        it('flags model, chat, settings, and slot changes separately', () => {
-            const base = {
-                writer: makeWriter(makeSlotFacts('MEMORY one')),
-                settings: makeSettings(),
-                chat: [{ mes: 'hello' }],
-                modelName: 'argon-a',
-            };
-            const captured = captureOutgoingSnapshot(base);
-
-            expect(
-                deriveOutgoingDivergence(
-                    captured,
-                    captureOutgoingSnapshot({ ...base, modelName: 'opus-b' }),
-                ),
-            ).toEqual([{ kind: 'model-changed' }]);
-            expect(
-                deriveOutgoingDivergence(
-                    captured,
-                    captureOutgoingSnapshot({ ...base, chat: [{ mes: 'moved on' }] }),
-                ),
-            ).toEqual([{ kind: 'chat-tail-changed' }]);
-            expect(
-                deriveOutgoingDivergence(
-                    captured,
-                    captureOutgoingSnapshot({
-                        ...base,
-                        settings: makeSettings({ guardMaskMemory: true }),
-                    }),
-                ),
-            ).toEqual([{ kind: 'settings-changed' }]);
-            expect(
-                deriveOutgoingDivergence(
-                    captured,
-                    captureOutgoingSnapshot({
-                        ...base,
-                        writer: makeWriter(makeSlotFacts('MEMORY two')),
-                    }),
-                ),
-            ).toEqual([{ kind: 'slot-changed' }]);
-        });
-
-        it('reports capture-unavailable when the baseline is null or malformed', () => {
-            const writer = makeWriter(makeSlotFacts('MEMORY body'));
-            const current = captureOutgoingSnapshot({
-                writer,
-                settings: makeSettings(),
-                chat: [],
-                modelName: 'argon-x',
-            });
-
-            expect(deriveOutgoingDivergence(null, current)).toEqual([
-                { kind: 'capture-unavailable' },
-            ]);
-            expect(deriveOutgoingDivergence({ modelName: 'argon-x' }, current)).toEqual([
-                { kind: 'capture-unavailable' },
-            ]);
-            expect(deriveOutgoingDivergence(current, null)).toEqual([
-                { kind: 'capture-unavailable' },
-            ]);
         });
     });
 });

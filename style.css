@@ -902,12 +902,6 @@
     margin: 0;
     font-size: 1.05em;
 }
-.sc-dryrun-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-    min-width: 0;
-}
 .sc-dryrun-chip {
     padding: 1px 7px;
     border: 1px solid var(--sc-border, var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16)));
@@ -918,12 +912,6 @@
 }
 .sc-dryrun-copy {
     margin-left: auto;
-}
-.sc-dryrun-flags {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: 100%;
 }
 .sc-dryrun-note {
     font-size: 0.82em;

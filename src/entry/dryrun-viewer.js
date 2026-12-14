@@ -3,20 +3,18 @@
  * Microfiche markers on a clone, run the shared outgoing rewrite on that
  * clone, and render the read-only prompt viewer (ADR-0041, ADR-0043).
  * The live payload never mutates here; the one-shot listener reads
- * `eventData.chat`, snapshots capture-time facts at arrival, clones it, and
+ * `eventData.chat`, clones it, and
  * the prod `onChatCompletionPromptReady` dry-run early return stays untouched.
  */
 
-import { MEMORY_MODES, TOAST_TITLE } from '../foundation/constants.js';
+import { TOAST_TITLE } from '../foundation/constants.js';
 import {
     getEventSource,
     getEventTypes,
     getMainApi,
     getPopupApi,
-    getPromptManager,
     runDryRunGenerate,
 } from '../foundation/context.js';
-import { getChatStore, getSummaryStoreMutationEpoch } from '../foundation/chat-store.js';
 import { getEffectiveSettings } from '../foundation/settings.js';
 import { refreshInjection } from '../foundation/refresh.js';
 import { debug, warn } from '../foundation/logger.js';
@@ -26,11 +24,7 @@ import {
     resolveMicroficheRegion,
 } from '../core/microfiche-transport.js';
 import { rewriteOutgoingPrompt } from '../core/outgoing-rewrite.js';
-import {
-    buildOutgoingContext,
-    captureOutgoingSnapshot,
-    deriveOutgoingDivergence,
-} from './outgoing-context.js';
+import { buildOutgoingContext } from './outgoing-context.js';
 
 /** Guard against a host dry run that never emits its prompt-ready event. */
 const CAPTURE_TIMEOUT_MS = 15000;
@@ -53,14 +47,8 @@ const CHAT_COMPLETION_API = 'openai';
 /**
  * @typedef {object} DryRunPromptView
  * @property {unknown[]} chat - Expanded clone with the shared outgoing rewrite applied; the clipboard payload.
- * @property {number} epoch - Mutation Epoch the captured memory was sealed for.
- * @property {{ memoryImages: boolean, frozenRawImages: boolean }} toggles - Image region toggles.
- * @property {number} payloadBytes - Serialized size of the captured chat.
  * @property {number} imageParts - Image parts present in the expanded clone.
- * @property {number} resolvedMarkers - Marker swaps performed on the clone.
  * @property {(number | string)[]} unresolvedMarkers - Page labels whose markers survived.
- * @property {Array<{ kind: string, count?: number }>} divergences - Known dry-run assembly differences plus capture-time changes.
- * @property {{ slotStatus: string, staleReason: string | null }} outgoing - Shared rewrite result for the preview clone.
  */
 
 /**
@@ -182,37 +170,11 @@ export function applyOutgoingRewriteToPreview(chat, writer, settings, overrides 
             settings,
             ...overrides,
         });
-        const result = rewriteOutgoingPrompt(
-            /** @type {Array<Record<string, unknown>>} */ (chat),
-            context,
-        );
-        return { slotStatus: result.slotStatus, staleReason: result.staleReason };
+        rewriteOutgoingPrompt(/** @type {Array<Record<string, unknown>>} */ (chat), context);
     } catch (e) {
-        warn('Dry-Run Preview guard mask failed:', e);
-        return { slotStatus: 'unresolved', staleReason: 'preview-failed' };
+        warn('Dry-Run Preview outgoing rewrite failed:', e);
     }
 }
-/**
- * Adjacent unnamed system messages the live chat-completion path would squash.
- * SillyTavern skips `squashSystemMessages` for dry runs, so the capture shows
- * more system blocks than the model receives.
- * @param {unknown[]} chat - Expanded chat.
- */
-function countUnsquashedSystems(chat) {
-    let pairs = 0;
-    let previousWasSystem = false;
-    for (const message of chat) {
-        const entry = /** @type {{ role?: unknown, name?: unknown }} */ (message);
-        const isSystem =
-            entry?.role === 'system' && (entry.name === undefined || entry.name === null);
-        if (isSystem && previousWasSystem) {
-            pairs++;
-        }
-        previousWasSystem = isSystem;
-    }
-    return pairs;
-}
-
 /**
  * @param {unknown[]} chat - Expanded chat.
  */
@@ -233,75 +195,11 @@ function countImageParts(chat) {
 }
 
 /**
- * @param {unknown} value - Candidate value.
- */
-function jsonByteLength(value) {
-    const text = JSON.stringify(value) ?? '';
-    if (typeof TextEncoder === 'function') {
-        return new TextEncoder().encode(text).length;
-    }
-    return text.length;
-}
-
-/**
- * Build the header and body facts the viewer renders.
- * @param {{ chat: unknown[], epoch: number, settings: ExtensionSettings, resolvedMarkers: number, unresolvedMarkers: (number | string)[], promptManagerReady: boolean, captureDivergences?: Array<{ kind: string, count?: number }>, outgoing?: { slotStatus: string, staleReason: string | null } }} input - Capture facts.
+ * @param {{ chat: unknown[], unresolvedMarkers: (number | string)[] }} input - Expanded prompt.
  * @returns {DryRunPromptView} View model.
  */
-export function describeDryRunPrompt({
-    chat,
-    epoch,
-    settings,
-    resolvedMarkers,
-    unresolvedMarkers,
-    promptManagerReady,
-    captureDivergences = [],
-    outgoing = { slotStatus: 'absent', staleReason: null },
-}) {
-    const toggles = {
-        memoryImages: settings?.memoryMode === MEMORY_MODES.MICROFICHE,
-        frozenRawImages: Boolean(settings?.microficheFrozenRawImages),
-    };
-    const imageParts = countImageParts(chat);
-    /** @type {Array<{ kind: string, count?: number }>} */
-    const divergences = Array.isArray(captureDivergences) ? [...captureDivergences] : [];
-    const unsquashed = countUnsquashedSystems(chat);
-    if (unsquashed > 0) {
-        divergences.push({ kind: 'unsquashed-systems', count: unsquashed });
-    }
-    if (!promptManagerReady) {
-        divergences.push({ kind: 'pre-settings-ready' });
-    }
-    if (outgoing.slotStatus === 'unresolved' || outgoing.slotStatus === 'stale') {
-        divergences.push({ kind: 'slot-unresolved' });
-    }
-    return {
-        chat,
-        epoch,
-        toggles,
-        payloadBytes: jsonByteLength(chat),
-        imageParts,
-        resolvedMarkers,
-        unresolvedMarkers,
-        divergences,
-        outgoing: {
-            slotStatus: outgoing.slotStatus,
-            staleReason: outgoing.staleReason,
-        },
-    };
-}
-
-/**
- * @param {number} bytes - Byte count.
- */
-function formatBytes(bytes) {
-    if (bytes < 1024) {
-        return `${bytes} B`;
-    }
-    if (bytes < 1024 * 1024) {
-        return `${(bytes / 1024).toFixed(1)} KB`;
-    }
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+export function describeDryRunPrompt({ chat, unresolvedMarkers }) {
+    return { chat, imageParts: countImageParts(chat), unresolvedMarkers };
 }
 
 /**
@@ -424,37 +322,6 @@ function buildImagePart(url) {
 }
 
 /**
- * @param {{ kind: string, count?: number }} divergence - Structured divergence.
- */
-function divergenceText(divergence) {
-    if (divergence.kind === 'unsquashed-systems') {
-        return `${divergence.count ?? 0} adjacent system message pair(s) stay unsquashed; the dry run skips SillyTavern's system squash.`;
-    }
-    if (divergence.kind === 'pre-settings-ready') {
-        return 'Chat-completion settings were not ready; the prompt may reflect defaults.';
-    }
-    if (divergence.kind === 'model-changed') {
-        return 'The generation model changed since capture; the Guard verdict may differ.';
-    }
-    if (divergence.kind === 'chat-tail-changed') {
-        return 'Chat moved since capture; the Preset CoT anchor may differ.';
-    }
-    if (divergence.kind === 'settings-changed') {
-        return 'Settings changed since capture; the rewrite may differ.';
-    }
-    if (divergence.kind === 'slot-changed') {
-        return 'Memory changed since capture; the slot identity may differ.';
-    }
-    if (divergence.kind === 'slot-unresolved') {
-        return 'The Memory Slot identity is unresolved; the slot was over-masked.';
-    }
-    if (divergence.kind === 'capture-unavailable') {
-        return 'Capture facts were unavailable; changes since capture are unknown.';
-    }
-    return divergence.kind;
-}
-
-/**
  * @param {DryRunPromptView} view
  * @returns {object} jQuery root element.
  */
@@ -464,60 +331,12 @@ function buildDryRunView(view) {
     const $header = $('<div class="sc-dryrun-header"></div>');
     $header.append($('<h3 class="sc-dryrun-title"></h3>').text('Dry-Run Preview'));
 
-    const $meta = $('<div class="sc-dryrun-meta"></div>');
-    $meta.append(
-        $('<span class="sc-dryrun-chip"></span>')
-            .attr('data-sc-dryrun-epoch', String(view.epoch))
-            .text(`Mutation Epoch ${view.epoch}`),
-    );
-    $meta.append(
-        $('<span class="sc-dryrun-chip"></span>')
-            .attr('data-sc-dryrun-toggle', 'memoryImages')
-            .text(`Memory images ${view.toggles.memoryImages ? 'on' : 'off'}`),
-    );
-    $meta.append(
-        $('<span class="sc-dryrun-chip"></span>')
-            .attr('data-sc-dryrun-toggle', 'frozenRawImages')
-            .text(`Frozen raw images ${view.toggles.frozenRawImages ? 'on' : 'off'}`),
-    );
-    $meta.append(
-        $('<span class="sc-dryrun-chip"></span>')
-            .attr('data-sc-dryrun-size', String(view.payloadBytes))
-            .text(`Payload ${formatBytes(view.payloadBytes)}`),
-    );
-    $meta.append(
-        $('<span class="sc-dryrun-chip"></span>')
-            .attr('data-sc-dryrun-image-count', String(view.imageParts))
-            .text(`${view.imageParts} image part(s)`),
-    );
-    $header.append($meta);
-
-    const $flags = $('<div class="sc-dryrun-flags"></div>');
-    for (const divergence of view.divergences) {
-        $flags.append(
-            $('<div class="sc-dryrun-note"></div>')
-                .attr('data-sc-dryrun-divergence', divergence.kind)
-                .text(divergenceText(divergence)),
-        );
-    }
-    const imagesToggled = view.toggles.memoryImages || view.toggles.frozenRawImages;
-    const zeroImages = imagesToggled && view.imageParts === 0;
-    if (zeroImages) {
-        $flags.append(
-            $(
-                '<div class="sc-dryrun-note sc-dryrun-note_warn" data-sc-dryrun-zero-images=""></div>',
-            ).text('Image toggles are on, but the captured prompt carries no images.'),
-        );
-    }
     if (view.unresolvedMarkers.length > 0) {
-        $flags.append(
+        $header.append(
             $(
                 '<div class="sc-dryrun-note sc-dryrun-note_warn" data-sc-dryrun-unresolved=""></div>',
             ).text(`Unresolved markers left literal: page ${view.unresolvedMarkers.join(', ')}.`),
         );
-    }
-    if (view.divergences.length > 0 || zeroImages || view.unresolvedMarkers.length > 0) {
-        $header.append($flags);
     }
 
     $header.append(
@@ -589,12 +408,10 @@ function copyWithTextarea(payload) {
  * Fire the host dry-run generate and resolve with the chat it emits. The
  * listener arms before the trigger so no prompt-ready event is missed, and it
  * detaches itself on the first event, the timeout, or a trigger failure.
- * Capture-time facts snapshot inside the event handler, so later live changes
- * surface as divergence instead of silently moving the baseline.
- * @param {{ trigger: () => Promise<unknown>, timeoutMs?: number, captureFacts?: () => import('./outgoing-context.js').OutgoingCaptureSnapshot | null }} options - Trigger, timeout, and arrival snapshot.
- * @returns {Promise<{ chat: unknown[], snapshot: import('./outgoing-context.js').OutgoingCaptureSnapshot | null } | null>} Captured chat and arrival facts, or null.
+ * @param {{ trigger: () => Promise<unknown>, timeoutMs?: number }} options - Trigger and timeout.
+ * @returns {Promise<unknown[] | null>} Captured chat, or null.
  */
-export async function captureHostDryRun({ trigger, timeoutMs = CAPTURE_TIMEOUT_MS, captureFacts }) {
+export async function captureHostDryRun({ trigger, timeoutMs = CAPTURE_TIMEOUT_MS }) {
     const eventSource = getEventSource();
     const eventTypes = getEventTypes();
     const eventName = eventTypes?.CHAT_COMPLETION_PROMPT_READY;
@@ -627,14 +444,7 @@ export async function captureHostDryRun({ trigger, timeoutMs = CAPTURE_TIMEOUT_M
                 settle(null);
                 return;
             }
-            let snapshot = null;
-            try {
-                snapshot = typeof captureFacts === 'function' ? captureFacts() : null;
-            } catch (e) {
-                warn('Dry-Run Preview capture facts failed:', e);
-                snapshot = null;
-            }
-            settle({ chat, snapshot });
+            settle(chat);
         };
         const timer = setTimeout(() => settle(null), timeoutMs);
         eventSource.on(eventName, handler);
@@ -693,7 +503,6 @@ export async function openDryRunPreview() {
     const writer = deps.writer ?? null;
     const captured = await captureHostDryRun({
         trigger: deps.triggerDryRun ?? runDryRunGenerate,
-        captureFacts: () => captureOutgoingSnapshot({ writer }),
     });
     if (!captured) {
         toastr.warning(
@@ -742,8 +551,8 @@ async function warmPreviewPages(deps) {
 }
 
 /**
- * Expand the clone, run the shared rewrite once, and diff capture facts.
- * @param {{ chat: unknown[], snapshot: import('./outgoing-context.js').OutgoingCaptureSnapshot | null }} captured - Chat and arrival facts.
+ * Expand the clone and run the shared rewrite once.
+ * @param {unknown[]} captured - Captured host chat.
  * @param {DryRunViewerDeps} deps - Capture dependencies.
  * @param {import('./outgoing-context.js').OutgoingContextWriter | null} writer - Shared writer.
  * @returns {DryRunPromptView} View model.
@@ -752,19 +561,9 @@ function buildPreviewView(captured, deps, writer) {
     const settings = deps.getSettings?.() ?? getEffectiveSettings();
     const resolvePage =
         deps.resolveMicrofichePage ?? writer?.resolveMicrofichePage ?? (() => undefined);
-    const expanded = expandCapturedChat(captured.chat, resolvePage);
-    const outgoing = applyOutgoingRewriteToPreview(expanded.chat, writer, settings);
-    const current = captureOutgoingSnapshot({ writer, settings });
-    return describeDryRunPrompt({
-        chat: expanded.chat,
-        epoch: getSummaryStoreMutationEpoch(getChatStore()),
-        settings,
-        resolvedMarkers: expanded.resolvedMarkers,
-        unresolvedMarkers: expanded.unresolvedMarkers,
-        promptManagerReady: Boolean(getPromptManager()?.serviceSettings),
-        captureDivergences: deriveOutgoingDivergence(captured.snapshot, current),
-        outgoing,
-    });
+    const expanded = expandCapturedChat(captured, resolvePage);
+    applyOutgoingRewriteToPreview(expanded.chat, writer, settings);
+    return describeDryRunPrompt(expanded);
 }
 
 /**

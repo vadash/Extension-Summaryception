@@ -336,7 +336,7 @@ Code: `readPage` (src/core/microfiche-pages.js)
 _Avoid_: system monospace, embedded font
 
 **Dry-Run Preview**:
-The modal capture of the expanded main-LLM prompt from a host dry-run generate: the post-`CHAT_COMPLETION_PROMPT_READY` chat array with microfiche markers expanded to image-only parts, no page text beside them, and the outgoing user-role rewrite and Guard Mask re-applied to the clone, so it shows the masked form the live request sends; rendered with inline enlargeable images.
+The modal capture of the expanded main-LLM prompt from a host dry-run generate: the post-`CHAT_COMPLETION_PROMPT_READY` chat array with microfiche markers expanded to image-only parts, no page text beside them, and the outgoing user-role rewrite and Guard Mask re-applied to the clone. Shows messages with inline enlargeable images and Copy JSON, without snapshot tracking or assembly diagnostics. Unresolved page markers stay literal and show a warning.
 Code: `expandMicrofichePromptChat` (src/core/microfiche-transport.js); `rewriteOutgoingPrompt` (src/core/outgoing-rewrite.js); `openDryRunPreview` (src/entry/dryrun-viewer.js)
 _Avoid_: prompt inspector view, wire dump
 

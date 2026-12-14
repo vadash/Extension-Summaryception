@@ -31,20 +31,6 @@ import { expandMicroficheContent } from '../core/microfiche-transport.js';
  */
 
 /**
- * @typedef {object} OutgoingCaptureSnapshot
- * @property {string} modelName - Active model name at capture.
- * @property {string | null} chatTailAnchor - Last chat text at capture.
- * @property {{ enabled: boolean, stripChineseIdeographs: boolean, maskUserRoleAsAssistant: boolean, maskUserRoleMode: string | undefined, guardMaskMemory: boolean, guardMaskCotMode: string | undefined, guardMaskCotCount: number | undefined, guardMask: boolean }} settings - Frozen transform settings at capture.
- * @property {string} slotKey - Writer injection key at capture.
- * @property {boolean} slotPresent - Whether the writer held a slot at capture.
- */
-
-/**
- * @typedef {object} OutgoingDivergence
- * @property {'model-changed' | 'chat-tail-changed' | 'settings-changed' | 'slot-changed' | 'capture-unavailable'} kind - Changed fact category.
- */
-
-/**
  * Build the frozen core context for one outgoing rewrite. Entry owns every
  * host read here so the core stays host-free: effective settings, the model
  * verdict behind the active model name, the chat-tail anchor, and the
@@ -234,116 +220,6 @@ function readAnchorText(last) {
     }
     return '';
 }
-/**
- * Freeze the facts the preview compares against. Called once when the host
- * dry-run event arrives and once before the preview transform; the diff
- * reports what changed in between without forecasting a future send.
- * @param {OutgoingContextOptions} [options] - Writer and fact overrides.
- * @returns {OutgoingCaptureSnapshot} Frozen capture facts.
- */
-export function captureOutgoingSnapshot(options = {}) {
-    const facts = captureEntryFacts(options);
-    return Object.freeze({
-        modelName: facts.modelName,
-        chatTailAnchor: readChatTailAnchor(facts.chat),
-        settings: Object.freeze(pickSnapshotSettings(facts.settings)),
-        slotKey: readSnapshotSlotKey(facts.slotFacts),
-        slotPresent: facts.slotFacts?.hasSlot === true,
-    });
-}
-/**
- * @param {Partial<ExtensionSettings>} settings - Effective settings.
- */
-function pickSnapshotSettings(settings) {
-    return {
-        ...projectCoreSettings(settings),
-        guardMask: Boolean(settings?.guardMask),
-    };
-}
-/**
- * @param {OutgoingSlotFacts | null} slotFacts - Committed writer facts.
- */
-function readSnapshotSlotKey(slotFacts) {
-    return typeof slotFacts?.lastInjectionKey === 'string' ? slotFacts.lastInjectionKey : '';
-}
-/**
- * Report which capture-time facts changed before the transform. Data only;
- * the viewer renders the wording.
- * @param {OutgoingCaptureSnapshot | null} captured - Facts at dry-run arrival.
- * @param {OutgoingCaptureSnapshot | null} current - Facts at transform time.
- */
-export function deriveOutgoingDivergence(captured, current) {
-    if (!isCaptureSnapshot(captured) || !isCaptureSnapshot(current)) {
-        return [{ kind: 'capture-unavailable' }];
-    }
-    return [
-        ...modelDivergence(captured, current),
-        ...chatDivergence(captured, current),
-        ...settingsDivergence(captured, current),
-        ...slotDivergence(captured, current),
-    ];
-}
-
-/**
- * A missing or malformed arrival baseline cannot prove nothing changed, so
- * the viewer must say the baseline is unavailable instead of staying silent.
- * @param {unknown} snapshot - Capture or transform facts.
- * @returns {snapshot is import('./outgoing-context.js').OutgoingCaptureSnapshot} Whether the snapshot carries every compared field.
- */
-function isCaptureSnapshot(snapshot) {
-    if (!snapshot || typeof snapshot !== 'object') {
-        return false;
-    }
-    const record =
-        /** @type {{ modelName?: unknown, chatTailAnchor?: unknown, settings?: unknown, slotKey?: unknown, slotPresent?: unknown }} */ (
-            snapshot
-        );
-    return (
-        typeof record.modelName === 'string' &&
-        (typeof record.chatTailAnchor === 'string' || record.chatTailAnchor === null) &&
-        Boolean(record.settings) &&
-        typeof record.settings === 'object' &&
-        typeof record.slotKey === 'string' &&
-        typeof record.slotPresent === 'boolean'
-    );
-}
-/**
- * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
- * @param {OutgoingCaptureSnapshot} current - Transform facts.
- */
-function modelDivergence(captured, current) {
-    return String(captured.modelName ?? '') === String(current.modelName ?? '')
-        ? []
-        : [{ kind: 'model-changed' }];
-}
-/**
- * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
- * @param {OutgoingCaptureSnapshot} current - Transform facts.
- */
-function chatDivergence(captured, current) {
-    return String(captured.chatTailAnchor ?? '') === String(current.chatTailAnchor ?? '')
-        ? []
-        : [{ kind: 'chat-tail-changed' }];
-}
-/**
- * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
- * @param {OutgoingCaptureSnapshot} current - Transform facts.
- */
-function settingsDivergence(captured, current) {
-    return JSON.stringify(captured.settings ?? {}) === JSON.stringify(current.settings ?? {})
-        ? []
-        : [{ kind: 'settings-changed' }];
-}
-/**
- * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
- * @param {OutgoingCaptureSnapshot} current - Transform facts.
- */
-function slotDivergence(captured, current) {
-    const sameKey = String(captured.slotKey ?? '') === String(current.slotKey ?? '');
-    const samePresence = Boolean(captured.slotPresent) === Boolean(current.slotPresent);
-    return sameKey && samePresence ? [] : [{ kind: 'slot-changed' }];
-}
-
 /**
  * Match the assembled prompt against the committed slot copy. A placed slot
  * needs one unique structural match with the committed role; zero or several

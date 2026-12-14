@@ -216,14 +216,9 @@ describe('expandCapturedChat', () => {
 
         const view = describeDryRunPrompt({
             chat: expanded.chat,
-            epoch: 0,
-            settings: makeSettings(),
-            resolvedMarkers: expanded.resolvedMarkers,
             unresolvedMarkers: expanded.unresolvedMarkers,
-            promptManagerReady: true,
         });
         expect(view.chat).toBe(expanded.chat);
-        expect(view.divergences.map((entry) => entry.kind)).toEqual(['unsquashed-systems']);
         expect(expanded.chat).toEqual(live);
     });
 
@@ -262,98 +257,6 @@ describe('expandCapturedChat', () => {
     });
 });
 
-describe('describeDryRunPrompt', () => {
-    it('reports epoch, toggles, payload size, and image parts', () => {
-        const chat = [
-            { role: 'user', content: 'hello' },
-            {
-                role: 'user',
-                content: [
-                    { type: 'text', text: 'page' },
-                    { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
-                ],
-            },
-        ];
-        const view = describeDryRunPrompt({
-            chat,
-            epoch: 7,
-            settings: makeSettings({ memoryMode: 'microfiche' }),
-            resolvedMarkers: 1,
-            unresolvedMarkers: [],
-            promptManagerReady: true,
-        });
-
-        expect(view.epoch).toBe(7);
-        expect(view.toggles).toEqual({ memoryImages: true, frozenRawImages: false });
-        expect(view.imageParts).toBe(1);
-        expect(view.resolvedMarkers).toBe(1);
-        expect(view.payloadBytes).toBe(new TextEncoder().encode(JSON.stringify(chat)).length);
-        expect(view.divergences).toEqual([]);
-        expect(view.outgoing.slotStatus).toBe('absent');
-    });
-
-    it('flags unsquashed systems and pre-settings-ready assembly', () => {
-        const chat = [
-            { role: 'system', content: 'a' },
-            { role: 'system', content: 'b' },
-            { role: 'system', content: 'c' },
-            { role: 'user', content: 'x' },
-        ];
-        const view = describeDryRunPrompt({
-            chat,
-            epoch: 0,
-            settings: makeSettings(),
-            resolvedMarkers: 0,
-            unresolvedMarkers: [4],
-            promptManagerReady: false,
-        });
-
-        expect(view.divergences.map((entry) => entry.kind)).toEqual([
-            'unsquashed-systems',
-            'pre-settings-ready',
-        ]);
-        expect(view.divergences[0].count).toBe(2);
-        expect(view.unresolvedMarkers).toEqual([4]);
-    });
-
-    it('ignores named system messages the host never squashes', () => {
-        const chat = [
-            { role: 'system', content: 'a', name: 'scene' },
-            { role: 'system', content: 'b', name: 'scene' },
-        ];
-        const view = describeDryRunPrompt({
-            chat,
-            epoch: 0,
-            settings: makeSettings(),
-            resolvedMarkers: 0,
-            unresolvedMarkers: [],
-            promptManagerReady: true,
-        });
-        expect(view.divergences).toEqual([]);
-    });
-
-    it('merges capture-time divergences and flags unresolved slots', () => {
-        const chat = [{ role: 'user', content: 'x' }];
-        const view = describeDryRunPrompt({
-            chat,
-            epoch: 0,
-            settings: makeSettings(),
-            resolvedMarkers: 0,
-            unresolvedMarkers: [],
-            promptManagerReady: true,
-            captureDivergences: [{ kind: 'model-changed' }, { kind: 'slot-changed' }],
-            outgoing: { slotStatus: 'stale', staleReason: 'content-changed' },
-        });
-
-        expect(view.divergences.map((entry) => entry.kind)).toEqual([
-            'model-changed',
-            'slot-changed',
-            'slot-unresolved',
-        ]);
-        expect(view.outgoing).toEqual({ slotStatus: 'stale', staleReason: 'content-changed' });
-    });
-});
-
 describe('captureHostDryRun', () => {
     it('arms the listener before the trigger fires and detaches after one event', async () => {
         const eventSource = makeEventSource();
@@ -372,54 +275,8 @@ describe('captureHostDryRun', () => {
         });
 
         expect(order).toEqual(['trigger:1']);
-        expect(captured.chat).toEqual([{ role: 'user', content: 'x' }]);
+        expect(captured).toEqual([{ role: 'user', content: 'x' }]);
         expect(eventSource.count(EVENT_NAME)).toBe(0);
-    });
-
-    it('snapshots capture facts inside the event handler', async () => {
-        const eventSource = makeEventSource();
-        const mocks = /** @type {any} */ (globalThis).summaryceptionFoundationMocks.context;
-        mocks.getEventSource.mockReturnValue(eventSource);
-        mocks.getEventTypes.mockReturnValue({ CHAT_COMPLETION_PROMPT_READY: EVENT_NAME });
-
-        let calls = 0;
-        const captured = await captureHostDryRun({
-            trigger: async () => {
-                eventSource.emit(EVENT_NAME, { chat: [{ role: 'user', content: 'x' }] });
-            },
-            captureFacts: () => {
-                calls += 1;
-                return /** @type {any} */ ({ modelName: 'argon-x' });
-            },
-        });
-
-        expect(calls).toBe(1);
-        expect(captured.snapshot).toEqual({ modelName: 'argon-x' });
-    });
-
-    it('logs a capture-facts failure and leaves an explicit unavailable baseline', async () => {
-        const eventSource = makeEventSource();
-        const mocks = /** @type {any} */ (globalThis).summaryceptionFoundationMocks.context;
-        mocks.getEventSource.mockReturnValue(eventSource);
-        mocks.getEventTypes.mockReturnValue({ CHAT_COMPLETION_PROMPT_READY: EVENT_NAME });
-        const warn = /** @type {any} */ (globalThis).summaryceptionFoundationMocks.logger.warn;
-        warn.mockClear();
-
-        const captured = await captureHostDryRun({
-            trigger: async () => {
-                eventSource.emit(EVENT_NAME, { chat: [{ role: 'user', content: 'x' }] });
-            },
-            captureFacts: () => {
-                throw new Error('facts boom');
-            },
-        });
-
-        expect(captured.chat).toEqual([{ role: 'user', content: 'x' }]);
-        expect(captured.snapshot).toBeNull();
-        expect(warn).toHaveBeenCalledWith(
-            'Dry-Run Preview capture facts failed:',
-            expect.anything(),
-        );
     });
 
     it('resolves null on timeout and detaches', async () => {
@@ -599,8 +456,6 @@ describe('openDryRunPreview', () => {
             image_url: { url: PAGES.get(0).dataUrl },
         });
         expect(view.imageParts).toBe(1);
-        expect(view.resolvedMarkers).toBe(1);
-        expect(view.toggles.memoryImages).toBe(true);
     });
 
     it('reports a missing prompt without opening the viewer', async () => {
@@ -640,6 +495,17 @@ describe('entry wiring', () => {
         };
         const warmPages = vi.fn(async () => {});
         const resolveMicrofichePage = vi.fn((pageIndex) => PAGES.get(pageIndex));
+        let $view;
+        const mocks = /** @type {any} */ (globalThis).summaryceptionFoundationMocks.context;
+        mocks.getPopupApi.mockReturnValue({
+            Popup: class {
+                constructor(content) {
+                    $view = content;
+                }
+                async show() {}
+            },
+            popupType: { TEXT: 1 },
+        });
 
         const { bindUIEvents } = await import('../src/entry/ui-events.js');
         const { openDryRunPreview: openWiredPreview } =
@@ -658,5 +524,10 @@ describe('entry wiring', () => {
 
         expect(warmPages).toHaveBeenCalledTimes(1);
         expect(resolveMicrofichePage).toHaveBeenCalledWith(0);
+        expect($view.find('[data-sc-dryrun-image]').attr('src')).toBe(PAGES.get(0).dataUrl);
+        $view.find('[data-sc-dryrun-image]').trigger('click');
+        expect($view.find('[data-sc-dryrun-image]').hasClass('sc-dryrun-image_zoomed')).toBe(true);
+        $view.find('[data-sc-dryrun-image]').trigger('click');
+        expect($view.find('[data-sc-dryrun-image]').hasClass('sc-dryrun-image_zoomed')).toBe(false);
     });
 });

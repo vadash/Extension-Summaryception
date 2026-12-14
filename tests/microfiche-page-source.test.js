@@ -543,11 +543,7 @@ describe('memory injection writer microfiche markers', () => {
         expect(expanded.unresolvedMarkers).toEqual([]);
         const view = describeDryRunPrompt({
             chat: expanded.chat,
-            epoch: getSummaryStoreMutationEpoch(getChatStore()),
-            settings: getEffectiveSettings(),
-            resolvedMarkers: expanded.resolvedMarkers,
             unresolvedMarkers: expanded.unresolvedMarkers,
-            promptManagerReady: true,
         });
         expect(view.imageParts).toBe(expanded.resolvedMarkers);
         expect(view.imageParts).toBeGreaterThan(0);
