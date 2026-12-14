@@ -318,7 +318,7 @@ describe('Guard Mask model status in the render pass', () => {
             html: '<span id="sc_trigger_budget_total"></span>',
         });
         const { renderBudgetStatus } = await vi.importActual('../src/entry/ui.js');
-        await renderBudgetStatus(
+        renderBudgetStatus(
             { ...defaultSettings, queuedTokenBudget: 32000 },
             { queuedTokens: 5000, queuedImageTokens: 3000, queuedEstimated: false },
             { parts: [] },

@@ -81,7 +81,7 @@ export async function updateUI(sealedPlans = null) {
         const memoryUsage = await measureInjection(memoryInjection);
 
         renderStatusOverview(overview);
-        await renderBudgetStatus(effectiveSettings, work, memoryUsage, memoryInjection);
+        renderBudgetStatus(effectiveSettings, work, memoryUsage, memoryInjection);
         renderLayerStats(effectiveSettings, store, ghostedCount);
         await renderPreview(memoryInjection, memoryUsage);
         updateSnippetBrowser();
@@ -277,10 +277,10 @@ function syncMicroficheGeometryLock(unlocked) {
  * @param {{ microficheRaw?: import('../core/microfiche-engine.js').MicroficheRawPlan | null } | null} [sealedFacts]
  * @public Test seam for the budget renderer.
  */
-export async function renderBudgetStatus(s, work, memoryUsage, sealedFacts = null) {
-    await renderMemoryBudget(s, memoryUsage);
-    await renderVerbatimBudget(s, work);
-    await renderTriggerGauge(s, work);
+export function renderBudgetStatus(s, work, memoryUsage, sealedFacts = null) {
+    renderMemoryBudget(s, memoryUsage);
+    renderVerbatimBudget(s, work);
+    renderTriggerGauge(s, work);
     renderBudgetNarrative(s, work, sealedFacts);
 }
 
@@ -300,12 +300,12 @@ function renderBudgetNarrative(s, work, sealedFacts) {
  * @param {string} prefix
  * @param {Function} build - Returns the buildContextBudgetViewModel inputs.
  */
-async function renderBudgetCard(prefix, build) {
+function renderBudgetCard(prefix, build) {
     const total = `#sc_${prefix}_budget_total`;
     const bar = `#sc_${prefix}_budget_bar`;
     const legend = `#sc_${prefix}_budget_legend`;
     try {
-        renderBudgetView(buildContextBudgetViewModel(await build()), { total, bar, legend });
+        renderBudgetView(buildContextBudgetViewModel(build()), { total, bar, legend });
     } catch (e) {
         warn(`${prefix} budget render error:`, e);
         clearBudgetView(total, bar, legend);
@@ -316,8 +316,8 @@ async function renderBudgetCard(prefix, build) {
  * @param {ReturnType<typeof getEffectiveSettings>} s
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  */
-async function renderVerbatimBudget(s, work) {
-    await renderBudgetCard('verbatim', () => {
+function renderVerbatimBudget(s, work) {
+    renderBudgetCard('verbatim', () => {
         if (!work) {
             throw new Error('Summary work read model unavailable');
         }
@@ -334,8 +334,8 @@ async function renderVerbatimBudget(s, work) {
  * @param {ReturnType<typeof getEffectiveSettings>} s
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  */
-async function renderTriggerGauge(s, work) {
-    await renderBudgetCard('trigger', () => {
+function renderTriggerGauge(s, work) {
+    renderBudgetCard('trigger', () => {
         if (!work) {
             throw new Error('Summary work read model unavailable');
         }
@@ -350,8 +350,8 @@ async function renderTriggerGauge(s, work) {
     });
 }
 
-async function renderMemoryBudget(s, usage) {
-    await renderBudgetCard('memory', () => ({
+function renderMemoryBudget(s, usage) {
+    renderBudgetCard('memory', () => ({
         budget: s.memoryTokenBudget,
         verbatim: { label: 'Live Chat', kind: 'verbatim', count: 0, estimated: false },
         layers: orderMemoryBudgetParts(usage.parts),
