@@ -1,13 +1,13 @@
 import { getChat, isDryRunEvent } from '../foundation/context.js';
 import { isTraceEnabled, trace, warn } from '../foundation/logger.js';
-import { createSerializedTask } from '../foundation/serialized-task.js';
+import { createSerializedTask } from '../foundation/utils.js';
 import { getChatStore } from '../foundation/chat-store.js';
 import { getEffectiveSettings } from '../foundation/settings.js';
 import { refreshFull, refreshPreview, refreshUi } from '../foundation/refresh.js';
 import { syncGhosting } from '../core/ghosting.js';
 import { rewriteOutgoingPrompt } from '../core/outgoing-rewrite.js';
 import { buildOutgoingContext } from './outgoing-context.js';
-import { isPlainObject } from '../foundation/objects.js';
+import { isPlainObject } from '../foundation/utils.js';
 import { expandMicrofichePromptChat } from '../core/microfiche-transport.js';
 import { evaluateStaleCacheAdvice, isProviderCacheMode } from '../core/cache-staleness.js';
 import { buildChatWindowPlan } from '../core/chat-window-planner.js';

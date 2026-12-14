@@ -13,7 +13,7 @@ import {
     updateSnippetTextAt,
 } from '../features/snippet-manager.js';
 import { showBusySummaryToast } from './ui-dialogs.js';
-import { ensureChild } from './ui-dom.js';
+import { ensureChild } from './ui-bind.js';
 
 let notifyAdapter = null;
 /** @type {import('../core/foreground-gate.js').ForegroundGate | null} */

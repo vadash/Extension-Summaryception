@@ -39,7 +39,7 @@ const MANUAL_RUN_BUSY_HTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>W
  * because nothing ran.
  * @param {object | null} $button jQuery-wrapped trigger button, disabled while running.
  * @param {string} idleHtml Button html restored after the run.
- * @param {{ run: (options: object) => Promise<import('../core/run-outcome.js').ManualRunOutcome | undefined>, notify: import('../core/notify.js').NotifyAdapter, view: import('./ui-dialogs.js').ManualRunView }} ops
+ * @param {{ run: (options: object) => Promise<import('../core/summarizer-engine.js').ManualRunOutcome | undefined>, notify: import('../core/notify.js').NotifyAdapter, view: import('./ui-dialogs.js').ManualRunView }} ops
  * @returns {Promise<void>}
  */
 async function runManualSummarization($button, idleHtml, { run, notify, view }) {
@@ -176,7 +176,7 @@ function showManualCacheWarning(settings) {
 }
 
 /**
- * @param {import('../core/run-outcome.js').ManualRunOutcome | undefined} outcome
+ * @param {import('../core/summarizer-engine.js').ManualRunOutcome | undefined} outcome
  * @returns {void}
  */
 function reloadAfterManualRun(outcome) {

@@ -8,7 +8,7 @@ import {
 import { MEMORY_MODES, defaultSettings } from '../src/foundation/constants.js';
 import { getEffectiveSettings } from '../src/foundation/settings.js';
 import { buildInjection } from '../src/core/memory-injection.js';
-import { resolveMicroficheShape } from '../src/core/microfiche-paginate.js';
+import { resolveMicroficheShape } from '../src/core/microfiche-layout.js';
 import { createMicrofichePageSource } from '../src/core/microfiche-pages.js';
 import {
     extractMicroficheMarkers,

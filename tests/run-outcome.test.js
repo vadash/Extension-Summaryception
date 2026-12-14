@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deriveManualRunOutcome } from '../src/core/run-outcome.js';
+import { deriveManualRunOutcome } from '../src/core/summarizer-engine.js';
 
 function makeTally(overrides = {}) {
     return {

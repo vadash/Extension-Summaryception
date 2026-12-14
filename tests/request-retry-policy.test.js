@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { RETRY_CONFIG } from '../src/foundation/retry.js';
+import { isHardNetworkError } from '../src/core/connection.js';
 import {
     classifyAttemptRetryStatus,
     getRetryStopReason,
-    isHardNetworkError,
     shouldSwitchToRepairPrompt,
-} from '../src/core/request-retry-policy.js';
+} from '../src/core/request-runner.js';
 
 describe('classifyAttemptRetryStatus', () => {
     it('reports an aborted result when the signal is aborted', () => {

@@ -12,7 +12,7 @@ import {
     resolveRouteSource,
 } from '../src/foundation/connection-routes.js';
 import { defaultSettings } from '../src/foundation/constants.js';
-import { providers } from '../src/core/connectionutil.js';
+import { providers } from '../src/core/connection.js';
 
 /**
  * The route catalogue is the one declaration of the Connection Route set

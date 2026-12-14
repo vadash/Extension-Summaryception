@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 const SETTINGS_HTML_URL = new URL('../settings.html', import.meta.url);
 const BIND_OWNER_URLS = [
     new URL('../src/entry/ui-events.js', import.meta.url),
-    new URL('../src/entry/ui-prompts.js', import.meta.url),
     new URL('../src/entry/ui.js', import.meta.url),
 ];
 

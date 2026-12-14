@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 // module here.
 vi.mock('../src/foundation/logger.js', async (importOriginal) => importOriginal());
 import { serializeError } from '../src/foundation/logger.js';
-import { wrapConnectionError } from '../src/core/connection-error.js';
+import { wrapConnectionError } from '../src/core/connection.js';
 
 describe('serializeError', () => {
     it('resolves the cause message of an ST-shaped wrapped error', () => {

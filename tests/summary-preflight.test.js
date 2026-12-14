@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { prepareSummaryCycle } from '../src/core/summary-preflight.js';
+import { prepareSummaryCycle } from '../src/core/summarizer-engine.js';
 import { runElasticAutoCycle } from '../src/core/summarizer-engine.js';
 import {
     installSummaryContext,

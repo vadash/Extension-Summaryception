@@ -1,10 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DIM_OFF, DIM_ON, NEWLINE_GLYPH } from '../src/core/microfiche-normalize.js';
-import {
-    buildMicrofichePageTexts,
-    resolveMicroficheShape,
-} from '../src/core/microfiche-paginate.js';
+import { buildMicrofichePageTexts, resolveMicroficheShape } from '../src/core/microfiche-layout.js';
 import { buildMicroficheRawPlan, splitMicroficheTexts } from '../src/core/microfiche-policy.js';
 import { hashMicroficheShape, selectSealedRegions } from '../src/core/microfiche-pages.js';
 import { buildInjection } from '../src/core/memory-injection.js';

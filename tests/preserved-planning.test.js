@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildChatWindowPlan } from '../src/core/chat-window-planner.js';
-import { buildMicroficheRawSlice } from '../src/core/microfiche-raw-slice.js';
+import { buildMicroficheRawSlice } from '../src/core/microfiche-policy.js';
 import { buildLayer0Partitions, countSourceRangeTokens } from '../src/core/partition-planner.js';
 import { getSlopBreakerPlan } from '../src/core/slop-breaker.js';
 import {

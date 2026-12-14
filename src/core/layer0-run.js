@@ -32,7 +32,7 @@ import {
  * @param {import('./notify.js').NotifyAdapter | undefined} p.notify - Notify adapter threaded from the engine; a run without one stays silent.
  * @param {import('./foreground-gate.js').ForegroundGate} p.gate - Foreground Gate the commit and the Ghosting repair cross.
  * @param {import('./summarizer-request.js').SummarizerDispatch['call']} p.dispatch - Summarizer Dispatch every passage request goes through.
- * @returns {Promise<import('./run-outcome.js').SummarizationRunOutcome>}
+ * @returns {Promise<import('./summarizer-engine.js').SummarizationRunOutcome>}
  */
 export async function runLayer0(routePlan, { notify, gate, dispatch }) {
     const progress = createBatchProgress(notify);
@@ -56,7 +56,7 @@ export async function runLayer0(routePlan, { notify, gate, dispatch }) {
  * @param {BatchProgressOwner} p.progress
  * @param {import('./foreground-gate.js').ForegroundGate} p.gate
  * @param {import('./summarizer-request.js').SummarizerDispatch['call']} p.dispatch - Summarizer Dispatch every passage request goes through.
- * @returns {Promise<import('./run-outcome.js').SummarizationRunOutcome>}
+ * @returns {Promise<import('./summarizer-engine.js').SummarizationRunOutcome>}
  */
 async function runLayer0Passage({ routePlan, notify, progress, gate, dispatch }) {
     const chat = getChat();
@@ -120,7 +120,7 @@ async function runLayer0Passage({ routePlan, notify, progress, gate, dispatch })
 
 /**
  * @param {'idle' | 'aborted' | 'failed'} status
- * @returns {import('./run-outcome.js').SummarizationRunOutcome}
+ * @returns {import('./summarizer-engine.js').SummarizationRunOutcome}
  */
 function verdictFor(status) {
     if (status === 'idle') {

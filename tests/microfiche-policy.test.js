@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { estimateTextTokens } from '../src/core/token-count.js';
-import { buildMicrofichePageTexts } from '../src/core/microfiche-paginate.js';
+import { buildMicrofichePageTexts } from '../src/core/microfiche-layout.js';
 import {
     buildMicrofichePlan,
     splitMicroficheTexts,

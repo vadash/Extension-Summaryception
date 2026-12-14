@@ -13,7 +13,7 @@ import {
     defaultSettings,
 } from './constants.js';
 import { CONNECTION_ROUTES, getRouteTimeoutLimits } from './connection-routes.js';
-import { clampInteger, clampToStep } from './numeric.js';
+import { clampInteger, clampToStep } from './utils.js';
 
 /**
  * Normalize the Microfiche render knobs in place. Bounds declare once in the

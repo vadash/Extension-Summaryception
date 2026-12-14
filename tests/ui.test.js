@@ -12,7 +12,7 @@ import {
 import { getSettings } from '../src/foundation/settings.js';
 import { bindUIEvents } from '../src/entry/ui-events.js';
 import { syncEnabledContent } from '../src/entry/ui.js';
-import { initSettingsTabs } from '../src/entry/ui-tabs.js';
+import { initSettingsTabs } from '../src/entry/ui-events.js';
 import { updateSnippetBrowser } from '../src/entry/ui-snippets.js';
 import { createJQueryHarness, installSummaryContext } from './test-helpers.js';
 

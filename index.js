@@ -32,7 +32,7 @@ import { syncLLMContextPreview, syncMicroficheBilling, updateUI } from './src/en
 import { bindUIEvents } from './src/entry/ui-events.js';
 import { initConnectionUI } from './src/entry/ui-connection.js';
 import { initSettingsHelp } from './src/entry/settings-help.js';
-import { initSettingsTabs } from './src/entry/ui-tabs.js';
+import { initSettingsTabs } from './src/entry/ui-events.js';
 import { createMemoryInjectionWriter } from './src/features/injection.js';
 import { loadMicroficheFonts } from './src/core/microfiche-pages.js';
 import {

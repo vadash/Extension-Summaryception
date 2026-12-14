@@ -1,6 +1,6 @@
 import { MEMORY_MODE_PRESETS, MODULE_NAME, PROMPT_PROFILES, defaultSettings } from './constants.js';
 import { getExtensionSettings, saveSettingsDebounced } from './context.js';
-import { isPlainObject } from './objects.js';
+import { isPlainObject } from './utils.js';
 import { getAllRouteSettingKeys } from './connection-routes.js';
 import { normalizeSettings } from './settings-normalizer.js';
 import { readOperationMode, repairOperationMode } from './operation-mode.js';

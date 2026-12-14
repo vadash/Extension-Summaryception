@@ -1,11 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DIM_OFF, DIM_ON, normalize } from '../src/core/microfiche-normalize.js';
-import { DOC_GUTTER, charCells, frameGrid, nextCell } from '../src/core/microfiche-geometry.js';
-import {
-    buildMicrofichePageTexts,
-    resolveMicroficheShape,
-} from '../src/core/microfiche-paginate.js';
+import { DOC_GUTTER, charCells, frameGrid, nextCell } from '../src/core/microfiche-layout.js';
+import { buildMicrofichePageTexts, resolveMicroficheShape } from '../src/core/microfiche-layout.js';
 import { drawMicrofichePage } from '../src/core/microfiche-render.js';
 import { installTestMicroficheFonts } from './test-helpers.js';
 

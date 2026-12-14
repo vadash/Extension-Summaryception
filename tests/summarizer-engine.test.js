@@ -31,9 +31,6 @@ vi.mock('../src/core/snippet-provenance.js', async (importOriginal) => ({
 vi.mock('../src/core/summarizer-promotion.js', () => ({
     drainPromotionOverflow: vi.fn(async () => ({ status: 'completed', attempts: 0 })),
 }));
-vi.mock('../src/core/summary-preflight.js', () => ({
-    prepareSummaryCycle: vi.fn(async () => ({ chat: [], store: {} })),
-}));
 
 import { ELASTIC_STRATEGIES, runManual } from '../src/core/summarizer-engine.js';
 import { SUMMARY_COMMIT_MODES } from '../src/core/summarization-routes.js';

@@ -6,7 +6,7 @@ import {
     maskGuardText,
     unmaskGuardText,
 } from '../src/core/guard-mask.js';
-import { transformMessageContent } from '../src/core/message-content.js';
+import { transformMessageContent } from '../src/core/outgoing-rewrite.js';
 
 const B = '\u2800';
 

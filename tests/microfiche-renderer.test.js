@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { renderMicrofichePages } from '../src/core/microfiche-pages.js';
-import { resolveMicroficheShape } from '../src/core/microfiche-paginate.js';
+import { resolveMicroficheShape } from '../src/core/microfiche-layout.js';
 import { installTestMicroficheFonts } from './test-helpers.js';
 
 // Legibility parity only: this suite pins blit calls, page order, and canvas

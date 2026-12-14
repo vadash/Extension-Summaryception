@@ -1,34 +1,31 @@
-import { NOTIFY_EVENTS } from '../foundation/constants.js';
+import { LOG_PREFIX, NOTIFY_EVENTS } from '../foundation/constants.js';
 import {
     debug,
     error as logError,
     info,
+    isPromptInputLogEnabled,
+    isPromptLogEnabled,
+    isPromptOutputLogEnabled,
     isTraceEnabled,
+    serializeError,
     trace,
     warn,
-    serializeError,
 } from '../foundation/logger.js';
-import { RETRY_CONFIG, ROUTE_CYCLE_FAILURE_BUDGET, sleepOrAbort } from '../foundation/retry.js';
+import {
+    RETRY_CONFIG,
+    ROUTE_CYCLE_FAILURE_BUDGET,
+    isRetryableError,
+    parseRetryAfter,
+    sleepOrAbort,
+} from '../foundation/retry.js';
 import { appendRecallFeedback } from '../foundation/prompt-parts.js';
 import { silentAdapter } from './notify.js';
 import {
     ConnectionError,
     isCancellableConnection,
+    isHardNetworkError,
     sendSummarizerRequest,
-} from './connectionutil.js';
-import {
-    classifyAttemptRetryStatus,
-    computeRetryDelay,
-    getRetryStopReason,
-    notifyRetryAndWait,
-    shouldSwitchToRepairPrompt,
-    ROUTE_CYCLE_RETRY_ATTEMPT,
-} from './request-retry-policy.js';
-import {
-    createAttemptLogState,
-    logLlmAttemptTransaction,
-    updateAttemptLogState,
-} from './request-attempt-log.js';
+} from './connection.js';
 import { processSummarizerResponse } from './summarizer-output.js';
 import { countTextTokens, formatTokenCount } from './token-count.js';
 import { buildLayer0RetryTighteningLine, resolveL0RetryBaseCap } from './repair-diagnostics.js';
@@ -59,7 +56,7 @@ import { buildLayer0RetryTighteningLine, resolveL0RetryBaseCap } from './repair-
 
 /**
  * A hop either settles the whole call or hands the walk to the next route.
- * @typedef {import('./run-outcome.js').RunOutcome | HopAdvance} HopSettlement
+ * @typedef {import('./summarizer-engine.js').RunOutcome | HopAdvance} HopSettlement
  */
 
 /**
@@ -67,7 +64,7 @@ import { buildLayer0RetryTighteningLine, resolveL0RetryBaseCap } from './repair-
  *
  * @typedef {object} HopAttemptOutcomeSettlement
  * @property {'outcome'} kind - Settlement discriminant.
- * @property {import('./run-outcome.js').RunOutcome} outcome - The settled Run Outcome.
+ * @property {import('./summarizer-engine.js').RunOutcome} outcome - The settled Run Outcome.
  */
 
 /**
@@ -213,7 +210,7 @@ export class RequestRunner {
      * @param {import('./call-profile.js').CallProfile} p.profile - Call profile resolved at dispatch
      * @param {import('./notify.js').NotifyAdapter} [p.notify] - Notify adapter for mid-run notices; defaults to the silent adapter
      * @param {import('./summarizer-usage.js').UsageLedger} p.usage - Usage Ledger this call records token usage into
-     * @returns {Promise<import('./run-outcome.js').RunOutcome>} Structured outcome; `completed` carries the summary text and the resolved profile.
+     * @returns {Promise<import('./summarizer-engine.js').RunOutcome>} Structured outcome; `completed` carries the summary text and the resolved profile.
      */
     async run({
         prompt,
@@ -555,7 +552,7 @@ async function notifyRouteCycleFailedAndWait({ healthBucket, signal, notify }) {
  * Stopping a run is not a failure. Entry renders the notice from this
  * structured event (ADR-0019).
  * @param {import('./notify.js').NotifyAdapter} notify - Notify adapter threaded from the call walk
- * @returns {import('./run-outcome.js').RunOutcome} The aborted outcome
+ * @returns {import('./summarizer-engine.js').RunOutcome} The aborted outcome
  */
 function abortRun(notify) {
     debug('Summarization aborted by user.');
@@ -577,7 +574,7 @@ function abortRun(notify) {
  * @param {SummarizerFailureError} lastError
  * @param {{ retriesExhausted?: boolean, attempts?: number }} [options]
  * @param {import('./notify.js').NotifyAdapter} notify - Notify adapter threaded from the call walk
- * @returns {import('./run-outcome.js').RunOutcome} The blocked or failed outcome
+ * @returns {import('./summarizer-engine.js').RunOutcome} The blocked or failed outcome
  */
 function failSummarization(
     lastError,
@@ -942,4 +939,286 @@ function buildEasyContextGuardError(guard) {
     );
     error.easyContextGuard = true;
     return error;
+}
+
+export const ROUTE_CYCLE_RETRY_ATTEMPT = RETRY_CONFIG.maxRetries;
+
+/**
+ * Compute the retry delay for a given attempt, honoring Retry-After headers.
+ * @param {Error|object} err - The error from the failed attempt
+ * @param {number} attempt - Zero-based attempt index
+ * @returns {number} Delay in milliseconds
+ */
+export function computeRetryDelay(err, attempt) {
+    const retryAfterMs = parseRetryAfter(err);
+    if (retryAfterMs) {
+        return Math.min(retryAfterMs, RETRY_CONFIG.maxDelay);
+    }
+    const exponentialDelay =
+        RETRY_CONFIG.baseDelay * Math.pow(RETRY_CONFIG.backoffMultiplier, attempt);
+    const jitter = Math.random() * RETRY_CONFIG.baseDelay;
+    return Math.min(exponentialDelay + jitter, RETRY_CONFIG.maxDelay);
+}
+
+/**
+ * Announce a retry wait and sleep it out. The delay policy and the wait stay
+ * together here; the abort signal cuts the wait short.
+ * @param {object} p
+ * @param {Error & { status?: number, response?: { status?: number } }} p.lastError - The error that triggered the retry.
+ * @param {number} p.attempt - Zero-based attempt index.
+ * @param {AbortSignal} p.signal - Signal that cuts the wait short.
+ * @param {number} p.maxRetries - Maximum retry count for this route.
+ * @param {import('./notify.js').NotifyAdapter} p.notify - Notify adapter for the retry notice.
+ * @returns {Promise<void>}
+ */
+export async function notifyRetryAndWait({ lastError, attempt, signal, maxRetries, notify }) {
+    const delay = computeRetryDelay(lastError, attempt);
+    const delaySec = (delay / 1000).toFixed(1);
+    const status = lastError?.status || lastError?.response?.status || '?';
+    warn(
+        `Attempt ${attempt + 1} failed (${status}). Retrying in ${delaySec}s...`,
+        lastError.message || lastError,
+    );
+    notify.transient({
+        kind: NOTIFY_EVENTS.RETRY_WAIT,
+        attempt,
+        delayMs: delay,
+        maxRetries,
+    });
+    await sleepOrAbort(delay, signal);
+}
+
+/**
+ * @param {Error & { retryable?: boolean, message?: string, status?: number, response?: { status?: number } }} error
+ * @param {boolean} signalAborted
+ * @returns {{ aborted: boolean, shouldRetry: boolean, hardFailover: boolean }}
+ */
+export function classifyAttemptRetryStatus(error, signalAborted) {
+    if (signalAborted || error.message === 'Aborted by user') {
+        return {
+            aborted: true,
+            shouldRetry: false,
+            hardFailover: false,
+        };
+    }
+
+    if (isHardNetworkError(error)) {
+        return {
+            aborted: false,
+            shouldRetry: false,
+            hardFailover: true,
+        };
+    }
+
+    return {
+        aborted: false,
+        shouldRetry: isRetryableError(error),
+        hardFailover: false,
+    };
+}
+/**
+ * @param {object} p
+ * @param {{ status: string }} p.attemptResult - Attempt result; `rejected` marks an Output Hygiene validation failure
+ * @param {number} p.attempt - Zero-based attempt index
+ * @param {number} p.maxRetries - Maximum retry count for this route
+ * @param {string} p.repairPrompt - Fully substituted repair prompt
+ * @returns {boolean}
+ */
+export function shouldSwitchToRepairPrompt({ attemptResult, attempt, maxRetries, repairPrompt }) {
+    return Boolean(repairPrompt) && attempt < maxRetries && attemptResult.status === 'rejected';
+}
+
+/**
+ * @param {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean }} attemptResult - Attempt result
+ * @param {number} attempt - Zero-based attempt index
+ * @param {number} maxRetries - Maximum retry count for this route
+ * @returns {'' | 'hard-failover' | 'non-retryable' | 'primary-probe-failed' | 'retries-exhausted'}
+ */
+export function getRetryStopReason(attemptResult, attempt, maxRetries) {
+    if (attemptResult.status === 'hard-failover') {
+        return 'hard-failover';
+    }
+    if (attemptResult.status === 'guard-stopped') {
+        return 'non-retryable';
+    }
+    if (attemptResult.status === 'failed' && !attemptResult.retryable) {
+        return 'non-retryable';
+    }
+    if (attempt >= maxRetries) {
+        return maxRetries === 0 ? 'primary-probe-failed' : 'retries-exhausted';
+    }
+    return '';
+}
+
+/**
+ * @returns {{ status: string, cleanedResult: string, error: Error | null }}
+ */
+export function createAttemptLogState() {
+    return {
+        status: 'failed',
+        cleanedResult: '',
+        error: null,
+    };
+}
+
+/**
+ * @param {{ status: string, cleanedResult: string, error: Error | null }} logState - Mutable log state
+ * @param {AttemptResult} result - Attempt outcome
+ * @returns {void}
+ */
+export function updateAttemptLogState(logState, result) {
+    logState.status = getAttemptLogStatus(result);
+    logState.cleanedResult = result.text || '';
+    logState.error = result.status === 'completed' ? null : result.error || null;
+}
+
+function getAttemptLogStatus(result) {
+    if (result.status === 'completed') {
+        return 'success';
+    }
+    if (result.status === 'aborted') {
+        return 'aborted';
+    }
+    if (result.status === 'rejected') {
+        return result.reason || 'failed';
+    }
+    if (result.status === 'hard-failover') {
+        return 'hard-failover';
+    }
+    if (result.status === 'guard-stopped') {
+        return 'easy-context-guard';
+    }
+    return 'failed';
+}
+
+/**
+ * @param {object} p
+ * @param {string} p.label - Human-readable call label
+ * @param {string} p.routeLabel - Connection route label
+ * @param {number} p.attempt - Zero-based attempt number
+ * @param {string} p.status
+ * @param {number} p.durationMs
+ * @param {string} p.systemPrompt - System prompt sent to the summarizer
+ * @param {string} p.prompt - User prompt sent to the summarizer
+ * @param {string} p.recall - The recall message closing the request
+ * @param {string} p.cleanedResult - Cleaned summary text
+ * @param {Error | null} p.error - Attempt error
+ * @returns {void}
+ */
+export function logLlmAttemptTransaction({
+    label,
+    routeLabel,
+    attempt,
+    status,
+    durationMs,
+    systemPrompt,
+    prompt,
+    recall,
+    cleanedResult,
+    error: attemptError,
+}) {
+    if (!isPromptLogEnabled()) {
+        return;
+    }
+
+    const inputLogEnabled = isPromptInputLogEnabled();
+    const outputLogEnabled = isPromptOutputLogEnabled();
+    const title =
+        `${LOG_PREFIX} [LLM] ${label} - ${status.toUpperCase()} ` +
+        `(${(durationMs / 1000).toFixed(1)}s, ${routeLabel} attempt ${attempt + 1})`;
+
+    console.groupCollapsed(title);
+    try {
+        if (inputLogEnabled) {
+            console.log(
+                JSON.stringify(
+                    buildLlmInputLog({
+                        label,
+                        routeLabel,
+                        attempt,
+                        systemPrompt,
+                        prompt,
+                        recall,
+                    }),
+                    null,
+                    2,
+                ),
+            );
+        }
+        if (outputLogEnabled) {
+            console.log(
+                JSON.stringify(
+                    buildLlmOutputLog({
+                        label,
+                        routeLabel,
+                        attempt,
+                        status,
+                        cleanedResult,
+                        attemptError,
+                    }),
+                    null,
+                    2,
+                ),
+            );
+        }
+    } finally {
+        console.groupEnd();
+    }
+}
+
+/**
+ * @param {object} p
+ * @param {string} p.label
+ * @param {string} p.routeLabel
+ * @param {number} p.attempt
+ * @param {string} p.systemPrompt
+ * @param {string} p.prompt
+ * @param {string} p.recall
+ * @returns {object}
+ */
+function buildLlmInputLog({ label, routeLabel, attempt, systemPrompt, prompt, recall }) {
+    const messages = [
+        { role: 'system', content: systemPrompt || '' },
+        { role: 'user', content: prompt || '' },
+    ];
+    if (recall) {
+        messages.push({ role: 'user', content: recall });
+    }
+    return {
+        type: 'summaryception.llm.input.v1',
+        label,
+        route: routeLabel,
+        attempt: attempt + 1,
+        messages,
+    };
+}
+
+/**
+ * @param {object} p
+ * @param {string} p.label
+ * @param {string} p.routeLabel
+ * @param {number} p.attempt
+ * @param {string} p.status
+ * @param {string} p.cleanedResult
+ * @param {Error | null} p.attemptError
+ * @returns {object}
+ */
+function buildLlmOutputLog({ label, routeLabel, attempt, status, cleanedResult, attemptError }) {
+    return {
+        type: 'summaryception.llm.output.v1',
+        label,
+        route: routeLabel,
+        attempt: attempt + 1,
+        status,
+        cleanedSummary: cleanedResult || '',
+        error: serializeAttemptError(attemptError),
+    };
+}
+
+/**
+ * @param {Error | null} error
+ * @returns {object|null}
+ */
+function serializeAttemptError(error) {
+    return error ? serializeError(error) : null;
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultSettings } from '../src/foundation/constants.js';
-import { bindPromptProfiles } from '../src/entry/ui-prompts.js';
+import { bindPromptProfiles } from '../src/entry/ui-events.js';
 import { getSettings } from '../src/foundation/settings.js';
 import { createJQueryHarness, installSummaryContext } from './test-helpers.js';
 

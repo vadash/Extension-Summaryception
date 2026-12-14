@@ -2,6 +2,7 @@ import {
     TOAST_TITLE,
     GUARD_MASK_COT_MODES,
     MASK_USER_ROLE_MODES,
+    PROMPT_PROFILES,
     applyMemoryModePreset,
     applyMicroficheGeometryPreset,
     applyMicroficheShapeAsCustom,
@@ -12,7 +13,7 @@ import {
     defaultSettings,
 } from '../foundation/constants.js';
 import { error, warn } from '../foundation/logger.js';
-import { clampInteger } from '../foundation/numeric.js';
+import { clampInteger } from '../foundation/utils.js';
 import { selectOff, setComplexity, setEnabled } from '../foundation/operation-mode.js';
 import { refreshFull, refreshPreview, refreshUi } from '../foundation/refresh.js';
 import { getChatStore } from '../foundation/chat-store.js';
@@ -36,7 +37,7 @@ import {
 } from './ui-bind.js';
 import { bindManualRunControls } from './ui-manual-run.js';
 import { bindDryRunPreviewButton, initDryRunViewer } from './dryrun-viewer.js';
-import { bindPromptProfiles } from './ui-prompts.js';
+import { updateSnippetBrowser } from './ui-snippets.js';
 import {
     bindPreservedMessageActions,
     syncPreservedMessageActions,
@@ -492,4 +493,150 @@ function bindTemplateClickHandlers() {
         $('#sc_injection_template').val(defaultSettings.injectionTemplate).trigger('change');
         toastr.success('Default injection template restored.', TOAST_TITLE);
     });
+}
+
+const SETTINGS_TAB_STORAGE_KEY = 'summaryception.activeSettingsTab';
+
+/**
+ * Initialize settings tab navigation and start each page load on Status.
+ * @returns {void}
+ */
+export function initSettingsTabs() {
+    activateSettingsTab('status');
+    activatePromptPane('layer0');
+
+    $(document).on('click', '.sc-tab-button', function () {
+        const tabName = String($(this).data('sc-tab') || '');
+        if (!tabName) {
+            return;
+        }
+        activateSettingsTab(tabName);
+        storeSettingsTab(tabName);
+    });
+
+    $(document).on('click', '.sc-prompt-segment-button', function () {
+        const paneName = String($(this).data('sc-prompt-tab') || '');
+        if (!paneName) {
+            return;
+        }
+        activatePromptPane(paneName);
+    });
+}
+
+/**
+ * Store the active settings tab for this browser session.
+ * @param {string} tabName
+ * @returns {void}
+ */
+function storeSettingsTab(tabName) {
+    try {
+        sessionStorage.setItem(SETTINGS_TAB_STORAGE_KEY, tabName);
+    } catch (_e) {
+        // Hardened browser contexts can block session storage.
+    }
+}
+
+/**
+ * @param {{ buttonClass: string, buttonAttr: string, panelClass: string, panelAttr: string }} group
+ * @param {string} name - Target tab or pane name
+ * @returns {void}
+ */
+function activateTabGroup({ buttonClass, buttonAttr, panelClass, panelAttr }, name) {
+    const targetButton = $(`${buttonClass}[data-${buttonAttr}="${name}"]`);
+    const targetPanel = $(`${panelClass}[data-${panelAttr}="${name}"]`);
+    if (!targetButton.length || !targetPanel.length) {
+        return;
+    }
+
+    $(buttonClass).removeClass('active').attr('aria-selected', 'false');
+    targetButton.addClass('active').attr('aria-selected', 'true');
+    $(panelClass).removeClass('active').attr('hidden', true);
+    targetPanel.addClass('active').removeAttr('hidden');
+}
+
+/**
+ * @param {string} tabName
+ * @returns {void}
+ */
+function activateSettingsTab(tabName) {
+    activateTabGroup(
+        {
+            buttonClass: '.sc-tab-button',
+            buttonAttr: 'sc-tab',
+            panelClass: '.sc-tab-panel',
+            panelAttr: 'sc-panel',
+        },
+        tabName,
+    );
+    if (tabName === 'memory') {
+        updateSnippetBrowser();
+    }
+}
+
+/**
+ * @param {string} paneName
+ * @returns {void}
+ */
+function activatePromptPane(paneName) {
+    activateTabGroup(
+        {
+            buttonClass: '.sc-prompt-segment-button',
+            buttonAttr: 'sc-prompt-tab',
+            panelClass: '.sc-prompt-pane',
+            panelAttr: 'sc-prompt-panel',
+        },
+        paneName,
+    );
+}
+
+/**
+ * @returns {void}
+ */
+export function bindPromptProfiles() {
+    for (const field of PROMPT_PROFILES) {
+        bindPromptPresetSelect(field);
+        bindPromptTextarea(field);
+    }
+}
+
+function bindPromptPresetSelect(field) {
+    $(document).on('change', field.presetSelect, function () {
+        const selected = String($(this).val());
+        if (selected !== 'custom' && selected !== field.defaultPreset) {
+            $(field.presetSelect).val(field.defaultPreset);
+            return;
+        }
+
+        const s = getSettings();
+
+        s[field.presetKey] = selected;
+
+        if (selected !== 'custom') {
+            const presetText = field.defaultText;
+            $(field.textarea).val(presetText);
+            s[field.settingKey] = presetText;
+        }
+
+        saveSettings();
+    });
+}
+
+function bindPromptTextarea(field) {
+    $(document).on('input change', field.textarea, function () {
+        const s = getSettings();
+        const currentText = $(this).val();
+        s[field.settingKey] = currentText;
+
+        switchPromptFieldToCustom(field, s);
+        saveSettings();
+    });
+}
+
+function switchPromptFieldToCustom(field, settings) {
+    if (settings[field.presetKey] === 'custom') {
+        return;
+    }
+
+    settings[field.presetKey] = 'custom';
+    $(field.presetSelect).val('custom');
 }

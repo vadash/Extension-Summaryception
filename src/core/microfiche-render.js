@@ -4,8 +4,8 @@
 // and drawing cannot disagree. Row-major grid or two newspaper columns.
 
 import { DIM_OFF, DIM_ON } from './microfiche-normalize.js';
-import { getMicroficheFont } from './microfiche-font-cache.js';
-import { DOC_GUTTER, charCells, frameGrid, nextCell } from './microfiche-geometry.js';
+import { getMicroficheFont } from './microfiche-fonts.js';
+import { DOC_GUTTER, charCells, frameGrid, nextCell } from './microfiche-layout.js';
 
 // Newline runs folded to one full-ink cell by the slice-1 normalizer.
 const FULL_BLOCK = '█';
@@ -119,7 +119,7 @@ function placeCell(layout, ch, ink) {
  * cell, sent ink advances past a terminator plus space, wide glyphs pad off
  * row and column edges, and doc lines past the second column drop.
  * @param {string} pageText - Normalized page string with ink toggles.
- * @param {import('./microfiche-geometry.js').MicroficheShape} shape - Render shape.
+ * @param {import('./microfiche-layout.js').MicroficheShape} shape - Render shape.
  * @param {number} cols - Printable cells per row (per column for docs).
  * @param {number} rows - Printable text lines per frame.
  * @returns {{ cells: MicroficheLaidCell[], usedRows: number }} Cells plus hugging row count.
@@ -204,7 +204,7 @@ function blitGlyph({ ctx, glyph, left, top, width, height }) {
  * cells pad below the baseline. Height hugs the printed rows with a 64px
  * floor.
  * @param {string} pageText - Normalized page string with ink toggles.
- * @param {import('./microfiche-geometry.js').MicroficheShape} shape - Render shape.
+ * @param {import('./microfiche-layout.js').MicroficheShape} shape - Render shape.
  * @param {(width: number, height: number) => { canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void } }} canvasFactory - Injected canvas source.
  * @returns {MicroficheDrawnPage} Canvas size plus laid-out cells.
  */

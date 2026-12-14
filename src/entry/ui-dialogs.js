@@ -128,7 +128,7 @@ const SLOP_NOTICES = {
 };
 
 /**
- * @typedef {(outcome: import('../core/run-outcome.js').ManualRunOutcome) => void} ManualRunNotice
+ * @typedef {(outcome: import('../core/summarizer-engine.js').ManualRunOutcome) => void} ManualRunNotice
  */
 
 /**

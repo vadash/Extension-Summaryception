@@ -195,7 +195,7 @@ The Layer 0 route plus its configured fallback route, used as one failover unit.
 _Avoid_: narrative models, narrative summarizer chain
 
 **Summarizer Call Walk**:
-One summarizer call's single execution walk: `RequestRunner.run(request)` cycles the Connection Routes of the Narrative Chain, retries each hop, switches to the repair prompt, waits between retries and route cycles, and returns one Run Outcome. The walk holds the route-cycle failure budget and the health buckets; transport and the Usage Ledger enter as injected adapters, and retry policy stays its own submodule.
+One summarizer call's single execution walk: `RequestRunner.run(request)` cycles the Connection Routes of the Narrative Chain, retries each hop, switches to the repair prompt, waits between retries and route cycles, and returns one Run Outcome. The walk holds the route-cycle failure budget, health buckets, and retry policy; transport and the Usage Ledger enter as injected adapters.
 Code: `RequestRunner.run` (src/core/request-runner.js)
 _Avoid_: attempt series, retry loop
 
@@ -211,7 +211,7 @@ _Avoid_: usage tracker, token accounting
 
 **Run Outcome**:
 The structured result at every run level — summarizer request, batch commit, promotion drain, auto cycle, Manual Run: `completed`, `partial`, `aborted`, `blocked`, `failed`, or `idle` (no eligible work). A summarizer request's `completed` always carries its Call Profile and means the text already passed every output check under that profile, so callers never re-validate it. `partial` marks a run that stopped short of its intended target; an abort outranks the Foreground Gate and the Gate outranks giving up. Outcomes and notify events carry data only; entry renders all user-facing notices.
-Code: `SummarizationRunOutcome` / `ManualRunOutcome` (src/core/run-outcome.js)
+Code: `SummarizationRunOutcome` / `ManualRunOutcome` (src/core/summarizer-engine.js)
 
 **Log Tier**:
 The fixed channel policy for console output: Info logs one line per lifecycle milestone, Debug logs state decisions, Trace logs high-frequency internals, and Warn and Error always print. Trace needs trace mode on top of debug mode.
@@ -257,7 +257,7 @@ _Avoid_: Stop guard, renderer freeze check
 
 **Prompt Profile**:
 One preset select plus prompt textarea pair, joined by a `(presetKey, settingKey)` binding. Picking a preset fills the textarea; editing the textarea flips the profile to `custom`.
-Code: `bindPromptProfiles` (src/entry/ui-prompts.js); defaults reset via `resetSettingsToDefaults` (src/foundation/settings.js)
+Code: `bindPromptProfiles` (src/entry/ui-events.js); defaults reset via `resetSettingsToDefaults` (src/foundation/settings.js)
 _Avoid_: prompt field, preset pair
 
 **Prompt Grammar**:
@@ -312,7 +312,7 @@ _Avoid_: cached image, snapshot
 
 **Page Split**:
 Microfiche page boundaries are chosen inside assistant and user messages at `.` or newline boundaries, so a message may span pages. No message ever forces page alignment.
-Code: `buildMicrofichePageTexts` (src/core/microfiche-paginate.js)
+Code: `buildMicrofichePageTexts` (src/core/microfiche-layout.js)
 _Avoid_: message-aligned pages, message boundary
 
 **Keep Raw**:

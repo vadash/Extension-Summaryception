@@ -9,7 +9,7 @@ import {
     lookupModelShapes,
 } from '../src/foundation/constants.js';
 import { buildInjection } from '../src/core/memory-injection.js';
-import { buildMicroficheRawSlice } from '../src/core/microfiche-raw-slice.js';
+import { buildMicroficheRawSlice } from '../src/core/microfiche-policy.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../src/core/token-budget.js';
 import { getChatStore } from '../src/foundation/chat-store.js';
 import { getEffectiveSettings, getSettings } from '../src/foundation/settings.js';

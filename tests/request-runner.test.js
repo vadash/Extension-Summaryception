@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const connectionMocks = vi.hoisted(() => ({
     sendSummarizerRequest: vi.fn(),
 }));
-vi.mock('../src/core/connectionutil.js', async (importOriginal) => {
+vi.mock('../src/core/connection.js', async (importOriginal) => {
     const actual = await importOriginal();
     return { ...actual, ...connectionMocks };
 });
 
-import { isCancellableConnection } from '../src/core/connectionutil.js';
+import { isCancellableConnection } from '../src/core/connection.js';
 import { resolveCallProfile } from '../src/core/call-profile.js';
 import { countSentences } from '../src/core/repair-diagnostics.js';
 import { RequestRunner } from '../src/core/request-runner.js';

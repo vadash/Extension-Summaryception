@@ -1,9 +1,17 @@
-// Microfiche policy: the one owner of cap reconciliation, oldest-first
-// pagination, and the raw region's whole-message keep-text tail. Readers consume
-// the plan, so the preview count and the injected split always agree.
+// Microfiche policy: mode readiness, the one owner of cap reconciliation and
+// oldest-first pagination, the Raw Seal slice, the raw region's whole-message
+// keep-text tail, and the slot markers readers consume. Readers build one plan,
+// so the preview count and the injected split always agree.
 
-import { MICROFICHE_GEOMETRY_PRESETS } from '../foundation/constants.js';
-import { buildMicrofichePageTexts, resolveMicroficheShape } from './microfiche-paginate.js';
+import {
+    MEMORY_MODES,
+    MICROFICHE_GEOMETRY_PRESETS,
+    NOTIFY_EVENTS,
+} from '../foundation/constants.js';
+import { formatMessageSpeakerLine, isSummarizerConversationMessage } from './chatutils.js';
+import { buildMicrofichePageTexts, resolveMicroficheShape } from './microfiche-layout.js';
+import { formatMicroficheMarker, formatMicroficheRawMarker } from './microfiche-transport.js';
+import { getCurrentSummarizedBoundary } from './snippet-provenance.js';
 import { resolveRawChatBucketTokens } from './token-budget.js';
 import { estimateTextTokens } from './token-count.js';
 
@@ -11,7 +19,7 @@ import { estimateTextTokens } from './token-count.js';
  * The sealed region plan fields memory and raw pages share. Each region keeps
  * its own list so the same page index never crosses regions (ADR-0045).
  * @typedef {object} MicroficheRegionPlan
- * @property {import('./microfiche-geometry.js').MicroficheShape} shape - Resolved render shape.
+ * @property {import('./microfiche-layout.js').MicroficheShape} shape - Resolved render shape.
  * @property {number} effectiveCap - Cap input before the bucket fit; kept images are `imageTexts.length`.
  * @property {string[]} imageTexts - Page texts bound for image frames.
  * @property {string[]} rawTexts - Page and whole-message texts that stay text, oldest first.
@@ -33,6 +41,66 @@ import { estimateTextTokens } from './token-count.js';
  * so a slots-full reason reports pages that wait, not chat that stays text.
  * @typedef {MicroficheRegionPlan & { overCap: boolean, overflowPages: number }} MicroficheRawPlan
  */
+
+/**
+ * @param {ExtensionSettings | null | undefined} settings
+ * @returns {boolean}
+ */
+export function isMicroficheMode(settings) {
+    return settings?.memoryMode === MEMORY_MODES.MICROFICHE;
+}
+
+/**
+ * @param {ExtensionSettings | null | undefined} settings
+ * @returns {Array<string>}
+ */
+export function resolveMicroficheReaders(settings) {
+    if (!isMicroficheMode(settings)) {
+        return [];
+    }
+    const preset =
+        MICROFICHE_GEOMETRY_PRESETS[
+            /** @type {'anthropic' | 'google' | 'openai' | 'custom'} */ (
+                settings?.microficheGeometry
+            )
+        ];
+    return [...(preset?.readers ?? [])];
+}
+
+/**
+ * @param {{ settings?: ExtensionSettings | null, host?: { canInlineImages?: unknown, imageBudget?: unknown } | null }} [input]
+ * @returns {{ ok: true } | { ok: false, reason: 'no-readers' | 'no-vision' }}
+ */
+export function checkMicroficheReadiness({ settings = null, host = null } = {}) {
+    if (!isMicroficheMode(settings)) {
+        return { ok: true };
+    }
+    if (resolveMicroficheReaders(settings).length === 0) {
+        return { ok: false, reason: 'no-readers' };
+    }
+    if (host?.canInlineImages === true) {
+        return { ok: true };
+    }
+    return { ok: false, reason: 'no-vision' };
+}
+
+/**
+ * @param {{ settings?: ExtensionSettings | null, host?: { canInlineImages?: unknown, imageBudget?: unknown } | null, notify?: import('./notify.js').NotifyAdapter | null }} [input]
+ * @returns {{ ok: true } | { ok: false, reason: 'no-readers' | 'no-vision' }}
+ */
+export function gateMicroficheMode({ settings = null, host = null, notify = null } = {}) {
+    const result = checkMicroficheReadiness({ settings, host });
+    if (result.ok) {
+        return result;
+    }
+    notify?.transient?.({
+        kind:
+            result.reason === 'no-readers'
+                ? NOTIFY_EVENTS.MICROFICHE_GEOMETRY_BLOCKED
+                : NOTIFY_EVENTS.MICROFICHE_READER_BLOCKED,
+    });
+    return result;
+}
 
 /**
  * Fewest images the slider, host, and preset budgets all allow. Absent
@@ -227,7 +295,7 @@ export function buildMicroficheRawPlan(
 /**
  * @param {Record<string, unknown>} settings - Image geometry and cap settings.
  * @param {{ imageBudget?: unknown } | null} host - Host image budget.
- * @returns {{ shape: import('./microfiche-geometry.js').MicroficheShape, effectiveCap: number, frameTokenEstimate: number }} Shared region policy.
+ * @returns {{ shape: import('./microfiche-layout.js').MicroficheShape, effectiveCap: number, frameTokenEstimate: number }} Shared region policy.
  */
 function resolvePlanBase(settings, host) {
     const preset = resolveMicrofichePresetRecord(settings);
@@ -341,4 +409,80 @@ function estimateRawTextTokens(texts) {
  */
 function normalizeKeepRaw(keepRaw) {
     return Number.isFinite(keepRaw) ? Math.max(0, Math.floor(keepRaw)) : 0;
+}
+
+// The Raw Seal slice: the oldest-first raw-chat span the frozen-raw region
+// pages. It starts just after the summarized boundary and takes whole messages
+// until the combined Recent + Queued budget fills, so everything the epoch did
+// not seal keeps shipping as the text tail. The page source seals the result
+// for the epoch; the writer re-runs this only while the chat has no memory,
+// because there is no epoch bump to thaw an underfilled first seal.
+
+/**
+ * Select the Raw Seal slice: the verbatim window plus queued span, oldest
+ * first. Messages after the summarized boundary are the candidate; whole
+ * messages are taken in order until the combined raw-chat budget fills, so
+ * later chat growth stays text. An absent or zero budget reads as unbounded,
+ * so a sparse settings bag still yields a slice.
+ * @param {ChatMessage[]} chat - Live chat array.
+ * @param {SummaryceptionStore} store - Store carrying Layer 0 provenance.
+ * @param {object | null} settings - Settings carrying the raw-chat budgets.
+ * @returns {string[]} Speaker lines in chronological order.
+ */
+export function buildMicroficheRawSlice(chat, store, settings) {
+    if (!Array.isArray(chat) || chat.length === 0) {
+        return [];
+    }
+    const boundary = getCurrentSummarizedBoundary(chat, store);
+    const bucket = resolveRawChatBucketTokens(settings);
+    const bounded = Number.isFinite(bucket) && bucket > 0;
+    /** @type {string[]} */
+    const lines = [];
+    let tokens = 0;
+    for (let index = boundary + 1; index < chat.length; index += 1) {
+        const message = chat[index];
+        if (!isSummarizerConversationMessage(message)) {
+            continue;
+        }
+        const text = String(message.mes || '').trim();
+        if (!text) {
+            continue;
+        }
+        const line = formatMessageSpeakerLine(message, text);
+        const lineTokens = estimateTextTokens(line);
+        if (bounded && lines.length > 0 && tokens + lineTokens > bucket) {
+            break;
+        }
+        lines.push(line);
+        tokens += lineTokens;
+    }
+    return lines;
+}
+
+/**
+ * @param {MicrofichePlan | null} plan - Sealed memory plan.
+ * @param {boolean} [includePreserved] - Keep literal barriers only in the first recall copy.
+ * @returns {string | null} Marker body, or null without a memory plan.
+ */
+export function formatMicroficheMemory(plan, includePreserved = true) {
+    if (!plan) {
+        return null;
+    }
+    let pageIndex = 0;
+    return plan.segments
+        .filter((segment) => includePreserved || segment.kind !== 'text' || !segment.preserved)
+        .map((segment) =>
+            segment.kind === 'image' ? formatMicroficheMarker(pageIndex++) : segment.text,
+        )
+        .join('\n');
+}
+
+/**
+ * @param {MicroficheRawPlan | null} plan - Sealed raw plan.
+ * @returns {string} Raw image markers; the chat already carries the raw text tail.
+ */
+export function formatMicroficheRaw(plan) {
+    return (
+        plan?.imageTexts.map((_text, index) => formatMicroficheRawMarker(index)).join('\n') ?? ''
+    );
 }

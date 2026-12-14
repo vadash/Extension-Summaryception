@@ -1,5 +1,5 @@
 import { defaultSettings } from '../foundation/constants.js';
-import { frameGrid } from './microfiche-geometry.js';
+import { frameGrid } from './microfiche-layout.js';
 import { APPROX_TEXT_UNITS_PER_TOKEN } from './token-count.js';
 
 // Image-token billing for the Microfiche preview: the built injection owns the

@@ -13,7 +13,7 @@ import { runElasticAutoCycle } from './summarizer-engine.js';
 
 /**
  * @typedef {object} SummarizerQueueDependencies
- * @property {(ctx: SummarizerQueueContext) => Promise<import('./run-outcome.js').SummarizationRunOutcome>} drainOneCycle - Runs one automatic queue cycle.
+ * @property {(ctx: SummarizerQueueContext) => Promise<import('./summarizer-engine.js').SummarizationRunOutcome>} drainOneCycle - Runs one automatic queue cycle.
  * @property {() => void} abortAllRequests - Aborts every live summarizer request.
  * @property {() => boolean} isRequestLive - Whether any summarizer request is in flight.
  * @property {() => void} refreshUi - Refreshes visible extension UI state.
@@ -196,7 +196,7 @@ export class SummarizerQueue {
 
     /**
      * Drain ready automatic work until no immediate work remains.
-     * @returns {Promise<import('./run-outcome.js').SummarizationRunOutcome>}
+     * @returns {Promise<import('./summarizer-engine.js').SummarizationRunOutcome>}
      */
     async #drainReadyWork() {
         while (true) {

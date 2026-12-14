@@ -5,7 +5,7 @@ import {
     isProviderRouteSource,
     resolveRouteSource,
 } from '../foundation/connection-routes.js';
-import { populateProfileDropdown } from '../core/connectionutil.js';
+import { populateProfileDropdown } from '../core/connection.js';
 import { refreshFull } from '../foundation/refresh.js';
 import { getSettings } from '../foundation/settings.js';
 import { bindDataSettingElements, bindElementSetting, readString } from './ui-bind.js';

@@ -9,19 +9,6 @@ vi.mock('../src/core/request-runner.js', () => ({
         }
     },
 }));
-vi.mock('../src/foundation/settings.js', () => ({
-    getEffectiveSettings: vi.fn(() => ({})),
-}));
-vi.mock('../src/core/summarizer-pipeline.js', async () => {
-    const { resolveCallProfile } = await import('../src/core/call-profile.js');
-    return {
-        buildSummarizerPipelineInput: vi.fn(async (input) => ({
-            ...input,
-            profile: resolveCallProfile(input.settings ?? {}, input.metadata ?? {}),
-        })),
-        traceSummarizerInputTokens: vi.fn(async () => {}),
-    };
-});
 
 import { SummarizerQueue } from '../src/core/summarizer-queue.js';
 import { makeSummarizerDispatch, makeUsageLedger } from './test-helpers.js';

@@ -5,7 +5,7 @@ import {
     MEMORY_MODE_PRESETS,
     SLIDER_LIMITS,
 } from '../src/foundation/constants.js';
-import { installMicroficheFonts } from '../src/core/microfiche-font-cache.js';
+import { installMicroficheFonts } from '../src/core/microfiche-fonts.js';
 import { MICROFICHE_FONT_FILES, parseMicroficheFont } from '../src/core/microfiche-fonts.js';
 import { createForegroundGate } from '../src/core/foreground-gate.js';
 import { initChatPersistence } from '../src/core/persist-state.js';
@@ -135,7 +135,7 @@ export async function makeUsageLedger() {
  * Build one Summarizer Dispatch for a test, so live-request state stays
  * isolated from other tests' instances. Tests fake the transport
  * (`sendSummarizerRequest`) through their own `vi.mock` of
- * `src/core/connectionutil.js`, so the real call walk runs end to end.
+ * `src/core/connection.js`, so the real call walk runs end to end.
  * Loaded lazily so files that never build a dispatch keep their module graph
  * free of the request stack. The dispatch builds its own Usage Ledger, so
  * every test dispatch records into an isolated instance.

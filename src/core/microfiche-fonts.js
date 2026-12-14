@@ -1,5 +1,7 @@
 // Microfiche bitmap fonts: snapcompact's public-domain BDF and unscii hex
-// assets parsed into per-code-point bitmasks. Pure text in, no host or DOM.
+// assets parsed into per-code-point bitmasks, plus the installed parsed-font
+// cache the synchronous draw and normalize paths read. Pure text in, no host
+// or DOM; the module stays import-free so readers need no module cycle.
 
 /**
  * @typedef {object} MicroficheGlyph
@@ -149,4 +151,32 @@ export function parseMicroficheFont(name, text) {
         throw new Error(`Unknown microfiche font ${JSON.stringify(name)}`);
     }
     return name === '8x8' ? parseUnifontHexFont(name, text) : parseBdfFont(name, String(text));
+}
+
+/**
+ * Parsed Microfiche fonts ready for the synchronous draw and normalize paths.
+ * The loader installs them once at entry init.
+ * @type {Map<string, MicroficheFont>}
+ */
+const fonts = new Map();
+
+/**
+ * Replace the parsed font set with the one the loader read.
+ * @param {Record<string, MicroficheFont>} parsed - Fonts keyed by preset label.
+ * @returns {void}
+ */
+export function installMicroficheFonts(parsed) {
+    fonts.clear();
+    for (const [name, font] of Object.entries(parsed)) {
+        fonts.set(name, font);
+    }
+}
+
+/**
+ * Read one parsed font by preset label.
+ * @param {string} name - Preset label from the render shape.
+ * @returns {MicroficheFont | null} Parsed font, or null before the loader runs.
+ */
+export function getMicroficheFont(name) {
+    return fonts.get(name) ?? null;
 }

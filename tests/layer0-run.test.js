@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const connectionMocks = vi.hoisted(() => ({
     sendSummarizerRequest: vi.fn(),
 }));
-vi.mock('../src/core/connectionutil.js', async (importOriginal) => {
+vi.mock('../src/core/connection.js', async (importOriginal) => {
     const actual = await importOriginal();
     return { ...actual, ...connectionMocks };
 });

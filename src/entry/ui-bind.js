@@ -1,8 +1,25 @@
 import { GUARD_MASK_COT_MODES, SLIDER_LIMITS } from '../foundation/constants.js';
-import { clampToStep } from '../foundation/numeric.js';
+import { clampToStep } from '../foundation/utils.js';
 import { getSettings, saveSettings } from '../foundation/settings.js';
 import { isGuardMaskModelSupported } from '../core/guard-mask.js';
 import { formatCompactTokenCount } from '../core/token-count.js';
+
+/**
+ * Find the first descendant of $parent matching selector, creating it via
+ * make() when absent. ensureChild never places the created node; make()
+ * owns its placement.
+ * @param {object} $parent jQuery-wrapped search root
+ * @param {string} selector jQuery selector for the child to find
+ * @param {function(): object} make Called when absent; owns placement of the created node
+ * @returns {object} jQuery-wrapped existing or newly created element
+ */
+export function ensureChild($parent, selector, make) {
+    const $existing = $parent.find(selector).first();
+    if ($existing.length) {
+        return $existing;
+    }
+    return make();
+}
 
 export const SETTING_SLIDER_SELECTOR = 'input[type="range"][data-sc-slider-setting]';
 

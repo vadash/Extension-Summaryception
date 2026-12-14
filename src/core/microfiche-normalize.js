@@ -1,8 +1,8 @@
 // Microfiche glyph normalization: renderer-blind text folding for the bitmap
 // glyph renderer. String transforms only, no host or canvas access.
 
-import { getMicroficheFont } from './microfiche-font-cache.js';
-import { isWideCodePoint } from './microfiche-wide.js';
+import { getMicroficheFont } from './microfiche-fonts.js';
+import { isWideCodePoint } from './microfiche-layout.js';
 
 /**
  * @typedef {object} MicroficheNormalizeOptions

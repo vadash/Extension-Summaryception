@@ -16,7 +16,7 @@ import {
     getPreservedMessages,
 } from '../core/preserved-messages.js';
 import { persistChatState } from '../core/persist-state.js';
-import { createSerializedTask } from '../foundation/serialized-task.js';
+import { createSerializedTask } from '../foundation/utils.js';
 
 const PRESERVE_ACTION_SELECTOR = '.sc-preserve-verbatim';
 const DEFAULT_PRESERVE_RENDER_OPTIONS = Object.freeze({

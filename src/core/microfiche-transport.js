@@ -1,4 +1,4 @@
-import { isPlainObject } from '../foundation/objects.js';
+import { isPlainObject } from '../foundation/utils.js';
 
 // The marker never collides with story prose or the summarizer contract:
 // structural headers use angle-bracket tags (<narrative>, <declined>) while

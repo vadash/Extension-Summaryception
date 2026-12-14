@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ConnectionError } from '../src/core/connection-error.js';
-import { tryExtractChatContent } from '../src/core/connection-transport.js';
+import { ConnectionError } from '../src/core/connection.js';
+import { tryExtractChatContent } from '../src/core/connection.js';
 
 describe('ConnectionError', () => {
     it('defaults to a non-retryable error with a null status', () => {

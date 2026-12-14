@@ -4,10 +4,13 @@
 
 import { fetchTextAsset } from '../foundation/context.js';
 import { MEMORY_MODES } from '../foundation/constants.js';
+import {
+    MICROFICHE_FONT_FILES,
+    installMicroficheFonts,
+    parseMicroficheFont,
+} from './microfiche-fonts.js';
+import { buildMicroficheRawSlice } from './microfiche-policy.js';
 import { drawMicrofichePage } from './microfiche-render.js';
-import { installMicroficheFonts } from './microfiche-font-cache.js';
-import { MICROFICHE_FONT_FILES, parseMicroficheFont } from './microfiche-fonts.js';
-import { buildMicroficheRawSlice } from './microfiche-raw-slice.js';
 import { resolveMicroficheRegion } from './microfiche-transport.js';
 
 // Geometry keys only: a key change always means new pixels. Billing or
@@ -88,7 +91,7 @@ export function selectSealedRegions(sealed, settings) {
 /**
  * Canonical string over geometry keys only, so equal reading geometry
  * hashes equal even when billing extras ride along.
- * @param {import('./microfiche-geometry.js').MicroficheShape & Record<string, unknown>} shape - Render shape.
+ * @param {import('./microfiche-layout.js').MicroficheShape & Record<string, unknown>} shape - Render shape.
  * @returns {string} Canonical key string.
  */
 export function hashMicroficheShape(shape) {
@@ -152,7 +155,7 @@ export async function loadMicroficheFonts() {
  * injected canvas per page, and toDataURL runs on that same canvas, so the
  * image matches the laid-out text. Input order in, page order out.
  * @param {string[]} imageTexts - Page strings in chronological order.
- * @param {import('./microfiche-geometry.js').MicroficheShape} shape - Render shape.
+ * @param {import('./microfiche-layout.js').MicroficheShape} shape - Render shape.
  * @param {(width: number, height: number) => { canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void } }} canvasFactory - Injected canvas source.
  * @returns {MicrofichePage[]} Pages in input order.
  */
@@ -182,7 +185,7 @@ export function renderMicrofichePages(imageTexts, shape, canvasFactory) {
  * zero and can repeat the epoch this chat sealed.
  * @param {{
  *   canvasFactory?: ((width: number, height: number) => { canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void } }) | null,
- *   renderPage?: ((text: string, shape: import('./microfiche-geometry.js').MicroficheShape) => MicrofichePage) | null,
+ *   renderPage?: ((text: string, shape: import('./microfiche-layout.js').MicroficheShape) => MicrofichePage) | null,
  * }} [deps] - Injected canvas source or per-page renderer.
  * @returns {MicrofichePageSource} Page source.
  */

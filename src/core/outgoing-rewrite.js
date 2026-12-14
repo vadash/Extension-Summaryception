@@ -6,11 +6,34 @@ import {
 } from '../foundation/constants.js';
 import { stripChineseIdeographs } from './cn-text.js';
 import { maskGuardText, unmaskGuardText } from './guard-mask.js';
-import { transformMessageContent } from './message-content.js';
-import { clampInteger } from '../foundation/numeric.js';
+import { clampInteger } from '../foundation/utils.js';
 
 const COMPATIBILITY_MARKER_CONTENT = '[user-role compatibility marker]';
 const DASH_SEPARATOR_REGEX = /[\u2014\u2015]/g;
+
+/**
+ * @param {{ content?: unknown }} message
+ * @param {(text: string) => string} transform
+ * @param {boolean} [textPartsOnly] - Guard codecs leave non-text parts untouched.
+ * @returns {void}
+ */
+export function transformMessageContent(message, transform, textPartsOnly = true) {
+    const content = message.content;
+    if (typeof content === 'string') {
+        message.content = transform(content);
+    } else if (Array.isArray(content)) {
+        for (const part of content) {
+            if (
+                part &&
+                typeof part === 'object' &&
+                (!textPartsOnly || part.type === 'text') &&
+                typeof part.text === 'string'
+            ) {
+                part.text = transform(part.text);
+            }
+        }
+    }
+}
 
 /**
  * @typedef {object} OutgoingSlotIdentity

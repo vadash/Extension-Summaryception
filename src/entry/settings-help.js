@@ -1,5 +1,5 @@
-import { clampNumericSetting } from '../foundation/numeric.js';
-import { ensureChild } from './ui-dom.js';
+import { clampNumericSetting } from '../foundation/utils.js';
+import { ensureChild } from './ui-bind.js';
 
 const HELP_EVENT_NS = '.summaryceptionSettingsHelp';
 const HELP_TOOLTIP_ID = 'sc_help_tooltip';

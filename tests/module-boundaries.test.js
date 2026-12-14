@@ -15,7 +15,7 @@ const CONTEXT_MODULE = resolve(FOUNDATION_DIR, 'context.js');
  * allow a foundation module to import the host facade.
  */
 const HOST_FREE_MODULES = [
-    resolve(FOUNDATION_DIR, 'objects.js'),
+    resolve(FOUNDATION_DIR, 'utils.js'),
     resolve(FOUNDATION_DIR, 'settings-normalizer.js'),
     resolve(SRC_DIR, 'core/snippet-provenance.js'),
 ];

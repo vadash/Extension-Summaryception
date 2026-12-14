@@ -7,7 +7,7 @@ import { buildMicrofichePlan, buildMicroficheRawPlan } from './microfiche-policy
 import { formatAnchoredSnippetNarrative, formatCompactAnchor } from './snippet-metadata.js';
 import { isGuardMaskEnabled, maskGuardText } from './guard-mask.js';
 import { countTextTokens } from './token-count.js';
-import { formatMicroficheMemory, formatMicroficheRaw } from './microfiche-slot.js';
+import { formatMicroficheMemory, formatMicroficheRaw } from './microfiche-policy.js';
 
 /**
  * @typedef {object} MemorySnippetEntry

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildSummarizerPipelineInput } from '../src/core/summarizer-pipeline.js';
+import { buildSummarizerPipelineInput } from '../src/core/summarizer-request.js';
 import { EXECUTION_TRIGGER_L0, EXECUTION_TRIGGER_PROMO } from '../src/foundation/prompt-parts.js';
 import {
     LAYER0_RECALL_TASKS,

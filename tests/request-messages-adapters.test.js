@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { logLlmAttemptTransaction } from '../src/core/request-attempt-log.js';
-import { sendViaDefault } from '../src/core/connection-default.js';
-import { sendViaProfile } from '../src/core/connection-profile.js';
+import { logLlmAttemptTransaction } from '../src/core/request-runner.js';
+import { sendViaDefault } from '../src/core/connection.js';
+import { sendViaProfile } from '../src/core/connection.js';
 import { MODULE_NAME } from '../src/foundation/constants.js';
 import { installSummaryContext } from './test-helpers.js';
 

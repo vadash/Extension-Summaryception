@@ -1,6 +1,6 @@
 import { MODULE_NAME } from './constants.js';
 import { getChatMetadata, saveMetadata } from './context.js';
-import { isPlainObject, normalizeStringArray } from './objects.js';
+import { isPlainObject, normalizeStringArray } from './utils.js';
 
 const normalizedStores = new WeakSet();
 
