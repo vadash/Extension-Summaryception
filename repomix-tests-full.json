@@ -10,7 +10,7 @@
         "directoryStructure": true,
         "files": true,
         "compress": false,
-        "removeComments": false,
+        "removeComments": true,
         "removeEmptyLines": false,
         "showLineNumbers": false,
         "topFilesLength": 10,
