@@ -232,23 +232,12 @@ ${LANGUAGE_RULE}`,
     },
 );
 
-/**
- * A repair dispatch carries the same payload; the difference between a first
- * attempt and its retry lives in the recall tasks (ADR-0033).
- */
-export const DEFAULT_SUMMARIZER_REPAIR_PROMPT = buildUserPrompt({
-    inputBlocks: LAYER0_INPUT_BLOCKS,
-});
-
 /** The promotion payload: the input block only; runtime fragments attach after it. */
 export const DEFAULT_PROMOTION_USER_PROMPT = buildUserPrompt({
     inputBlocks: PROMOTION_INPUT_BLOCKS,
 });
 
-/**
- * Repair retries answer the same tasks with the failure first; only the Layer 0
- * family has one.
- */
+/** Repair retries answer the same tasks with the failure first. */
 const LAYER0_REPAIR_RECALL_TASKS = Object.freeze([
     'retry: previous Layer 0 draft failed validation; read <in> in full first.',
     'beats: per <task>, durable **firsts**, **shifts**, **breaks**, and **unpaid choices** with cause-to-effect chains.',
@@ -264,10 +253,6 @@ const PROMOTION_REPAIR_RECALL_TASKS = Object.freeze([
     'rules: every substitution in <rules>, short clauses, pairs or single statements.',
     'out: per <out>, one macro-level <narrative> paragraph within limits below.',
 ]);
-
-export const DEFAULT_PROMOTION_REPAIR_PROMPT = buildUserPrompt({
-    inputBlocks: PROMOTION_INPUT_BLOCKS,
-});
 
 /**
  * The recall bodies carry no numbers: the sentence cap and the repair reason

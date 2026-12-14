@@ -1,9 +1,7 @@
 import {
     DEFAULT_INJECTION_TEMPLATE,
-    DEFAULT_PROMOTION_REPAIR_PROMPT,
     DEFAULT_PROMOTION_SYSTEM_PROMPT,
     DEFAULT_PROMOTION_USER_PROMPT,
-    DEFAULT_SUMMARIZER_REPAIR_PROMPT,
     DEFAULT_SUMMARIZER_SYSTEM_PROMPT,
     DEFAULT_SUMMARIZER_USER_PROMPT,
     LAYER0_RECALL_BODY,
@@ -457,20 +455,16 @@ export const defaultSettings = Object.freeze({
     injectionTemplate: DEFAULT_INJECTION_TEMPLATE,
     summarizerSystemPrompt: DEFAULT_SUMMARIZER_SYSTEM_PROMPT,
     summarizerUserPrompt: DEFAULT_SUMMARIZER_USER_PROMPT,
-    summarizerRepairPrompt: DEFAULT_SUMMARIZER_REPAIR_PROMPT,
     promotionSystemPrompt: DEFAULT_PROMOTION_SYSTEM_PROMPT,
     promotionUserPrompt: DEFAULT_PROMOTION_USER_PROMPT,
-    promotionRepairPrompt: DEFAULT_PROMOTION_REPAIR_PROMPT,
     layer0RecallBody: LAYER0_RECALL_BODY,
     promotionRecallBody: PROMOTION_RECALL_BODY,
 
     summarizerSystemPromptPreset: 'narrative', // 'narrative' | 'custom'
     promptPreset: 'narrative', // 'narrative' | 'custom'
-    summarizerRepairPromptPreset: 'narrative', // 'narrative' | 'custom'
     layer0RecallPreset: 'narrative', // 'narrative' | 'custom'
     promotionSystemPromptPreset: 'narrative', // 'narrative' | 'custom'
     promotionPromptPreset: 'narrative', // 'narrative' | 'custom'
-    promotionRepairPromptPreset: 'narrative', // 'narrative' | 'custom'
     promotionRecallPreset: 'narrative', // 'narrative' | 'custom'
     applyRegexScripts: true, // true = apply ST's regex scripts to passage text before summarizing
     // true = also hide text-less messages (images, tool calls) inside the summarized
@@ -539,12 +533,6 @@ export const PROMPT_PROFILES = Object.freeze([
         'sc_summarizer_user_prompt',
     ),
     promptProfile(
-        'summarizerRepairPromptPreset',
-        'summarizerRepairPrompt',
-        'sc_summarizer_repair_prompt_preset',
-        'sc_summarizer_repair_prompt',
-    ),
-    promptProfile(
         'layer0RecallPreset',
         'layer0RecallBody',
         'sc_layer0_recall_preset',
@@ -561,12 +549,6 @@ export const PROMPT_PROFILES = Object.freeze([
         'promotionUserPrompt',
         'sc_promotion_prompt_preset',
         'sc_promotion_user_prompt',
-    ),
-    promptProfile(
-        'promotionRepairPromptPreset',
-        'promotionRepairPrompt',
-        'sc_promotion_repair_prompt_preset',
-        'sc_promotion_repair_prompt',
     ),
     promptProfile(
         'promotionRecallPreset',

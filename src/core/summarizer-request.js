@@ -125,7 +125,7 @@ export function createSummarizerDispatch({ usage }) {
  * returned profile is frozen policy: the runner consumes it instead of
  * re-deriving per-attempt decisions from the live settings.
  * @param {SummarizerPipelineInputRequest} request
- * @returns {Promise<{ prompt: string, repairPrompt: string, systemPrompt: string, recall: string, repairRecall: string, profile: import('./call-profile.js').CallProfile }>}
+ * @returns {Promise<{ prompt: string, systemPrompt: string, recall: string, repairRecall: string, profile: import('./call-profile.js').CallProfile }>}
  */
 export async function buildSummarizerPipelineInput({
     storyTxt,
@@ -140,18 +140,8 @@ export async function buildSummarizerPipelineInput({
         contextStr,
     });
 
-    // repairPrompt is the Layer 0 family's own retry template; promotion's
-    // repair retry swaps the recall tasks and keeps the same payload.
-    const repairTemplate = profile.policy.repairPromptTemplate;
     return {
         prompt: buildPayloadMessage(substituted, settings, profile),
-        repairPrompt: repairTemplate
-            ? buildPayloadMessage(
-                  substitutePlaceholders(repairTemplate, { storyTxt, contextStr }),
-                  settings,
-                  profile,
-              )
-            : '',
         systemPrompt: profile.policy.systemPrompt,
         recall: buildRecallMessage(profile.policy.recallBody, settings, profile),
         repairRecall: buildRecallMessage(profile.policy.repairRecallBody, settings, profile),

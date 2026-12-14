@@ -97,7 +97,7 @@ Easy and Advanced use the same controls for connections, memory mode, and contex
 - Memories per layer and memories per merge.
 - Memory placement: Before Prompt, In Prompt, In Chat, or Macro Only.
 - Memory role: system, user, or assistant.
-- Separate prompts for Layer 0 summaries, Layer 1+ promotions, and repair attempts.
+- Separate prompts for Layer 0 summaries and Layer 1+ promotions. Repair attempts reuse the user prompt and put retry instructions in recall.
 - Regex cleanup, Chinese ideograph stripping, debug logs, trace logs, and prompt I/O logs.
 - Braille Guard Mask for supported model families, with a live status line, and the independent Mask User Role rewrite.
 

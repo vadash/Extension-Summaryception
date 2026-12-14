@@ -153,25 +153,23 @@ function logFallbackRoute(lastAdvance, connection) {
 }
 
 /**
- * The repair retry swaps both halves of the question: the payload template and
- * the recall body. The attempt feedback lands inside the recall block, above
+ * The repair retry keeps the payload and changes the recall body.
+ * The attempt feedback lands inside the recall block, above
  * its limits, so the execution trigger stays the final line.
  * @param {object} p
  * @param {string} p.prompt - Base payload message
- * @param {string} p.repairPrompt - Repair payload message
  * @param {string} p.recall - Base recall message
  * @param {string} p.repairRecall - Repair recall message
- * @param {boolean} p.useRepairPrompt - Whether the repair retry is active
+ * @param {boolean} p.useRepairRecall - Whether the repair retry is active
  * @param {string} p.repairFeedback - Attempt-local feedback from the rejected draft
  * @param {string} [p.tighteningLine] - Layer 0 retry cap line; empty omits it
  * @returns {{ prompt: string, recall: string }}
  */
 function buildAttemptMessages({
     prompt,
-    repairPrompt,
     recall,
     repairRecall,
-    useRepairPrompt,
+    useRepairRecall,
     repairFeedback,
     tighteningLine = '',
 }) {
@@ -179,9 +177,9 @@ function buildAttemptMessages({
         .map((line) => line.trim())
         .filter(Boolean)
         .join('\n');
-    if (useRepairPrompt && repairPrompt) {
+    if (useRepairRecall) {
         return {
-            prompt: repairPrompt,
+            prompt,
             recall: appendRecallFeedback(repairRecall, feedback),
         };
     }
@@ -203,7 +201,6 @@ export class RequestRunner {
      * verdicts; transport and the Usage Ledger enter as injected adapters.
      * @param {object} p
      * @param {string} p.prompt - Fully substituted payload message
-     * @param {string} p.repairPrompt - Fully substituted Layer 0 repair payload
      * @param {string} p.recall - The recall message closing the request
      * @param {string} p.repairRecall - The repair attempt's recall message
      * @param {AbortSignal} p.signal - Abort signal
@@ -212,16 +209,7 @@ export class RequestRunner {
      * @param {import('./summarizer-usage.js').UsageLedger} p.usage - Usage Ledger this call records token usage into
      * @returns {Promise<import('./summarizer-engine.js').RunOutcome>} Structured outcome; `completed` carries the summary text and the resolved profile.
      */
-    async run({
-        prompt,
-        repairPrompt,
-        recall,
-        repairRecall,
-        signal,
-        profile,
-        notify = silentAdapter,
-        usage,
-    }) {
+    async run({ prompt, recall, repairRecall, signal, profile, notify = silentAdapter, usage }) {
         const { healthBucket, routes } = profile.policy;
         let routeCycleFailures = 0;
 
@@ -253,7 +241,6 @@ export class RequestRunner {
 
                 const settled = await runHop({
                     prompt,
-                    repairPrompt,
                     recall,
                     repairRecall,
                     signal,
@@ -308,7 +295,6 @@ export class RequestRunner {
  * repair switch is per hop: a fallback hop starts back on the base prompt.
  * @param {object} p
  * @param {string} p.prompt - Fully substituted payload message
- * @param {string} p.repairPrompt - Fully substituted repair payload
  * @param {string} p.recall - The recall message closing the request
  * @param {string} p.repairRecall - The repair attempt's recall message
  * @param {AbortSignal} p.signal - Abort signal
@@ -323,7 +309,6 @@ export class RequestRunner {
  */
 async function runHop({
     prompt,
-    repairPrompt,
     recall,
     repairRecall,
     signal,
@@ -338,7 +323,7 @@ async function runHop({
     /** @type {Error} */
     let lastError = new Error('no error');
     let attempts = 0;
-    let useRepairPrompt = false;
+    let useRepairRecall = false;
     let repairFeedback = '';
     let rejectedDraft = '';
 
@@ -354,7 +339,6 @@ async function runHop({
 
         const settlement = await runHopAttempt({
             prompt,
-            repairPrompt,
             recall,
             repairRecall,
             signal,
@@ -367,7 +351,7 @@ async function runHop({
             attempt,
             priorAttempts,
             attempts,
-            useRepairPrompt,
+            useRepairRecall,
             repairFeedback,
             rejectedDraft,
         });
@@ -386,8 +370,8 @@ async function runHop({
             rejectedDraft = attemptResult.text || '';
         }
 
-        if (shouldSwitchToRepairPrompt({ attemptResult, attempt, maxRetries, repairPrompt })) {
-            useRepairPrompt = true;
+        if (shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries })) {
+            useRepairRecall = true;
             repairFeedback = attemptResult.repairFeedback || '';
         }
 
@@ -403,7 +387,6 @@ async function runHop({
  * retries with.
  * @param {object} p
  * @param {string} p.prompt - Base payload message
- * @param {string} p.repairPrompt - Repair payload message
  * @param {string} p.recall - Base recall message
  * @param {string} p.repairRecall - Repair recall message
  * @param {AbortSignal} p.signal - Abort signal
@@ -416,14 +399,13 @@ async function runHop({
  * @param {number} p.attempt - Zero-based attempt index
  * @param {number} p.priorAttempts - Attempts already spent in earlier hops
  * @param {number} p.attempts - Attempts started in this hop, including this one
- * @param {boolean} p.useRepairPrompt - Whether this attempt uses the repair prompt
+ * @param {boolean} p.useRepairRecall - Whether this attempt uses the repair recall
  * @param {string} p.repairFeedback - Attempt-local feedback for the repair recall
  * @param {string} p.rejectedDraft - Cleaned output of the last rejected attempt
  * @returns {Promise<HopAttemptSettlement>}
  */
 async function runHopAttempt({
     prompt,
-    repairPrompt,
     recall,
     repairRecall,
     signal,
@@ -436,16 +418,15 @@ async function runHopAttempt({
     attempt,
     priorAttempts,
     attempts,
-    useRepairPrompt,
+    useRepairRecall,
     repairFeedback,
     rejectedDraft,
 }) {
     const messages = buildAttemptMessages({
         prompt,
-        repairPrompt,
         recall,
         repairRecall,
-        useRepairPrompt,
+        useRepairRecall,
         repairFeedback,
         tighteningLine: buildLayer0RetryTighteningLine({
             attempt,
@@ -1021,11 +1002,10 @@ export function classifyAttemptRetryStatus(error, signalAborted) {
  * @param {{ status: string }} p.attemptResult - Attempt result; `rejected` marks an Output Hygiene validation failure
  * @param {number} p.attempt - Zero-based attempt index
  * @param {number} p.maxRetries - Maximum retry count for this route
- * @param {string} p.repairPrompt - Fully substituted repair prompt
  * @returns {boolean}
  */
-export function shouldSwitchToRepairPrompt({ attemptResult, attempt, maxRetries, repairPrompt }) {
-    return Boolean(repairPrompt) && attempt < maxRetries && attemptResult.status === 'rejected';
+export function shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries }) {
+    return attempt < maxRetries && attemptResult.status === 'rejected';
 }
 
 /**

@@ -130,8 +130,9 @@ describe('summarizer request messages', () => {
         expect(request.recall).toContain('1. answer this first.');
     });
 
-    it('renders the promotion repair reason in the recall limits', async () => {
+    it('keeps the promotion payload and renders the repair reason in the recall limits', async () => {
         const request = await assemble({
+            settings: makeSummarySettings({ promotionUserPrompt: 'custom {{story_txt}} payload' }),
             metadata: {
                 kind: 'promotion',
                 layerIndex: 1,
@@ -146,6 +147,7 @@ describe('summarizer request messages', () => {
         });
 
         expect(request.recall).toContain('limits:');
+        expect(request.prompt).toContain('custom PASSAGE BODY payload');
         expect(request.recall).toMatch(/repair:/);
         const limitsIndex = request.recall.indexOf('limits:');
         expect(request.recall.indexOf('repair:')).toBeGreaterThan(limitsIndex);

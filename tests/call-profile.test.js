@@ -10,8 +10,6 @@ describe('resolveCallProfile prompts', () => {
         summarizerUserPrompt: 'L0-USER',
         promotionSystemPrompt: 'PROMO-SYS',
         promotionUserPrompt: 'PROMO-USER',
-        promotionRepairPrompt: 'PROMO-REPAIR',
-        summarizerRepairPrompt: 'L0-REPAIR',
     });
 
     it('routes each call family to its own prompt settings', () => {
@@ -28,12 +26,12 @@ describe('resolveCallProfile prompts', () => {
         expect(promotion.userPromptTemplate).toBe('PROMO-USER');
     });
 
-    it('picks the promotion repair prompt only for a promotion repair dispatch', () => {
+    it('keeps the promotion user prompt for a promotion repair dispatch', () => {
         const policy = resolveCallProfile(promptSettings, {
             kind: 'promotion',
             promotionRepair: { rejectedSummary: 'draft' },
         }).policy;
-        expect(policy.userPromptTemplate).toBe('PROMO-REPAIR');
+        expect(policy.userPromptTemplate).toBe('PROMO-USER');
 
         const plain = resolveCallProfile(promptSettings, { kind: 'promotion' }).policy;
         expect(plain.userPromptTemplate).toBe('PROMO-USER');
@@ -57,18 +55,6 @@ describe('resolveCallProfile prompts', () => {
             kind: 'layer0',
         }).policy;
         expect(policy.userPromptTemplate).toBe('');
-    });
-
-    it('resolves the repair template for the layer0 family only', () => {
-        expect(
-            resolveCallProfile(promptSettings, { kind: 'layer0' }).policy.repairPromptTemplate,
-        ).toBe('L0-REPAIR');
-        expect(
-            resolveCallProfile(promptSettings, { kind: 'regenerate' }).policy.repairPromptTemplate,
-        ).toBe('L0-REPAIR');
-        expect(
-            resolveCallProfile(promptSettings, { kind: 'promotion' }).policy.repairPromptTemplate,
-        ).toBe('');
     });
 
     it('freezes the resolved recall body into the policy', () => {

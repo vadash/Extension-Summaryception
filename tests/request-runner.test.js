@@ -46,7 +46,6 @@ describe('RequestRunner.run', () => {
         const resolvedSettings = settings ?? makeSummarySettings();
         return {
             prompt: 'prompt',
-            repairPrompt: 'repair',
             recall: 'recall',
             repairRecall: 'repair recall',
             signal: signal ?? new AbortController().signal,
@@ -83,7 +82,7 @@ describe('RequestRunner.run', () => {
             expect(call.settings).toBe(request.settings);
         });
 
-        it('switches to the repair prompt after a rejected output and completes', async () => {
+        it('keeps the payload and switches recall after a rejected output and completes', async () => {
             vi.useFakeTimers();
             connectionMocks.sendSummarizerRequest
                 .mockResolvedValueOnce('')
@@ -97,8 +96,7 @@ describe('RequestRunner.run', () => {
             expect(result.text).toBe(VALID_SUMMARY);
             expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(2);
             const repairCall = connectionMocks.sendSummarizerRequest.mock.calls[1][0];
-            // The retry consumed the repair payload and its own recall message.
-            expect(repairCall.userPrompt).toBe('repair');
+            expect(repairCall.userPrompt).toBe('prompt');
             expect(repairCall.recall).toBe('repair recall');
         });
 
@@ -281,7 +279,7 @@ describe('RequestRunner.run', () => {
             vi.useFakeTimers();
             connectionMocks.sendSummarizerRequest.mockResolvedValue('location: dock');
 
-            const { outcome } = runRequest({ repairPrompt: '' });
+            const { outcome } = runRequest();
             await vi.runAllTimersAsync();
             const result = await outcome;
 
@@ -297,7 +295,7 @@ describe('RequestRunner.run', () => {
             const recorder = makeNotifyRecorder();
             connectionMocks.sendSummarizerRequest.mockResolvedValue('');
 
-            const { outcome } = runRequest({ repairPrompt: '', notify: recorder });
+            const { outcome } = runRequest({ notify: recorder });
             await vi.runAllTimersAsync();
             const result = await outcome;
 

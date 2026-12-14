@@ -98,13 +98,9 @@ interface ExtensionSettings {
     summarizerSystemPromptPreset: string;
     summarizerSystemPrompt: string;
     summarizerUserPrompt: string;
-    summarizerRepairPromptPreset: string;
-    summarizerRepairPrompt: string;
     promotionSystemPromptPreset: string;
     promotionSystemPrompt: string;
     promotionUserPrompt: string;
-    promotionRepairPromptPreset: string;
-    promotionRepairPrompt: string;
     layer0RecallPreset: string;
     layer0RecallBody: string;
     promotionRecallPreset: string;

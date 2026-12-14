@@ -39,7 +39,6 @@ const ROUTE_IDENTITY_KEYS = Object.freeze({
  * @typedef {object} CallProfilePolicy
  * @property {string} systemPrompt - System prompt sent to the summarizer
  * @property {string} userPromptTemplate - Payload template before substitution
- * @property {string} repairPromptTemplate - Payload template for the in-series repair retry; '' when the family has none
  * @property {string} recallBody - Static recall body: compliance, leash, numbered tasks
  * @property {string} repairRecallBody - Recall body of the in-series repair retry; '' when the family has none
  * @property {string} triggerLine - Execution trigger closing the recall message
@@ -128,12 +127,6 @@ export function resolveCallProfile(settings, call = {}) {
         policy: {
             systemPrompt: resolveSystemPrompt(settings, call.kind),
             userPromptTemplate: resolveUserPromptTemplate(settings, call),
-            repairPromptTemplate: isLayer0Family
-                ? getStringSetting(
-                      settings.summarizerRepairPrompt,
-                      defaultSettings.summarizerRepairPrompt,
-                  )
-                : '',
             recallBody: resolveRecallBody(settings, call),
             repairRecallBody: resolveRepairRecallBody(call),
             triggerLine: resolveTriggerLine(call.kind),
@@ -217,12 +210,7 @@ function resolveSystemPrompt(settings, kind) {
  */
 function resolveUserPromptTemplate(settings, call) {
     if (call.kind === 'promotion') {
-        return call.promotionRepair
-            ? getStringSetting(
-                  settings.promotionRepairPrompt,
-                  defaultSettings.promotionRepairPrompt,
-              )
-            : getStringSetting(settings.promotionUserPrompt, defaultSettings.promotionUserPrompt);
+        return getStringSetting(settings.promotionUserPrompt, defaultSettings.promotionUserPrompt);
     }
     return getStringSetting(settings.summarizerUserPrompt, defaultSettings.summarizerUserPrompt);
 }
@@ -236,8 +224,6 @@ function resolveUserPromptTemplate(settings, call) {
  */
 function resolveRecallBody(settings, call) {
     if (call.kind === 'promotion') {
-        // A promotion repair dispatch picks its payload template here, so the
-        // recall tasks follow the same switch.
         return call.promotionRepair
             ? PROMOTION_REPAIR_RECALL_BODY
             : getStringSetting(settings.promotionRecallBody, defaultSettings.promotionRecallBody);

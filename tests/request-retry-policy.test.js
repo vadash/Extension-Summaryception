@@ -5,7 +5,7 @@ import { isHardNetworkError } from '../src/core/connection.js';
 import {
     classifyAttemptRetryStatus,
     getRetryStopReason,
-    shouldSwitchToRepairPrompt,
+    shouldSwitchToRepairRecall,
 } from '../src/core/request-runner.js';
 
 describe('classifyAttemptRetryStatus', () => {
@@ -67,24 +67,22 @@ describe('isHardNetworkError', () => {
     });
 });
 
-describe('shouldSwitchToRepairPrompt', () => {
+describe('shouldSwitchToRepairRecall', () => {
     const base = {
         attemptResult: { status: 'rejected' },
         attempt: 0,
         maxRetries: 3,
-        repairPrompt: 'repair',
     };
 
     it('is true when every condition holds and the attempt was a rejected output', () => {
-        expect(shouldSwitchToRepairPrompt(base)).toBe(true);
+        expect(shouldSwitchToRepairRecall(base)).toBe(true);
     });
 
     it.each([
-        ['no repair prompt', { repairPrompt: '' }],
         ['attempt at max retries', { attempt: 3 }],
         ['result not a rejected output', { attemptResult: { status: 'failed', retryable: true } }],
     ])('is false when %s', (_label, override) => {
-        expect(shouldSwitchToRepairPrompt({ ...base, ...override })).toBe(false);
+        expect(shouldSwitchToRepairRecall({ ...base, ...override })).toBe(false);
     });
 });
 
