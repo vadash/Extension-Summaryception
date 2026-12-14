@@ -142,7 +142,6 @@ const DIM_MARKER_SPLIT = new RegExp(`(${'\\u000e'}|${'\\u000f'})`);
 const SCRIPT_PRINTABLE = /[\p{L}\p{N}\p{M}]/u;
 /**
  * @param {number} codePoint
- * @returns {boolean} True for the bitmap fonts' printable ASCII/Latin-1 range.
  */
 function isAsciiOrLatin1(codePoint) {
     return (codePoint >= 0x20 && codePoint < 0x7f) || (codePoint >= 0xa0 && codePoint <= 0xff);
@@ -154,7 +153,6 @@ function isAsciiOrLatin1(codePoint) {
  * punctuation routes back through the fold table. Undefined means no
  * printable form remains, so the caller falls back to '?'.
  * @param {string} ch - One Unicode character.
- * @returns {string | undefined} Folded text or undefined.
  */
 function foldToAscii(ch) {
     const decomposed = ch.normalize('NFKD').replace(COMBINING_MARKS, '');
@@ -179,7 +177,6 @@ function foldToAscii(ch) {
 
 /**
  * @param {number} codePoint - Box-drawing code point.
- * @returns {string} ASCII stand-in that keeps tables readable.
  */
 function foldBoxDrawing(codePoint) {
     if (codePoint === 0x2502 || codePoint === 0x2503) {
@@ -199,7 +196,6 @@ function foldBoxDrawing(codePoint) {
  * @param {string} ch - One Unicode character.
  * @param {number} codePoint - Its code point.
  * @param {import('./microfiche-fonts.js').MicroficheFont | null} font - Parsed font for the shape, if loaded.
- * @returns {string | null} Glyph or null to drop.
  */
 function foldNonAscii(ch, codePoint, font) {
     const emoji = EMOJI_FOLD[ch];
@@ -238,7 +234,6 @@ function foldNonAscii(ch, codePoint, font) {
  * become '?'.
  * @param {string} text - Raw snippet text.
  * @param {MicroficheNormalizeOptions} [options] - Font hint for coverage.
- * @returns {string} Folded printable text.
  */
 function normalizeText(text, options = {}) {
     const font = getMicroficheFont(String(options.font ?? ''));
@@ -284,7 +279,6 @@ function normalizeText(text, options = {}) {
  * fold unsupported symbols, keep renderable Unicode, drop decorative emoji.
  * @param {unknown} text - Raw snippet text; non-strings become ''.
  * @param {MicroficheNormalizeOptions} [options] - Font hint for glyph coverage.
- * @returns {string} Normalized printable text.
  */
 export function normalize(text, options = {}) {
     if (typeof text !== 'string') {
@@ -298,7 +292,6 @@ export function normalize(text, options = {}) {
  * prints dim. Spans already inside dim pass through, which keeps nested
  * archived tool output from terminating the enclosing span early.
  * @param {string} text - Normalized page text.
- * @returns {string} Text with dim spans around stopwords.
  */
 export function dimStopwords(text) {
     const parts = String(text).split(DIM_MARKER_SPLIT);

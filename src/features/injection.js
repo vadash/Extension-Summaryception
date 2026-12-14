@@ -75,7 +75,6 @@ export function createMemoryInjectionWriter({ canvasFactory = null, host = null 
  * @param {MemoryInjectionWriterState} state - Writer state.
  * @param {{ logMemoryStatus?: boolean }} [updateOptions] - Diagnostic logging options.
  * @param {{ imageBudget?: unknown } | null} host - Host image budget passed to Microfiche policy.
- * @returns {void}
  */
 function updateMemoryInjection(state, { logMemoryStatus = false } = {}, host = null) {
     try {
@@ -144,7 +143,6 @@ function resolveMemoryMicrofichePage(state, pageIndex, region = 'memory') {
  * switch calls this because the next chat's epoch can equal the sealed one
  * and would otherwise reuse this chat's pages and raw slice.
  * @param {MemoryInjectionWriterState} state - Writer state.
- * @returns {void}
  */
 function resetMemoryMicrofichePages(state) {
     state.pageSource.reset();
@@ -155,7 +153,6 @@ function resetMemoryMicrofichePages(state) {
  * without re-reading settings. The existing injection key identifies the last
  * write, which keeps freshness on the committed copy. No host write happens here.
  * @param {MemoryInjectionWriterState} state - Writer state.
- * @returns {{ text: string, options: { position: number, depth: number, scan: boolean, role: number }, hasSlot: boolean, lastInjectionKey: string }} Frozen facts.
  */
 function getMemorySlotFacts(state) {
     try {
@@ -194,7 +191,6 @@ function getMemorySlotFacts(state) {
 /**
  * Reapply the last committed injection snapshot without reading pending changes.
  * @param {MemoryInjectionWriterState} state - Writer state.
- * @returns {void}
  */
 function reassertMemoryInjection(state) {
     try {
@@ -212,7 +208,6 @@ function reassertMemoryInjection(state) {
 
 /**
  * @param {MemoryInjectionWriterState} state - Writer state.
- * @returns {Promise<boolean>} Whether ST accepted the macro registration.
  */
 async function registerMemoryMacro(state) {
     if (state.memoryMacroRegistered) {
@@ -229,7 +224,6 @@ async function registerMemoryMacro(state) {
 
 /**
  * @param {ExtensionSettings} [settings]
- * @returns {{ position: number, depth: number, scan: boolean, role: number }}
  */
 function getMemoryInjectionOptions(settings = getEffectiveSettings()) {
     if (settings.customMemoryPosition === MEMORY_POSITIONS.MACRO_ONLY) {
@@ -256,7 +250,6 @@ function getMemoryInjectionOptions(settings = getEffectiveSettings()) {
  * text only for standard placements.
  * @param {ExtensionSettings} [settings]
  * @param {{ text: string } | null} [injection] - Already-built injection, if the caller has one.
- * @returns {string}
  */
 function buildDirectInjectionText(settings = getEffectiveSettings(), injection = null) {
     if (!settings.enabled || settings.customMemoryPosition === MEMORY_POSITIONS.MACRO_ONLY) {
@@ -268,7 +261,6 @@ function buildDirectInjectionText(settings = getEffectiveSettings(), injection =
 /**
  * @param {ExtensionSettings} [settings]
  * @param {{ text: string } | null} [injection] - Already-built injection, if the caller has one.
- * @returns {string}
  */
 function buildEnabledMemoryText(settings = getEffectiveSettings(), injection = null) {
     if (!settings.enabled) {
@@ -312,7 +304,6 @@ function getInjectionKey(text, options) {
  * Queue a best-effort memory diagnostic without delaying prompt updates.
  * @param {string} text - Injection text
  * @param {unknown[]} layers - Summary memory layers
- * @returns {void}
  */
 function queueMemoryStatusLog(text, layers) {
     if (!isDebugEnabled()) {
@@ -324,7 +315,6 @@ function queueMemoryStatusLog(text, layers) {
 /**
  * @param {string} text - Injection text
  * @param {unknown[]} layers - Summary memory layers
- * @returns {Promise<void>}
  */
 async function logMemoryStatus(text, layers) {
     try {

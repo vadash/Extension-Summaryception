@@ -19,7 +19,6 @@ const SUPPORTED_MODEL_PATTERN = /argon|opus|sonnet|haiku|gemini|claude|carbon/i;
  * BLANK. Newlines survive untouched, an existing U+2800 stays as-is so a
  * second pass changes nothing, and letters are never split.
  * @param {string} text
- * @returns {string}
  */
 export function maskGuardText(text) {
     return typeof text === 'string' ? text.replace(HORIZONTAL_WHITESPACE_RUN, BRAILLE_BLANK) : text;
@@ -28,7 +27,6 @@ export function maskGuardText(text) {
 /**
  * Fold every U+2800, U+2550, and legacy `$$` back to one U+0020 each.
  * @param {string} text
- * @returns {string}
  */
 export function unmaskGuardText(text) {
     return typeof text === 'string' ? text.replace(MASKED_SPACE, ' ') : text;
@@ -42,7 +40,6 @@ export function unmaskGuardText(text) {
  * An empty or unreadable name reads unsupported, which keeps the unmask
  * fallback.
  * @param {unknown} modelName - Active generation model name.
- * @returns {boolean}
  */
 export function isGuardMaskModelSupported(modelName) {
     return SUPPORTED_MODEL_PATTERN.test(String(modelName ?? ''));
@@ -55,7 +52,6 @@ export function isGuardMaskModelSupported(modelName) {
  * CoT window; this module keeps the text codec and the gate shared by the
  * Memory Injection writer and the summarizer paths.
  * @param {{ guardMask?: unknown }} [settings]
- * @returns {boolean}
  */
 export function isGuardMaskEnabled(settings = {}) {
     if (!settings.guardMask) {

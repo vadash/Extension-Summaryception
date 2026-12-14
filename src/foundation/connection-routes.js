@@ -129,7 +129,6 @@ export const NARRATIVE_CHAIN = Object.freeze({
 /**
  * The four settings one route owns.
  * @param {ConnectionRoute} route
- * @returns {Array<keyof ExtensionSettings>}
  */
 export function getRouteSettingKeys(route) {
     return [route.sourceKey, route.profileKey, route.responseLengthKey, route.timeoutKey];
@@ -137,7 +136,6 @@ export function getRouteSettingKeys(route) {
 
 /**
  * Every setting key owned by any route.
- * @returns {Array<keyof ExtensionSettings>}
  */
 export function getAllRouteSettingKeys() {
     return Object.values(CONNECTION_ROUTES).flatMap((route) => getRouteSettingKeys(route));
@@ -148,7 +146,6 @@ export function getAllRouteSettingKeys() {
  * when it is unset.
  * @param {ExtensionSettings} settings
  * @param {ConnectionRoute} route
- * @returns {string}
  */
 export function resolveRouteSource(settings, route) {
     return String(settings?.[route.sourceKey] || route.defaultSource);
@@ -159,7 +156,6 @@ export function resolveRouteSource(settings, route) {
  * ('inherit') or being switched off ('disabled').
  * @param {ConnectionRoute} route
  * @param {unknown} source
- * @returns {boolean}
  */
 export function isProviderRouteSource(route, source) {
     return route.providerSources.includes(String(source));
@@ -167,7 +163,6 @@ export function isProviderRouteSource(route, source) {
 
 /**
  * Every (route, panel) slot the settings markup declares, in declaration order.
- * @returns {Array<{ route: ConnectionRoute, panel: ConnectionRoutePanel }>}
  */
 export function getRoutePanels() {
     return Object.values(CONNECTION_ROUTES).flatMap((route) =>
@@ -180,7 +175,6 @@ export function getRoutePanels() {
  * bindings and the markup contract test read one derivation; a row or control
  * the slot does not have is null rather than a selector that matches nothing.
  * @param {ConnectionRoutePanel} panel
- * @returns {{ source: string, profile: string, profilePanel: string, responseLengthRow: string | null, timeoutRow: string | null, responseLengthInput: string | null }}
  */
 export function getRoutePanelIds(panel) {
     return {
@@ -203,7 +197,6 @@ export function getRoutePanelIds(panel) {
  * declared no upper bound would clamp every stored value to zero, so the
  * declaration is rejected instead.
  * @param {ConnectionRoute} route
- * @returns {{ MIN: number, MAX: number, STEP: number }}
  */
 export function getRouteTimeoutLimits(route) {
     const limits = SLIDER_LIMITS[route.timeoutKey];

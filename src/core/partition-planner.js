@@ -85,7 +85,6 @@ export async function buildLayer0Partitions({
  * @param {number} sourceStartIdx
  * @param {number} finalEndIdx
  * @param {number[]} preservedIndices
- * @returns {Array<[number, number]>}
  */
 function buildSourceRanges(sourceStartIdx, finalEndIdx, preservedIndices) {
     /** @type {Array<[number, number]>} */
@@ -295,7 +294,6 @@ function buildPartitionFromSegments(segments) {
  * that end lies beyond the turn.
  * @param {number} turnIndex
  * @param {number | undefined} finalSourceEndIdx
- * @returns {number}
  */
 function getFinalEndIdx(turnIndex, finalSourceEndIdx) {
     if (

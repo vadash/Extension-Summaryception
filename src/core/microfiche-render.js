@@ -24,7 +24,6 @@ const MIN_FRAME_HEIGHT = 64;
  * @param {string} ch - One Unicode character.
  * @param {string | undefined} next - Following character, if any.
  * @param {boolean} doc - Whether newspaper columns also end sentences on newline.
- * @returns {boolean} True when the terminator ends a sentence here.
  */
 function endsSentence(ch, next, doc) {
     if (ch !== '.' && ch !== '!' && ch !== '?') {
@@ -66,7 +65,6 @@ function endsSentence(ch, next, doc) {
  * Resolve the ink for one glyph before it advances the sentence count.
  * @param {MicroficheLayout} layout - Mutable layout walk.
  * @param {string} ch - Current character.
- * @returns {string} CSS ink for the glyph.
  */
 function takeInk(layout, ch) {
     const ink = layout.dim
@@ -86,7 +84,6 @@ function takeInk(layout, ch) {
  * @param {MicroficheLayout} layout - Mutable layout walk.
  * @param {string} ch - Character to place.
  * @param {string} ink - CSS ink for the glyph.
- * @returns {boolean} False when the grid is full.
  */
 function placeCell(layout, ch, ink) {
     const units = charCells(ch);
@@ -122,7 +119,6 @@ function placeCell(layout, ch, ink) {
  * @param {import('./microfiche-layout.js').MicroficheShape} shape - Render shape.
  * @param {number} cols - Printable cells per row (per column for docs).
  * @param {number} rows - Printable text lines per frame.
- * @returns {{ cells: MicroficheLaidCell[], usedRows: number }} Cells plus hugging row count.
  */
 function layoutPage(pageText, shape, cols, rows) {
     /** @type {MicroficheLayout} */
@@ -172,7 +168,6 @@ function layoutPage(pageText, shape, cols, rows) {
  * pixel keeps the palette ink exact; rows and columns outside the canvas are
  * skipped so oversized glyphs clip without a path.
  * @param {{ ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void }, glyph: import('./microfiche-fonts.js').MicroficheGlyph, left: number, top: number, width: number, height: number }} options - Blit target, glyph, and canvas bounds.
- * @returns {void}
  */
 function blitGlyph({ ctx, glyph, left, top, width, height }) {
     for (let row = 0; row < glyph.rows.length; row += 1) {

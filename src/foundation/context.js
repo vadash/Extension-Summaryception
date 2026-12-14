@@ -14,16 +14,12 @@ export function getContext() {
     return SillyTavern.getContext();
 }
 
-/**
- * @returns {ChatMessage[]}
- */
 export function getChat() {
     return getContext().chat;
 }
 
 /**
  * Per-chat extension storage root.
- * @returns {Record<string, SummaryceptionStore>}
  */
 export function getChatMetadata() {
     return getContext().chatMetadata;
@@ -31,7 +27,6 @@ export function getChatMetadata() {
 
 /**
  * Active group chat id; empty in solo chats. Presence alone marks a group.
- * @returns {string | undefined}
  */
 export function getGroupId() {
     return getContext().groupId ?? undefined;
@@ -39,7 +34,6 @@ export function getGroupId() {
 
 /**
  * Cross-chat settings root.
- * @returns {Record<string, ExtensionSettings>}
  */
 export function getExtensionSettings() {
     return getContext().extensionSettings;
@@ -47,29 +41,21 @@ export function getExtensionSettings() {
 
 /**
  * Player display name.
- * @returns {string}
  */
 export function getName1() {
     return getContext().name1 || 'User';
 }
 
-/**
- * @returns {void}
- */
 export function saveSettingsDebounced() {
     getContext().saveSettingsDebounced();
 }
 
-/**
- * @returns {Promise<void>}
- */
 export async function saveMetadata() {
     await getContext().saveMetadata();
 }
 
 /**
  * No-op when the runtime lacks saveChat.
- * @returns {Promise<void>}
  */
 export async function saveChat() {
     try {
@@ -85,7 +71,6 @@ export async function saveChat() {
 /**
  * @param {string} command
  * @param {Record<string, unknown>} [options]
- * @returns {Promise<void>}
  */
 export async function executeSlashCommandsWithOptions(command, options = {}) {
     await getContext().executeSlashCommandsWithOptions(command, options);
@@ -96,7 +81,6 @@ export async function executeSlashCommandsWithOptions(command, options = {}) {
  * @param {string} name
  * @param {string} text
  * @param {{ position?: number, depth?: number, scan?: boolean, role?: unknown }} [options]
- * @returns {void}
  */
 export function setExtensionPrompt(name, text, options = {}) {
     const { position = 0, depth = 0, scan = false, role = 0 } = options;
@@ -107,7 +91,6 @@ export function setExtensionPrompt(name, text, options = {}) {
  * @param {string} name - Macro identifier without braces.
  * @param {(context?: object) => string} handler
  * @param {string} [description] - Macro description for ST docs/autocomplete.
- * @returns {Promise<boolean>} Whether the registry accepted the macro.
  */
 export async function registerMacro(name, handler, description = '') {
     const { macros, MacroCategory } = await import(SILLYTAVERN_MACRO_SYSTEM_PATH);
@@ -123,7 +106,6 @@ export async function registerMacro(name, handler, description = '') {
 /**
  * Call SillyTavern's active generateRaw, preserving its `this` binding.
  * @param {GenerateRawOptions} options
- * @returns {Promise<string>}
  */
 export async function generateRaw(options) {
     const ctx = getContext();
@@ -136,7 +118,6 @@ export async function generateRaw(options) {
 /**
  * Call SillyTavern's active tokenizer, preserving its `this` binding.
  * @param {string} text
- * @returns {Promise<number>}
  */
 export async function callTokenCountAsync(text) {
     const ctx = getContext();
@@ -150,7 +131,6 @@ export async function callTokenCountAsync(text) {
  * Check both supported SillyTavern dry-run event signatures.
  * @param {unknown} eventData
  * @param {unknown} dryRunArg
- * @returns {boolean}
  */
 export function isDryRunEvent(eventData, dryRunArg) {
     return (
@@ -196,9 +176,6 @@ export function getEventSource() {
     return getContext().eventSource || null;
 }
 
-/**
- * @returns {Record<string, string> | null}
- */
 export function getEventTypes() {
     return getContextEventTypes(getContext());
 }
@@ -206,7 +183,6 @@ export function getEventTypes() {
 /**
  * Host API family behind the assembled prompt. Only the chat-completion path
  * emits CHAT_COMPLETION_PROMPT_READY, so the Dry-Run Preview refuses others.
- * @returns {string}
  */
 export function getMainApi() {
     return String(getContext().mainApi ?? '');
@@ -217,7 +193,6 @@ export function getMainApi() {
  * getGeneratingModel routing: chat completion uses the selected completion
  * model, other APIs report the connection status holding the model name.
  * Missing host or model reads as empty, which never matches the Guard gate.
- * @returns {string}
  */
 export function getActiveModelName() {
     try {
@@ -242,7 +217,6 @@ export function getActiveModelName() {
  * Fire the host's dry-run chat-completion assembly. `generate` takes the
  * dry-run flag as its third argument, mirrors SillyTavern's own
  * prompt-manager tryGenerate, and spends no tokens.
- * @returns {Promise<unknown>}
  */
 export async function runDryRunGenerate() {
     const ctx = getContext();
@@ -254,7 +228,6 @@ export async function runDryRunGenerate() {
 
 /**
  * Host popup primitives behind one accessor; absent in headless contexts.
- * @returns {{ Popup: Function, popupType: Record<string, number>, popupResult: Record<string, number> } | null}
  */
 export function getPopupApi() {
     const ctx = getContext();
@@ -276,7 +249,6 @@ export function getStreamingProcessor() {
  * from its module location, so the request follows the installed extension
  * folder and never assumes a host path.
  * @param {string | URL} url - Asset URL.
- * @returns {Promise<string>} Response body.
  */
 export async function fetchTextAsset(url) {
     const response = await globalThis.fetch(String(url));
@@ -290,7 +262,6 @@ export async function fetchTextAsset(url) {
  * Read the host body[data-generating] liveness flag. ST keeps the flag set
  * past GENERATION_ENDED until activateSendButtons clears it, so a true here
  * means the teardown window is still running.
- * @returns {boolean}
  */
 export function isGeneratingFlagSet() {
     return globalThis.document?.body?.dataset?.generating === 'true';
@@ -301,7 +272,6 @@ export function isGeneratingFlagSet() {
  * prompts. Only OpenAI-compatible Custom endpoints expose SillyTavern's
  * media-inlining toggle; every other connection — or a missing host
  * context — cannot.
- * @returns {boolean}
  */
 export function canInlineImages() {
     try {
@@ -321,9 +291,6 @@ export function canInlineImages() {
     }
 }
 
-/**
- * @returns {boolean}
- */
 export function isSendButtonInStopMode() {
     try {
         const stopButton = $('#mes_stop');
@@ -348,7 +315,6 @@ export function isSendButtonInStopMode() {
 /**
  * Check visible state without assuming a full jQuery implementation in tests.
  * @param {object} element - jQuery-like object
- * @returns {boolean}
  */
 function isJQueryElementVisible(element) {
     if (!element || element.length === 0) {
@@ -365,7 +331,6 @@ function isJQueryElementVisible(element) {
 
 /**
  * @param {object} element - jQuery-like object
- * @returns {boolean}
  */
 function hasStopButtonMarker(element) {
     if (!element || element.length === 0) {
@@ -396,7 +361,6 @@ function getContextEventTypes(ctx) {
  * @param {object} element - jQuery-like object
  * @param {string} method
  * @param {string} [arg]
- * @returns {string}
  */
 function readJQueryValue(element, method, arg) {
     try {

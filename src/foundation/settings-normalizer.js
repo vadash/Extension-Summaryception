@@ -20,7 +20,6 @@ import { clampInteger, clampToStep } from './utils.js';
  * slider-limits map; this pass only enforces them, same as the retention
  * budgets. Unknown values use the current defaults.
  * @param {ExtensionSettings} settings - Settings object mutated in place.
- * @returns {boolean} Whether settings were changed.
  */
 function normalizeMicroficheSettings(settings) {
     let changed = false;
@@ -81,7 +80,6 @@ function normalizeMicroficheSettings(settings) {
  * because the load path persisted them unconditionally before this pass
  * existed.
  * @param {ExtensionSettings} settings - Settings object mutated in place.
- * @returns {boolean} Whether a setting the caller persists changed.
  */
 export function normalizeSettings(settings) {
     const memorySettingsNormalized = normalizeMemorySettings(settings);
@@ -106,7 +104,6 @@ export function normalizeSettings(settings) {
  * Drop stored keys the defaults no longer declare. A retired control leaves no
  * reader, and keeping its value would mislead the next settings audit.
  * @param {ExtensionSettings} settings - Settings object mutated in place.
- * @returns {boolean} Whether any key was dropped.
  */
 function dropUnknownSettings(settings) {
     const settingsRecord = asSettingsRecord(settings);
@@ -123,7 +120,6 @@ function dropUnknownSettings(settings) {
 /**
  * Normalize the memory mode, placement, and Connection Route sources in place.
  * @param {ExtensionSettings} settings
- * @returns {boolean} Whether settings were changed.
  */
 function normalizeMemorySettings(settings) {
     const settingsRecord = asSettingsRecord(settings);
@@ -167,7 +163,6 @@ function normalizeMemorySettings(settings) {
 /**
  * Normalize request-only user-role masking settings in place.
  * @param {ExtensionSettings} settings
- * @returns {boolean} Whether settings were changed.
  */
 function normalizeRoleMaskSettings(settings) {
     const validMode = isSettingValue(
@@ -185,7 +180,6 @@ function normalizeRoleMaskSettings(settings) {
  * Check whether a persisted setting is one of the allowed string values.
  * @param {ReadonlyArray<string>} values
  * @param {unknown} value
- * @returns {boolean}
  */
 function isSettingValue(values, value) {
     return values.includes(String(value));
@@ -196,7 +190,6 @@ function isSettingValue(values, value) {
  * mode falls back to auto, the same fallback the mask reader uses. The count
  * clamps silently, like every other slider setting.
  * @param {ExtensionSettings} settings
- * @returns {boolean} Whether the mode was repaired.
  */
 function normalizeGuardMaskCotSettings(settings) {
     let changed = false;
@@ -217,7 +210,6 @@ function normalizeGuardMaskCotSettings(settings) {
  * route catalogue read and write keys the catalogue names, so they index
  * dynamically instead of restating each key.
  * @param {ExtensionSettings} settings
- * @returns {Record<string, unknown>}
  */
 function asSettingsRecord(settings) {
     return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (settings));
@@ -226,7 +218,6 @@ function asSettingsRecord(settings) {
 /**
  * Normalize retention settings in place.
  * @param {ExtensionSettings} settings
- * @returns {void}
  */
 function normalizeVerbatimWindowSettings(settings) {
     settings.advancedModelContext = clampToStep(
@@ -298,7 +289,6 @@ function normalizeVerbatimWindowSettings(settings) {
  * drops below minSummaryTurns, and minSummaryBudget never exceeds the
  * Layer 0 source token cap. Mutates the settings object in place.
  * @param {ExtensionSettings} settings
- * @returns {void}
  */
 export function enforceRetentionInvariants(settings) {
     if (settings.maxSummaryTurns < settings.minSummaryTurns) {
@@ -320,7 +310,6 @@ export function enforceRetentionInvariants(settings) {
  * Clamp each Connection Route's per-attempt request timeout (in seconds) to
  * its declared slider bounds.
  * @param {ExtensionSettings} settings
- * @returns {void}
  */
 function normalizeRequestTimeouts(settings) {
     const settingsRecord = asSettingsRecord(settings);
@@ -352,7 +341,6 @@ function deriveEasySourceCap(contextTokens) {
  * Derive Advanced engine mechanics from the model-context field.
  * Mutates settings in place. Fires only when the user edits Model context.
  * @param {ExtensionSettings} settings
- * @returns {void}
  */
 export function deriveAdvancedEngineTuning(settings) {
     const sourceCap = deriveEasySourceCap(settings.advancedModelContext);

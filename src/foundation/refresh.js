@@ -10,7 +10,6 @@ let effects = null;
 
 /**
  * @param {{ updateInjection: (options?: object) => void, updateUI: () => void, updatePreview: () => void }} port
- * @returns {void}
  */
 export function initRefreshPort(port) {
     effects = port;
@@ -24,7 +23,6 @@ function fire(effect) {
 
 /**
  * Re-render the settings UI only.
- * @returns {void}
  */
 export function refreshUi() {
     fire(effects?.updateUI);
@@ -32,7 +30,6 @@ export function refreshUi() {
 
 /**
  * Update injection, then re-render the UI that reads injection-derived state.
- * @returns {void}
  */
 export function refreshFull() {
     fire(effects?.updateInjection);
@@ -41,7 +38,6 @@ export function refreshFull() {
 
 /**
  * Update injections, then re-render the context preview only.
- * @returns {void}
  */
 export function refreshPreview() {
     fire(effects?.updateInjection);
@@ -53,7 +49,6 @@ export function refreshPreview() {
  * Snippet Commit seam re-syncs the injection through this effect, so the
  * refresh crosses the Foreground Gate like every other prompt write.
  * @param {object} [options]
- * @returns {void}
  */
 export function refreshInjection(options = {}) {
     const effect = effects?.updateInjection;

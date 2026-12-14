@@ -20,7 +20,6 @@
  * @param {string} [sections.output] - The `<out>` body.
  * @param {string} [sections.taskRules] - The `<task>` body.
  * @param {string} [sections.criticalRules] - The `<rules>` body.
- * @returns {string}
  */
 export function buildSystemPrompt(role, invariants, sections = {}) {
     const parts = [`<role>\n${role}\n</role>`];
@@ -35,7 +34,6 @@ export function buildSystemPrompt(role, invariants, sections = {}) {
  * @param {object} args
  * @param {string} args.inputBlocks - The `<player>`, `<prior>`, and `<passage>` blocks.
  * @param {string} [args.fragments] - Runtime provenance: budget hint, source range.
- * @returns {string}
  */
 export function buildUserPrompt({ inputBlocks, fragments = '' }) {
     const payload = `<in>\n${inputBlocks}\n</in>`;
@@ -49,7 +47,6 @@ export function buildUserPrompt({ inputBlocks, fragments = '' }) {
  * @param {string} args.compliance - The verbatim compliance pair.
  * @param {string} args.leash - The one-forward-pass leash header.
  * @param {ReadonlyArray<string>} args.tasks - One-line tasks, numbered in order.
- * @returns {string}
  */
 export function buildRecallBody({ compliance, leash, tasks }) {
     const numbered = (tasks || []).map((task, index) => `${index + 1}. ${task}`);
@@ -66,7 +63,6 @@ export function buildRecallBody({ compliance, leash, tasks }) {
  * @param {string[]} [args.limits] - Volatile size and repair lines.
  * @param {string} [args.feedback] - Attempt-local repair feedback; empty omits it.
  * @param {string} args.triggerLine - The execution trigger.
- * @returns {string}
  */
 export function buildRecallBlock({ body, limits = [], feedback = '', triggerLine }) {
     if (!isNonEmpty(body)) {
@@ -93,7 +89,6 @@ export function buildRecallBlock({ body, limits = [], feedback = '', triggerLine
  * unchanged.
  * @param {string} recallBlock
  * @param {string} feedback
- * @returns {string}
  */
 export function appendRecallFeedback(recallBlock, feedback) {
     const extra = String(feedback ?? '').trim();

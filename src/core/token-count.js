@@ -60,7 +60,6 @@ export function createBudgetStats() {
 /**
  * @param {BudgetStats} stats
  * @param {CountedBudgetMessage} counted
- * @returns {void}
  */
 export function addBudgetStats(stats, counted) {
     stats.rawTokens += counted.rawTokens;
@@ -76,7 +75,7 @@ export function addBudgetStats(stats, counted) {
 
 /**
  * Count tokens using SillyTavern's active tokenizer, with a marked fallback.
- * @param {string} text - Text to count
+ * @param {string} text
  * @returns {Promise<TokenCount>}
  */
 export async function countTextTokens(text) {
@@ -99,8 +98,7 @@ export async function countTextTokens(text) {
 /**
  * Estimate tokens for plain text with the shared fallback ratio. Synchronous
  * by design, so planners bill the same scale the async count falls back to.
- * @param {string} text - Text to estimate.
- * @returns {number} Estimated token count.
+ * @param {string} text
  */
 export function estimateTextTokens(text) {
     const value = String(text ?? '');
@@ -132,7 +130,6 @@ export async function countMessageTokens(message, rawLine, finalLine) {
 /**
  * Format a TokenCount with '~' when it came from the fallback estimator.
  * @param {TokenCount | null | undefined} tokenCount - Count to format
- * @returns {string}
  */
 export function formatTokenCount(tokenCount) {
     if (!tokenCount || !Number.isFinite(tokenCount.count)) {
@@ -143,9 +140,8 @@ export function formatTokenCount(tokenCount) {
 
 /**
  * Format raw count fields with their estimate flag.
- * @param {number | null | undefined} count - Count value
+ * @param {number | null | undefined} count
  * @param {boolean} [estimated] - Whether the value came from the fallback estimator
- * @returns {string}
  */
 export function formatTokenValue(count, estimated = false) {
     if (typeof count !== 'number' || !Number.isFinite(count)) {
@@ -157,7 +153,6 @@ export function formatTokenValue(count, estimated = false) {
 /**
  * Format token counts compactly for logs and status surfaces.
  * @param {number} count - Token count
- * @returns {string}
  */
 export function formatCompactTokenCount(count) {
     if (typeof count !== 'number' || !Number.isFinite(count)) {
@@ -221,7 +216,6 @@ function readMessageTokenCache(message, textLength) {
  * @param {ChatMessage} message
  * @param {MessageTokenStats} stats
  * @param {number} textLength
- * @returns {void}
  */
 function writeMessageTokenCache(message, stats, textLength) {
     if (!message || typeof message !== 'object') {
@@ -280,7 +274,6 @@ function normalizeMessageTokenCache(cache, textLength) {
  * Get the rendered text length marker for a token cache entry.
  * @param {string} rawLine
  * @param {string} finalLine
- * @returns {number}
  */
 function getMessageTokenCacheLength(rawLine, finalLine) {
     return String(rawLine ?? '').length + String(finalLine ?? '').length;
@@ -288,7 +281,6 @@ function getMessageTokenCacheLength(rawLine, finalLine) {
 
 /**
  * @param {unknown} count
- * @returns {number | null}
  */
 function normalizeCachedTokenCount(count) {
     if (typeof count !== 'number' || !Number.isFinite(count)) {
@@ -300,7 +292,7 @@ function normalizeCachedTokenCount(count) {
 /**
  * Count with the active host tokenizer. Any failure returns null so the caller
  * falls back to the estimate; token counting never fails a run.
- * @param {string} text - Text to count
+ * @param {string} text
  * @returns {Promise<number | null>}
  */
 async function countWithActiveTokenizer(text) {
@@ -314,7 +306,6 @@ async function countWithActiveTokenizer(text) {
 
 /**
  * @param {unknown} count - Token count returned by SillyTavern
- * @returns {number | null}
  */
 function normalizeTokenCount(count) {
     if (typeof count !== 'number' || !Number.isFinite(count)) {
@@ -329,7 +320,6 @@ function normalizeTokenCount(count) {
  * rather than a correctness fix; the tokenizer rebuilds each entry on the
  * next count.
  * @param {ChatMessage[] | unknown} chat
- * @returns {void}
  */
 export function removeMessageTokenCaches(chat) {
     if (!Array.isArray(chat)) {

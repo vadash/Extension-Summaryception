@@ -14,7 +14,6 @@ import { buildInjection } from './memory-injection.js';
 
 /**
  * @param {SummaryceptionStore} [store]
- * @returns {SummaryceptionPreservedMessage[]}
  */
 export function getPreservedMessages(store = getChatStore()) {
     return normalizePreservedMessages(store?.preservedMessages);
@@ -22,7 +21,6 @@ export function getPreservedMessages(store = getChatStore()) {
 
 /**
  * @param {SummaryceptionStore} [store]
- * @returns {string[]}
  */
 function getPreservedMessageIds(store = getChatStore()) {
     return getPreservedMessages(store).map((record) => record.id);
@@ -30,7 +28,6 @@ function getPreservedMessageIds(store = getChatStore()) {
 
 /**
  * @param {SummaryceptionStore} [store]
- * @returns {string[]}
  */
 export function getHandedOffPreservedMessageIds(store = getChatStore()) {
     return getPreservedMessages(store)
@@ -41,7 +38,6 @@ export function getHandedOffPreservedMessageIds(store = getChatStore()) {
 /**
  * @param {ChatMessage | undefined} message
  * @param {SummaryceptionStore} [store]
- * @returns {boolean}
  */
 export function isPreservedMessage(message, store = getChatStore()) {
     if (!store || typeof store !== 'object') {
@@ -69,7 +65,6 @@ export function isPreservedMessage(message, store = getChatStore()) {
 /**
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} [store]
- * @returns {number[]}
  */
 export function getPreservedMessageIndices(chat, store = getChatStore()) {
     return resolveScIdsToIndices(chat, getPreservedMessageIds(store));
@@ -80,7 +75,6 @@ export function getPreservedMessageIndices(chat, store = getChatStore()) {
  * persists the repaired store through the normal Chat Persistence owner.
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
- * @returns {boolean} Whether the store changed.
  */
 export function reconcilePreservedMessages(chat, store) {
     const previous = Array.isArray(store.preservedMessages) ? store.preservedMessages : [];
@@ -105,7 +99,6 @@ export function reconcilePreservedMessages(chat, store) {
 /**
  * @param {SummaryceptionPreservedMessage | undefined} left
  * @param {SummaryceptionPreservedMessage | undefined} right
- * @returns {boolean}
  */
 function samePreservedRecord(left, right) {
     return (
@@ -120,7 +113,6 @@ function samePreservedRecord(left, right) {
  * @param {ChatMessage | undefined} message
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} [store]
- * @returns {{ eligible: boolean, reason: string, index?: number }}
  */
 export function getPreservationEligibility(message, chat, store = getChatStore()) {
     const id = message?.sc_id;
@@ -203,7 +195,6 @@ async function buildPreservedMessageSnapshot(message, chat, store, options = {})
 
 /**
  * @param {string} text
- * @returns {string}
  */
 function escapePreservedTags(text) {
     return text
@@ -219,7 +210,6 @@ const EXCESS_BLANK_LINES_REGEX = /\n{3,}/g;
 /**
  * Remove markup tags while keeping their visible text and line breaks.
  * @param {string} text
- * @returns {string}
  */
 function stripMessageTags(text) {
     return String(text || '')
@@ -234,7 +224,6 @@ function stripMessageTags(text) {
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {number} messageIndex
- * @returns {string | undefined}
  */
 function findPrecedingSceneTime(chat, store, messageIndex) {
     let nearestEnd = -1;
@@ -266,7 +255,6 @@ function findPrecedingSceneTime(chat, store, messageIndex) {
  * preserved source position. Snippet deletion and Promotion cannot reverse it.
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
- * @returns {boolean} Whether any record latched.
  */
 export function latchPreservedHandoffs(chat, store) {
     const boundary = getCurrentSummarizedBoundary(chat, store);
@@ -305,7 +293,6 @@ const PRESERVED_APPROVAL_DEFAULT_OPTIONS = Object.freeze({
  * @param {{ isFrozen: () => boolean }} deps.gate - Foreground Gate.
  * @param {{ isBusy: () => boolean }} deps.queue - Summarizer Queue.
  * @param {() => Promise<void>} deps.saveChatStore - Injected persistence.
- * @returns {{ approve: (request: { messageId: string, confirm: object, options?: PreservedMessageRenderOptions }) => Promise<{ status: string, reason?: string, record?: SummaryceptionPreservedMessage, epoch?: number }> }}
  */
 export function createPreservedMessageApproval(deps) {
     const valid = isApprovalDepsValid(deps);

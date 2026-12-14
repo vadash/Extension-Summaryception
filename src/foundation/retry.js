@@ -4,7 +4,7 @@ export { RETRY_CONFIG, ROUTE_CYCLE_FAILURE_BUDGET };
 
 /**
  * @param {number} ms - Milliseconds to sleep
- * @returns {Promise<void>} Resolves after the delay
+ * @returns {Promise<void>}
  */
 export function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -13,7 +13,7 @@ export function sleep(ms) {
 /**
  * @param {number} ms - Milliseconds to sleep
  * @param {AbortSignal} signal - Signal whose abort cuts the wait short
- * @returns {Promise<void>} Resolves after the delay or on abort
+ * @returns {Promise<void>}
  */
 export function sleepOrAbort(ms, signal) {
     return new Promise((resolve) => {
@@ -31,8 +31,7 @@ export function sleepOrAbort(ms, signal) {
 }
 
 /**
- * @param {object} error - The error to inspect
- * @returns {number|null} Milliseconds to wait, or null if not found
+ * @param {object} error
  */
 export function parseRetryAfter(error) {
     try {
@@ -72,7 +71,6 @@ const RETRYABLE_MESSAGE_PATTERNS = [
 /**
  * The patterns are lowercase; pass an already lowercased message.
  * @param {string} msg
- * @returns {boolean}
  */
 function msgHasRetryablePattern(msg) {
     for (const pattern of RETRYABLE_MESSAGE_PATTERNS) {
@@ -85,7 +83,6 @@ function msgHasRetryablePattern(msg) {
 
 /**
  * @param {object} error
- * @returns {boolean}
  */
 function statusCodeIsRetryable(error) {
     const status = error?.status || error?.response?.status || error?.statusCode;
@@ -99,7 +96,6 @@ function statusCodeIsRetryable(error) {
  * A failed fetch surfaces as a TypeError naming fetch, so classify it as a
  * network failure rather than a code defect.
  * @param {object} error
- * @returns {boolean}
  */
 function isRetryableTypeError(error) {
     if (error?.name === 'TypeError' && error?.message?.includes('fetch')) {
@@ -110,7 +106,6 @@ function isRetryableTypeError(error) {
 
 /**
  * @param {object} error
- * @returns {boolean}
  */
 export function isRetryableError(error) {
     if (error?.name === 'AbortError') {

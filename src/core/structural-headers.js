@@ -12,7 +12,6 @@ const NARRATIVE_CLOSE_TAG = '</narrative>';
  * Input is normalized for line-start tag drift first, so callers hand in raw
  * text.
  * @param {string} text - Raw summarizer output or stored snippet text
- * @returns {{ body: string, tail: string } | null} Null without an open-anchored, single-close envelope
  */
 export function parseNarrativeEnvelope(text) {
     const normalized = normalizeStructuralHeaderLines(String(text || '')).trim();
@@ -51,7 +50,6 @@ const LEADING_THINK_UNCLOSED_RE = new RegExp(`^\\s*${THINK_OPEN}[\\s\\S]*?(?=<na
  * region: stripping it would swallow the envelope, so the text is returned
  * untouched and the normal reject path applies.
  * @param {string} text - Raw summarizer output
- * @returns {{ text: string, stripped: boolean }}
  */
 export function stripLeadingThinkRegion(text) {
     const source = String(text ?? '');
@@ -87,7 +85,6 @@ const DECLINED_PAIR_RE = /(^|\r?\n)[^\S\r\n]*<declined>([\s\S]*?)<\/declined>[^\
 
 /**
  * @param {string} text
- * @returns {string}
  */
 export function normalizeStructuralHeaderLines(text) {
     return String(text || '')

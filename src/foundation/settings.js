@@ -48,7 +48,6 @@ export function getEffectiveSettings() {
 
 /**
  * Debounces so rapid control changes coalesce into one host save.
- * @returns {void}
  */
 export function saveSettings() {
     saveSettingsDebounced();
@@ -73,7 +72,6 @@ const RESET_PRESERVED_KEYS = new Set([
 /**
  * Custom preset selections keep their edited text.
  * @param {ExtensionSettings} settings - Settings object mutated in place.
- * @returns {void}
  */
 function resetPromptValues(settings) {
     const settingsRecord = /** @type {Record<string, unknown>} */ (
@@ -91,7 +89,6 @@ function resetPromptValues(settings) {
 /**
  * Restores every default except RESET_PRESERVED_KEYS and the prompt profile
  * pairs, which resetPromptValues handles.
- * @returns {void}
  */
 export function resetSettingsToDefaults() {
     const s = getSettings();

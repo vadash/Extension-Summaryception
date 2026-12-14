@@ -17,7 +17,6 @@ import { removeMessageTokenCaches } from './token-count.js';
  *
  * A step that fails leaves the wipe partial; the action is user-confirmed and
  * idempotent, so re-running it finishes the job.
- * @returns {Promise<void>}
  */
 export async function clearChatData() {
     const store = getChatStore();

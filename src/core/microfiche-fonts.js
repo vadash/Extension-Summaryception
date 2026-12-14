@@ -41,7 +41,6 @@ export const MICROFICHE_FONT_NAMES = Object.freeze(Object.keys(MICROFICHE_FONT_F
 /**
  * Read the four integers after a BDF keyword.
  * @param {string} line - Trimmed BDF line.
- * @returns {number[]} Parsed numbers, zero-filled when absent.
  */
 function readNumbers(line) {
     return line
@@ -163,7 +162,6 @@ const fonts = new Map();
 /**
  * Replace the parsed font set with the one the loader read.
  * @param {Record<string, MicroficheFont>} parsed - Fonts keyed by preset label.
- * @returns {void}
  */
 export function installMicroficheFonts(parsed) {
     fonts.clear();

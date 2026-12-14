@@ -15,7 +15,6 @@ const STALE_ADVICE_MIN_QUEUE_FILL = 0.25;
 
 /**
  * @param {ExtensionSettings} settings
- * @returns {boolean}
  */
 export function isProviderCacheMode(settings) {
     return settings?.memoryMode === MEMORY_MODES.PREFIX_CACHE;
@@ -27,7 +26,6 @@ export function isProviderCacheMode(settings) {
  * legacy epoch milliseconds or humanized strings. Assistant messages also
  * carry `gen_started` / `gen_finished`. Returns null when no candidate parses.
  * @param {ChatMessage | undefined} message
- * @returns {number | null}
  */
 export function getMessageTimestampMs(message) {
     const candidates = [message?.send_date, message?.gen_finished, message?.gen_started];
@@ -87,7 +85,6 @@ export function evaluateStaleCacheAdvice({ chat, plan, settings, now = Date.now(
  * Check whether enough assistant turns queue up to be worth a forced run.
  * @param {number} queuedTurns
  * @param {ExtensionSettings} settings
- * @returns {boolean}
  */
 function hasSummarizableQueue(queuedTurns, settings) {
     return queuedTurns >= Math.max(1, Number(settings?.minSummaryTurns) || 0);
@@ -98,7 +95,6 @@ function hasSummarizableQueue(queuedTurns, settings) {
  * queued chat budget.
  * @param {number} queuedTokens
  * @param {ExtensionSettings} settings
- * @returns {boolean}
  */
 function hasQueueTokenFill(queuedTokens, settings) {
     const queuedBudget = Number(settings?.queuedTokenBudget) || 0;
@@ -108,7 +104,6 @@ function hasQueueTokenFill(queuedTokens, settings) {
 /**
  * @param {number} timestampMs
  * @param {number} nowMs
- * @returns {number}
  */
 function minutesSince(timestampMs, nowMs) {
     return Math.max(0, Math.floor((nowMs - timestampMs) / 60000));
@@ -118,7 +113,6 @@ function minutesSince(timestampMs, nowMs) {
  * Check whether measured staleness reached the TTL (minimum one minute).
  * @param {number} staleMinutes
  * @param {number} ttlMinutes
- * @returns {boolean}
  */
 function isPastTtl(staleMinutes, ttlMinutes) {
     return staleMinutes >= Math.max(1, ttlMinutes);
@@ -126,7 +120,6 @@ function isPastTtl(staleMinutes, ttlMinutes) {
 
 /**
  * @param {unknown} value
- * @returns {number | null}
  */
 function coerceTimestampMs(value) {
     if (typeof value === 'number') {

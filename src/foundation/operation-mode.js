@@ -8,7 +8,6 @@ const COMPLEXITY_MODE_VALUES = [UI_MODES.EASY, UI_MODES.ADVANCED];
 /**
  * @param {ReadonlyArray<string>} values
  * @param {unknown} value
- * @returns {boolean}
  */
 function isOneOf(values, value) {
     return values.includes(String(value));
@@ -16,7 +15,6 @@ function isOneOf(values, value) {
 
 /**
  * @param {unknown} value
- * @returns {string} Advanced for the Advanced panel, Easy for anything else.
  */
 function readComplexity(value) {
     return value === UI_MODES.ADVANCED ? UI_MODES.ADVANCED : UI_MODES.EASY;
@@ -30,7 +28,6 @@ function readComplexity(value) {
  * remembered Complexity Mode, which is why `complexity` answers that axis
  * rather than echoing the stored radio.
  * @param {ExtensionSettings} settings
- * @returns {{ mode: string, complexity: string, enabled: boolean }}
  */
 export function readOperationMode(settings) {
     const on = settings.uiMode !== UI_MODES.OFF;
@@ -45,7 +42,6 @@ export function readOperationMode(settings) {
  * Show a Complexity Mode panel and turn the extension On.
  * @param {ExtensionSettings} settings
  * @param {string} complexity
- * @returns {void}
  */
 export function setComplexity(settings, complexity) {
     const next = readComplexity(complexity);
@@ -60,7 +56,6 @@ export function setComplexity(settings, complexity) {
  * forgets which panel the user was working in.
  * @param {ExtensionSettings} settings
  * @param {boolean} enabled
- * @returns {void}
  */
 export function setEnabled(settings, enabled) {
     if (enabled) {
@@ -75,7 +70,6 @@ export function setEnabled(settings, enabled) {
  * Turn the extension Off, keeping the Complexity Mode memory for the next
  * time it turns On.
  * @param {ExtensionSettings} settings
- * @returns {void}
  */
 export function selectOff(settings) {
     settings.uiMode = UI_MODES.OFF;
@@ -88,7 +82,6 @@ export function selectOff(settings) {
  * leave the gate alone are not persisted here, matching the normalizer's
  * change-report contract.
  * @param {ExtensionSettings} settings
- * @returns {boolean}
  */
 export function repairOperationMode(settings) {
     if (!isOneOf(UI_MODE_VALUES, settings.uiMode)) {

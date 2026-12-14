@@ -76,7 +76,6 @@ const SHAPE_HASH_KEYS = [
  * toggle alone can drop the raw region.
  * @param {MicroficheSealedPlans | null} sealed - Writer-sealed plans, if any.
  * @param {{ microficheFrozenRawImages?: unknown } | null | undefined} settings - Effective settings carrying the raw region toggle.
- * @returns {{ microfiche: import('./microfiche-policy.js').MicrofichePlan | null, microficheRaw: import('./microfiche-policy.js').MicroficheRawPlan | null }} Enabled sealed regions, null when unsealed or toggled off.
  */
 export function selectSealedRegions(sealed, settings) {
     if (sealed === null || sealed === undefined) {
@@ -92,14 +91,12 @@ export function selectSealedRegions(sealed, settings) {
  * Canonical string over geometry keys only, so equal reading geometry
  * hashes equal even when billing extras ride along.
  * @param {import('./microfiche-layout.js').MicroficheShape & Record<string, unknown>} shape - Render shape.
- * @returns {string} Canonical key string.
  */
 export function hashMicroficheShape(shape) {
     return SHAPE_HASH_KEYS.map((key) => `${key}=${String(shape?.[key])}`).join('|');
 }
 /**
  * @param {import('./microfiche-policy.js').MicroficheRegionPlan | null | undefined} plan - Region plan, if any.
- * @returns {string} Geometry hash, or an empty string without a plan.
  */
 function hashRegionShape(plan) {
     return plan === null || plan === undefined ? '' : hashMicroficheShape(plan.shape);
@@ -135,7 +132,6 @@ const FONT_ASSET_URLS = Object.freeze(
  * Fetch and parse every bundled bitmap font, then install the set for the
  * synchronous draw and normalize paths. Entry init awaits this once before it
  * builds the Microfiche page source.
- * @returns {Promise<void>}
  */
 export async function loadMicroficheFonts() {
     const entries = await Promise.all(
@@ -157,7 +153,6 @@ export async function loadMicroficheFonts() {
  * @param {string[]} imageTexts - Page strings in chronological order.
  * @param {import('./microfiche-layout.js').MicroficheShape} shape - Render shape.
  * @param {(width: number, height: number) => { canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void } }} canvasFactory - Injected canvas source.
- * @returns {MicrofichePage[]} Pages in input order.
  */
 export function renderMicrofichePages(imageTexts, shape, canvasFactory) {
     const texts = Array.isArray(imageTexts) ? imageTexts : [];
@@ -229,7 +224,6 @@ export function createMicrofichePageSource({ canvasFactory = null, renderPage = 
     /**
      * @param {import('./microfiche-policy.js').MicroficheRegionPlan | null | undefined} plan - Sealed region plan, if any.
      * @param {'memory' | 'raw'} region - Page region to warm.
-     * @returns {void}
      */
     function warmPages(plan, region) {
         const imageTexts = plan?.imageTexts;
@@ -280,9 +274,6 @@ export function createMicrofichePageSource({ canvasFactory = null, renderPage = 
         return { microfiche: sealed.plans.memory, microficheRaw: sealed.plans.raw };
     }
 
-    /**
-     * @returns {number}
-     */
     function size() {
         return pages.size;
     }
@@ -291,16 +282,12 @@ export function createMicrofichePageSource({ canvasFactory = null, renderPage = 
      * Drop the sealed plans and every cached page. A chat switch calls this
      * because the next chat's epoch can equal the sealed one, so epoch
      * equality alone cannot prove the pixels belong to the loaded chat.
-     * @returns {void}
      */
     function reset() {
         clearSealedPlans();
         rawSeal.reset();
     }
 
-    /**
-     * @returns {void}
-     */
     function clearSealedPlans() {
         sealed = null;
         pages.clear();
@@ -314,7 +301,6 @@ export function createMicrofichePageSource({ canvasFactory = null, renderPage = 
  * the page source only asks for the slice and drops pixels when a memory-less
  * chat re-seals inside the same epoch.
  * @param {() => void} clearPages - Drops the sealed plans and their cached pixels.
- * @returns {{ sealRaw: (input: MicroficheRawSealInput) => string[] | null, reset: () => void }} Seal source.
  */
 function createRawSealSource(clearPages) {
     /** @type {MicroficheRawSeal | null} */
@@ -341,7 +327,6 @@ function createRawSealSource(clearPages) {
 
     /**
      * @param {MicroficheRawSealInput & { chatLength: number, memoryless: boolean }} input - Rebuild inputs.
-     * @returns {void}
      */
     function rebuild({ chat, store, settings, epoch, chatLength, memoryless }) {
         const epochDrift = seal === null || seal.epoch !== epoch;
@@ -355,9 +340,6 @@ function createRawSealSource(clearPages) {
         seal = { epoch, texts, chatLength };
     }
 
-    /**
-     * @returns {void}
-     */
     function reset() {
         seal = null;
     }
@@ -367,7 +349,6 @@ function createRawSealSource(clearPages) {
 
 /**
  * @param {object | null} settings - Settings carrying the frozen-raw toggle.
- * @returns {boolean} Whether the frozen-raw region is on.
  */
 function isFrozenRawEnabled(settings) {
     return Boolean(
@@ -379,7 +360,6 @@ function isFrozenRawEnabled(settings) {
 
 /**
  * @param {SummaryceptionStore} store - Store owning the memory layers.
- * @returns {boolean} Whether any layer already holds a snippet.
  */
 function hasStoredMemory(store) {
     return (
@@ -395,7 +375,6 @@ function hasStoredMemory(store) {
  * @param {number} epoch - Mutation Epoch being sealed.
  * @param {boolean} memoryless - Whether the store holds no snippets.
  * @param {number} chatLength - Current chat length.
- * @returns {boolean} Whether to rebuild the raw slice.
  */
 function needsRawReseal(seal, epoch, memoryless, chatLength) {
     if (seal === null || seal.epoch !== epoch) {
@@ -411,7 +390,6 @@ function needsRawReseal(seal, epoch, memoryless, chatLength) {
  * @param {boolean} epochDrift - Whether the epoch changed.
  * @param {string[]} texts - Freshly built raw slice.
  * @param {MicroficheRawSeal | null} seal - Current seal.
- * @returns {boolean} Whether the fresh slice replaces the current seal.
  */
 function shouldReplaceRawSeal(epochDrift, texts, seal) {
     if (epochDrift) {

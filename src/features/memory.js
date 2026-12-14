@@ -8,7 +8,6 @@ import { commitSnippetMutation } from '../core/snippet-commit.js';
 /**
  * Rejects an invalid payload before getChatStore() touches chat metadata.
  * @param {any} data - Parsed JSON payload
- * @returns {boolean} True when the payload carries valid layers and ghosted IDs
  */
 function validateImportPayload(data) {
     return (

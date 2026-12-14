@@ -121,7 +121,6 @@ function buildFailedOutcome(attempts) {
  * bucket: the primary route used its whole budget, so the next call probes it
  * once. A hard failover leaves the bucket alone.
  * @param {HopAdvance['reason']} reason
- * @returns {boolean}
  */
 function isRetryBudgetExhaustion(reason) {
     return reason === 'retries-exhausted' || reason === 'primary-probe-failed';
@@ -163,7 +162,6 @@ function logFallbackRoute(lastAdvance, connection) {
  * @param {boolean} p.useRepairRecall - Whether the repair retry is active
  * @param {string} p.repairFeedback - Attempt-local feedback from the rejected draft
  * @param {string} [p.tighteningLine] - Layer 0 retry cap line; empty omits it
- * @returns {{ prompt: string, recall: string }}
  */
 function buildAttemptMessages({
     prompt,
@@ -513,7 +511,6 @@ function logRetryStopReason(reason, maxRetries) {
  * @param {string} p.healthBucket - Health bucket the cycle exhausted.
  * @param {AbortSignal} p.signal - Signal that cuts the wait short.
  * @param {import('./notify.js').NotifyAdapter} p.notify - Notify adapter threaded from the walk.
- * @returns {Promise<void>}
  */
 async function notifyRouteCycleFailedAndWait({ healthBucket, signal, notify }) {
     const delay = computeRetryDelay(new Error('Both routes failed'), ROUTE_CYCLE_RETRY_ATTEMPT);
@@ -723,7 +720,6 @@ async function getEasyContextGuardFailure({ prompt, profile, notify }) {
  * @param {string} p.recall - The recall message closing the request
  * @param {AbortSignal} p.signal - Abort signal for the request
  * @param {number} p.timeoutMs - Attempt timeout in milliseconds
- * @returns {Promise<string>} Raw provider output
  */
 async function sendAttemptRequest({ connection, systemPrompt, prompt, recall, signal, timeoutMs }) {
     const timeoutRetryable = isCancellableConnection(connection);
@@ -795,7 +791,6 @@ function logProcessedAttemptFailure(status) {
  * @param {string} p.systemPrompt - System prompt sent to the summarizer
  * @param {string} p.prompt - Fully substituted payload message
  * @param {string} p.recall - The recall message closing the request
- * @returns {Promise<void>}
  */
 async function traceSummarizerRequest({ connection, systemPrompt, prompt, recall }) {
     if (!isTraceEnabled()) {
@@ -845,7 +840,6 @@ function classifyAttemptError(err, signal) {
  * @param {number} timeoutMs
  * @param {boolean} timeoutRetryable - Whether a fired timeout may be retried; false on
  *   uncancellable routes so the runner fails/fails-over instead of stacking orphaned requests.
- * @returns {{ signal: AbortSignal, promise: Promise<never>, cleanup: () => void }}
  */
 function createAttemptAbortContext(userSignal, timeoutMs, timeoutRetryable) {
     const controller = new AbortController();
@@ -928,7 +922,6 @@ export const ROUTE_CYCLE_RETRY_ATTEMPT = RETRY_CONFIG.maxRetries;
  * Compute the retry delay for a given attempt, honoring Retry-After headers.
  * @param {Error|object} err - The error from the failed attempt
  * @param {number} attempt - Zero-based attempt index
- * @returns {number} Delay in milliseconds
  */
 export function computeRetryDelay(err, attempt) {
     const retryAfterMs = parseRetryAfter(err);
@@ -950,7 +943,6 @@ export function computeRetryDelay(err, attempt) {
  * @param {AbortSignal} p.signal - Signal that cuts the wait short.
  * @param {number} p.maxRetries - Maximum retry count for this route.
  * @param {import('./notify.js').NotifyAdapter} p.notify - Notify adapter for the retry notice.
- * @returns {Promise<void>}
  */
 export async function notifyRetryAndWait({ lastError, attempt, signal, maxRetries, notify }) {
     const delay = computeRetryDelay(lastError, attempt);
@@ -972,7 +964,6 @@ export async function notifyRetryAndWait({ lastError, attempt, signal, maxRetrie
 /**
  * @param {Error & { retryable?: boolean, message?: string, status?: number, response?: { status?: number } }} error
  * @param {boolean} signalAborted
- * @returns {{ aborted: boolean, shouldRetry: boolean, hardFailover: boolean }}
  */
 export function classifyAttemptRetryStatus(error, signalAborted) {
     if (signalAborted || error.message === 'Aborted by user') {
@@ -1002,7 +993,6 @@ export function classifyAttemptRetryStatus(error, signalAborted) {
  * @param {{ status: string }} p.attemptResult - Attempt result; `rejected` marks an Output Hygiene validation failure
  * @param {number} p.attempt - Zero-based attempt index
  * @param {number} p.maxRetries - Maximum retry count for this route
- * @returns {boolean}
  */
 export function shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries }) {
     return attempt < maxRetries && attemptResult.status === 'rejected';
@@ -1030,9 +1020,6 @@ export function getRetryStopReason(attemptResult, attempt, maxRetries) {
     return '';
 }
 
-/**
- * @returns {{ status: string, cleanedResult: string, error: Error | null }}
- */
 export function createAttemptLogState() {
     return {
         status: 'failed',
@@ -1044,7 +1031,6 @@ export function createAttemptLogState() {
 /**
  * @param {{ status: string, cleanedResult: string, error: Error | null }} logState - Mutable log state
  * @param {AttemptResult} result - Attempt outcome
- * @returns {void}
  */
 export function updateAttemptLogState(logState, result) {
     logState.status = getAttemptLogStatus(result);
@@ -1083,7 +1069,6 @@ function getAttemptLogStatus(result) {
  * @param {string} p.recall - The recall message closing the request
  * @param {string} p.cleanedResult - Cleaned summary text
  * @param {Error | null} p.error - Attempt error
- * @returns {void}
  */
 export function logLlmAttemptTransaction({
     label,

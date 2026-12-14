@@ -148,7 +148,6 @@ const CENSUS_STOP_TOKENS = new Set([
 
 /**
  * @param {string} text - Cleaned summarizer output
- * @returns {string | null} The reason (possibly empty), or null without a marker
  */
 export function extractDeclinedReason(text) {
     const match = DECLINED_OUTPUT_RE.exec(String(text || '').trim());
@@ -157,7 +156,6 @@ export function extractDeclinedReason(text) {
 
 /**
  * @param {string} text - Narrative body text to inspect
- * @returns {string | null} The pattern kind, or null when nothing matches
  */
 export function findRefusalPattern(text) {
     const source = String(text || '');
@@ -172,7 +170,6 @@ export function findRefusalPattern(text) {
 /**
  * Pure text statistics; no host access, no player-name resolution.
  * @param {string} passageText - The raw Passage text one request summarizes
- * @returns {string[]}
  */
 export function buildPassageNameCensus(passageText) {
     const source = String(passageText || '');
@@ -202,7 +199,6 @@ export function buildPassageNameCensus(passageText) {
  * false-trip.
  * @param {string} narrativeBody - The draft's narrative body
  * @param {string[]} censusNames - The passage name census
- * @returns {boolean}
  */
 export function findPassageShapeRefusal(narrativeBody, censusNames) {
     const body = String(narrativeBody || '');

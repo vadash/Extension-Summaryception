@@ -20,7 +20,6 @@ let helpTooltipTimer = null;
 
 /**
  * Adds help icons, tooltips, and accessible descriptions to settings hints.
- * @returns {void}
  */
 export function initSettingsHelp() {
     const $settings = $('.sc-settings').last();
@@ -160,7 +159,6 @@ function getHelpTitle($target) {
  * @param {number} p.tooltipHeight
  * @param {number} p.viewportWidth
  * @param {number} p.viewportHeight
- * @returns {{left: number, top: number}}
  */
 function calculateHelpTooltipPosition({
     anchorRect,

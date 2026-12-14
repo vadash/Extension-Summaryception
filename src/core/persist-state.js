@@ -17,15 +17,11 @@ let persistence = null;
 
 /**
  * @param {{ saveChat: () => Promise<void>, saveMetadata: () => Promise<void> }} host
- * @returns {void}
  */
 export function initChatPersistence({ saveChat, saveMetadata }) {
     persistence = { saveChat, saveMetadata };
 }
 
-/**
- * @returns {{ saveChat: () => Promise<void>, saveMetadata: () => Promise<void> }}
- */
 function requirePersistence() {
     if (!persistence) {
         throw new Error(
@@ -39,7 +35,6 @@ function requirePersistence() {
  * Persist chat metadata and chat state in one step.
  * Metadata is always saved immediately; chat file writes may be deferred.
  * @param {{ chatSave?: ChatSaveMode }} [options]
- * @returns {Promise<void>}
  */
 export async function persistChatState({ chatSave = 'immediate' } = {}) {
     normalizeChatStore(getChatStore());
@@ -53,9 +48,6 @@ export async function persistChatState({ chatSave = 'immediate' } = {}) {
     await saveChatImmediately();
 }
 
-/**
- * @returns {Promise<void>}
- */
 export async function flushPendingChatSave() {
     if (!chatSaveTimer) {
         return;

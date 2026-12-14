@@ -17,7 +17,6 @@ import { buildSnippetMetadataFromText } from '../core/snippet-metadata.js';
 /**
  * @param {number} layerIndex
  * @param {number} snippetIndex
- * @returns {{ status: 'found', text: string } | { status: 'missing', text: '' }}
  */
 export function getSnippetTextAt(layerIndex, snippetIndex) {
     const snippet = getSnippetAt(getChatStore(), layerIndex, snippetIndex);
@@ -48,7 +47,6 @@ export function getSnippetRegenerationTarget(layerIndex, snippetIndex, queue) {
  * @param {number} layerIndex
  * @param {number} snippetIndex
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue - Summarizer Queue whose busy state blocks regeneration.
- * @returns {boolean}
  */
 export function isRegenerationCandidate(layerIndex, snippetIndex, queue) {
     const target = resolveRegenerationTarget(

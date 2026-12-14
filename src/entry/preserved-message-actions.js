@@ -34,7 +34,6 @@ let chatObserver = null;
 
 /**
  * @param {{ gate?: import('../core/foreground-gate.js').ForegroundGate, queue?: import('../core/summarizer-queue.js').SummarizerQueue, preservedApproval?: { approve: (request: object) => Promise<object> } }} deps
- * @returns {void}
  */
 export function bindPreservedMessageActions(deps) {
     actionApproval = deps?.preservedApproval ?? null;
@@ -101,7 +100,6 @@ export function syncPreservedMessageActions() {
 /**
  * Repair stable identities and prune deleted preservation sources after host
  * operations that may not emit CHAT_CHANGED.
- * @returns {Promise<void>}
  */
 export const reconcilePreservedMessageActions = createSerializedTask(
     async ({ refresh = true } = {}) => {
@@ -183,7 +181,6 @@ function observeChat() {
 
 /**
  * @param {MutationRecord} record
- * @returns {boolean}
  */
 function isMessageMutation(record) {
     if (record.type === 'attributes') {
@@ -205,7 +202,6 @@ function isMessageMutation(record) {
 
 /**
  * @param {Event} event
- * @returns {Promise<void>}
  */
 async function onPreserveActionClick(event) {
     event.preventDefault?.();
@@ -242,7 +238,6 @@ async function onPreserveActionClick(event) {
  * Map one approval outcome to its entry effect: refresh on commit, a change
  * notice on stale, existing guidance for eligibility reasons, silence else.
  * @param {{ status: string, reason?: string } | null} outcome
- * @returns {void}
  */
 function handlePreservationOutcome(outcome) {
     if (!outcome || typeof outcome !== 'object') {
@@ -270,7 +265,6 @@ function handlePreservationOutcome(outcome) {
 
 /**
  * @param {Element} button
- * @returns {string | null} Stable message id for the clicked action, or null.
  */
 function resolvePreservedMessageId(button) {
     const chat = getChat();
@@ -316,7 +310,6 @@ function warnPreservation(message) {
  * Build the Popup adapter for the core revision contract. The adapter
  * serializes cleanup changes, awaits the latest rerender, displays its
  * preview, and returns the displayed revision on approval.
- * @returns {{ show: (input: { preview: string, revision: number, rerender: (options: object) => Promise<{ revision: number, preview: string }> }) => Promise<number | null> }}
  */
 function createPreserveConfirm() {
     return { show: showPreserveDialog };
@@ -401,7 +394,6 @@ async function showPreserveDialog({ preview, revision, rerender }) {
 /**
  * Build the dialog shell for one approval: cleanup options plus live preview.
  * @param {string} preview
- * @returns {{ $content: object, $options: object, $preview: object }}
  */
 function buildPreserveDialogContent(preview) {
     const $content = $('<div class="sc-preserve-dialog"></div>');

@@ -27,7 +27,6 @@ const WIDE_RANGES = [
 
 /**
  * @param {number} codePoint
- * @returns {boolean} True for East Asian wide/fullwidth ranges.
  */
 export function isWideCodePoint(codePoint) {
     return WIDE_RANGES.some(([low, high]) => codePoint >= low && codePoint <= high);
@@ -58,7 +57,6 @@ export const DOC_GUTTER = 3;
 
 /**
  * @param {string} ch - One Unicode character.
- * @returns {number} Grid cells the character occupies.
  */
 export function charCells(ch) {
     if (ch === DIM_ON || ch === DIM_OFF) {
@@ -74,7 +72,6 @@ export function charCells(ch) {
  * @param {number} units - Cells the glyph occupies.
  * @param {number} cols - Cells per row (per column for docs).
  * @param {boolean} doc - Whether newspaper columns split the grid.
- * @returns {number} Cell index after the straddle pad.
  */
 export function nextCell(cell, units, cols, doc) {
     if (units === 2 && cols >= 2 && (doc ? cell === cols - 1 : cell % cols === cols - 1)) {
@@ -112,7 +109,7 @@ export function frameGrid(shape, size = shape.frameSize) {
  * Read the render shape from the explicit knob keys only. Preset selectors,
  * retention caps, and keep-raw counts never reach the renderer, so custom
  * knob combinations stay preset-agnostic.
- * @param {Record<string, unknown>} settings - Settings or knob bag.
+ * @param {Record<string, unknown>} settings
  * @returns {MicroficheShape} Resolved render shape.
  */
 export function resolveMicroficheShape(settings) {
@@ -132,7 +129,6 @@ export function resolveMicroficheShape(settings) {
 /**
  * Total grid cells a string occupies, ignoring wrap and pads.
  * @param {string} text
- * @returns {number} Cell count.
  */
 function cellLength(text) {
     let cells = 0;
@@ -146,7 +142,6 @@ function cellLength(text) {
  * Longest prefix of text fitting width cells, at least one character.
  * @param {string} text
  * @param {number} width
- * @returns {string} Fitting prefix.
  */
 function sliceCells(text, width) {
     let cells = 0;
@@ -172,7 +167,6 @@ function sliceCells(text, width) {
  * @param {string[]} chars - Characters of the normalized text.
  * @param {number} start - First character of the current page.
  * @param {number} end - First character that overflows the page.
- * @returns {number} Break index, or -1 when the page holds no break.
  */
 function lastPageBreak(chars, start, end) {
     for (let index = end - 1; index >= start; index -= 1) {
@@ -193,7 +187,6 @@ function lastPageBreak(chars, start, end) {
  * @param {string} text - Normalized text.
  * @param {number} capacity - Grid cells per page.
  * @param {number} cols - Cells per row, for the straddle pad.
- * @returns {string[]} Page strings in order.
  */
 function paginateCells(text, capacity, cols) {
     const chars = [...text];
@@ -239,7 +232,6 @@ function paginateCells(text, capacity, cols) {
  * Split text after every newline glyph so a message boundary always ends a
  * wrapped line. Zero-width ink toggles are not line breaks; only the glyph is.
  * @param {string} text - Normalized text.
- * @returns {string[]} Chunks, each ending with a newline glyph except the last.
  */
 function newlineChunks(text) {
     const chunks = [];
@@ -264,7 +256,6 @@ function newlineChunks(text) {
  * but serialized text keeps them at word boundaries, so drift stays tiny.
  * @param {string} text - Normalized text.
  * @param {number} width - Column width in cells.
- * @returns {string[]} Wrapped lines.
  */
 function wrapLines(text, width) {
     const lines = [];
@@ -315,7 +306,6 @@ function wrapLines(text, width) {
  * @param {string[]} lines - Wrapped lines.
  * @param {number} start - First line of the current page.
  * @param {number} end - First line past the page's row capacity.
- * @returns {number} Exclusive line index for the page end.
  */
 function docPageBreak(lines, start, end) {
     for (let index = end; index > start; index -= 1) {
@@ -332,9 +322,8 @@ function docPageBreak(lines, start, end) {
  * width, then slice lines into pages of 2 * rows. A page ends after the last
  * line that ends a sentence or a newline, so a message may span two pages
  * without forcing page alignment.
- * @param {string} normalized - Normalized text.
+ * @param {string} normalized
  * @param {MicroficheGeometry} geo - Frame grid.
- * @returns {string[]} Page strings in order.
  */
 function docPages(normalized, geo) {
     const lines = wrapLines(normalized, geo.cols);

@@ -11,7 +11,6 @@ import { APPROX_TEXT_UNITS_PER_TOKEN } from './token-count.js';
  * Image tokens one plan bills: its image page count times its frame estimate.
  * A plan without a numeric frame estimate bills nothing.
  * @param {{ imageTexts?: string[], frameTokenEstimate?: number } | null | undefined} plan
- * @returns {number}
  */
 function planImageTokens(plan) {
     const pages = Array.isArray(plan?.imageTexts) ? plan.imageTexts.length : 0;
@@ -35,7 +34,6 @@ function planImageTokens(plan) {
  * from them, never from the budget knobs that produced them. Memory and
  * frozen-raw regions both spend the same raw bucket, so both bill here.
  * @param {MicroficheBillingSource | null} [injection] - Built Memory Injection, or the sealed plans alone.
- * @returns {number}
  */
 function microficheInjectionTokens(injection = null) {
     return planImageTokens(injection?.microfiche) + planImageTokens(injection?.microficheRaw);
@@ -45,7 +43,6 @@ function microficheInjectionTokens(injection = null) {
  * The raw-chat bucket image tokens spend from: the Recent and Queued text
  * budgets together. Microfiche policy gates images against this same figure.
  * @param {object | null} [settings] - Settings carrying the raw text budgets.
- * @returns {number} Bucket size in tokens.
  */
 export function resolveRawChatBucketTokens(settings = null) {
     return (
@@ -59,7 +56,6 @@ export function resolveRawChatBucketTokens(settings = null) {
  * the built injection bills. Preview and holds-and-bills read this one figure.
  * @param {object | null} settings - Settings carrying the raw text budgets.
  * @param {number} imageTokens - Image tokens billed by the built injection.
- * @returns {number}
  */
 function resolveRawChatMax(settings, imageTokens) {
     return Math.max(0, resolveRawChatBucketTokens(settings) - imageTokens);
@@ -75,7 +71,6 @@ function resolveRawChatMax(settings, imageTokens) {
  * and frozen-raw plans bill together against the one raw-chat bucket.
  * @param {MicroficheBillingSource | null} [injection] - Built Memory Injection, or the sealed plans alone.
  * @param {object | null} [settings] - Settings carrying the raw text budgets.
- * @returns {{ images: number, heldTokens: number, imageTokens: number, netTokens: number | null, bucketTokens: number, bucketAfterImages: number } | null}
  */
 export function describeMicroficheBilling(injection = null, settings = null) {
     const plans = [injection?.microfiche, injection?.microficheRaw].filter(
@@ -127,7 +122,6 @@ export const SUBSTANTIAL_SOURCE_TOKEN_THRESHOLD = 500;
  * Integer sentence cap for a layer, derived from the configured token target.
  * @param {'l0' | 'l1' | 'l2' | number} layer
  * @param {number | undefined} targetTokens
- * @returns {number}
  */
 export function computeSentenceCap(layer, targetTokens) {
     const key = getLayerKey(layer);
@@ -163,7 +157,6 @@ function getLayerKey(layer) {
  * @param {string} p.unit
  * @param {string} [p.verb]
  * @param {string} [p.extra]
- * @returns {string}
  */
 export function buildSizeTargetLine({ label, cap, unit, verb = '', extra = '' }) {
     const verbClause = verb ? `${verb} ` : '';
@@ -185,7 +178,6 @@ export const LAYER0_BUDGET_HINT = [
 /**
  * Resolve the source-side token count for a summarizer call.
  * @param {import('./call-profile.js').CallProvenance} [provenance]
- * @returns {number}
  */
 export function getSourceTokenCount(provenance = {}) {
     const candidates = [
@@ -215,7 +207,6 @@ const PREVIEW_DEEP_MEMORY_OVERHEAD = 1000;
  * injection, or an injection with no Microfiche split, bills no images.
  * @param {ReturnType<typeof import('../foundation/settings.js').getSettings>} settings
  * @param {import('./memory-injection.js').MemoryInjection | null} [injection] - Built Memory Injection, if any.
- * @returns {{ rawChatMin: number, rawChatMax: number, mainMin: number, mainMax: number, l0Typical: number, l0Max: number, l1Total: number }}
  */
 export function estimateContextPreview(settings, injection = null) {
     const memoryBudget = readTokenSetting(settings, 'memoryTokenBudget');
@@ -245,7 +236,6 @@ export function estimateContextPreview(settings, injection = null) {
  * Read a numeric token setting, falling back to its default when unset or invalid.
  * @param {object} settings
  * @param {string} key
- * @returns {number}
  */
 function readTokenSetting(settings, key) {
     const number = Number(settings[key]);

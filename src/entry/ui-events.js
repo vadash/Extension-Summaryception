@@ -43,9 +43,6 @@ import {
     syncPreservedMessageActions,
 } from './preserved-message-actions.js';
 
-/**
- * @returns {void}
- */
 function saveAndRefreshUi() {
     saveSettings();
     refreshFull();
@@ -61,7 +58,6 @@ function saveAndRefreshUi() {
  * @param {(pageIndex: number, region?: 'memory' | 'raw') => { dataUrl: string, text: string } | undefined} [deps.resolveMicrofichePage] - Writer page-source reader.
  * @param {import('./outgoing-context.js').OutgoingContextWriter | null} [deps.writer] - Shared Memory Injection writer for the preview transform.
  * @param {{ approve: (request: object) => Promise<object> }} [deps.preservedApproval] - Preserved Message approval transaction.
- * @returns {void}
  */
 export function bindUIEvents({
     notify,
@@ -109,9 +105,6 @@ function bindModeHandlers(queue) {
     });
 }
 
-/**
- * @returns {void}
- */
 function bindToggleHandlers(queue) {
     $(document).on('change', '#sc_enabled', function () {
         const s = getSettings();
@@ -197,7 +190,6 @@ function bindToggleHandlers(queue) {
 /**
  * Mode select for the trailing Preset CoT exemption. Unknown values fall back
  * to the shipped default so the saved mode always names a real mode.
- * @returns {void}
  */
 function bindGuardMaskCotModeSetting() {
     bindDocumentSetting({
@@ -223,7 +215,6 @@ function bindGuardMaskCotModeSetting() {
  * Re-sync after a plain toggle save so the injection and visible state match
  * the saved settings. The Memory gate control also follows the main guard.
  * @param {ReturnType<typeof getSettings>} settings
- * @returns {void}
  */
 function refreshAfterToggleSave(settings) {
     syncGuardMaskMemoryControl(Boolean(settings.guardMask));
@@ -263,9 +254,6 @@ function requestAutoSummaryRefresh(queue, reason) {
         .finally(refreshUi);
 }
 
-/**
- * @returns {void}
- */
 function bindSliderHandlers() {
     bindSliderSettingPairs(SETTING_SLIDER_SELECTOR, {
         beforeSave: (_settings, _value, _source, key) => enforceRetentionConstraints(key),
@@ -279,7 +267,6 @@ function bindSliderHandlers() {
  * retunes the engine. Lowering Max turns pulls Min turns down with it. The
  * shared invariants keep the retention pairs ordered and capped.
  * @param {string} changedKey - data-sc-setting key of the slider that changed
- * @returns {void}
  */
 function enforceRetentionConstraints(changedKey) {
     const s = getSettings();
@@ -294,7 +281,6 @@ function enforceRetentionConstraints(changedKey) {
 
 /**
  * Bind handlers for non-prompt textarea settings.
- * @returns {void}
  */
 function bindTextareaHandlers() {
     // Strip patterns: the markup declares the key and the "lines" type, so the
@@ -314,7 +300,6 @@ function bindTextareaHandlers() {
  * The file input is ephemeral and never enters the live DOM, so it needs no
  * cleanup after the read.
  * @param {import('../core/notify.js').NotifyAdapter} notify - Toastr-backed adapter for the import commit.
- * @returns {void}
  */
 function triggerImport(notify, gate) {
     const input = document.createElement('input');
@@ -349,9 +334,6 @@ function triggerImport(notify, gate) {
     input.click();
 }
 
-/**
- * @returns {void}
- */
 function onResetDefaults() {
     if (
         !confirm(
@@ -376,7 +358,6 @@ function onResetDefaults() {
 /**
  * @param {import('../core/notify.js').NotifyAdapter} notify - Toastr-backed adapter for the import commit.
  * @param {import('../core/foreground-gate.js').ForegroundGate} gate - Foreground Gate the import commit crosses.
- * @returns {void}
  */
 function bindClickHandlers(notify, gate) {
     bindMemoryClickHandlers(notify, gate);
@@ -388,7 +369,6 @@ function bindClickHandlers(notify, gate) {
  * Memory buttons: clear, refresh preview, export, import, and reset defaults.
  * @param {import('../core/notify.js').NotifyAdapter} notify - Toastr-backed adapter for the import commit.
  * @param {import('../core/foreground-gate.js').ForegroundGate} gate - Foreground Gate the import commit crosses.
- * @returns {void}
  */
 function bindMemoryClickHandlers(notify, gate) {
     $(document).on('click', '#sc_clear_memory', async function () {
@@ -434,7 +414,6 @@ function bindMemoryClickHandlers(notify, gate) {
 
 /**
  * Microfiche model lookup and shape selection.
- * @returns {void}
  */
 function bindMicroficheClickHandlers() {
     $(document).on('click', '#sc_microfiche_lookup', () => {
@@ -471,7 +450,6 @@ function bindMicroficheClickHandlers() {
 
 /**
  * Injection Wrapper Template buttons: recall-repeat insert and default restore.
- * @returns {void}
  */
 function bindTemplateClickHandlers() {
     $(document).on('click', '#sc_insert_recall_template', function () {
@@ -499,7 +477,6 @@ const SETTINGS_TAB_STORAGE_KEY = 'summaryception.activeSettingsTab';
 
 /**
  * Initialize settings tab navigation and start each page load on Status.
- * @returns {void}
  */
 export function initSettingsTabs() {
     activateSettingsTab('status');
@@ -526,7 +503,6 @@ export function initSettingsTabs() {
 /**
  * Store the active settings tab for this browser session.
  * @param {string} tabName
- * @returns {void}
  */
 function storeSettingsTab(tabName) {
     try {
@@ -539,7 +515,6 @@ function storeSettingsTab(tabName) {
 /**
  * @param {{ buttonClass: string, buttonAttr: string, panelClass: string, panelAttr: string }} group
  * @param {string} name - Target tab or pane name
- * @returns {void}
  */
 function activateTabGroup({ buttonClass, buttonAttr, panelClass, panelAttr }, name) {
     const targetButton = $(`${buttonClass}[data-${buttonAttr}="${name}"]`);
@@ -556,7 +531,6 @@ function activateTabGroup({ buttonClass, buttonAttr, panelClass, panelAttr }, na
 
 /**
  * @param {string} tabName
- * @returns {void}
  */
 function activateSettingsTab(tabName) {
     activateTabGroup(
@@ -575,7 +549,6 @@ function activateSettingsTab(tabName) {
 
 /**
  * @param {string} paneName
- * @returns {void}
  */
 function activatePromptPane(paneName) {
     activateTabGroup(
@@ -589,9 +562,6 @@ function activatePromptPane(paneName) {
     );
 }
 
-/**
- * @returns {void}
- */
 export function bindPromptProfiles() {
     for (const field of PROMPT_PROFILES) {
         bindPromptPresetSelect(field);

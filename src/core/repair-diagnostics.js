@@ -40,7 +40,6 @@ export function buildRepairDiagnostics({
 /**
  * @param {number} actualTokens
  * @param {number} targetTokens
- * @returns {string}
  */
 export function getReductionGuidance(actualTokens, targetTokens) {
     const actual = normalizeCount(actualTokens);
@@ -63,7 +62,6 @@ export function getReductionGuidance(actualTokens, targetTokens) {
  * @param {object} diagnostics
  * @param {object} [options]
  * @param {string[]} [options.instructions]
- * @returns {string}
  */
 export function formatRepairDiagnostics(diagnostics, { instructions = [] } = {}) {
     const source = diagnostics || {};
@@ -84,7 +82,6 @@ export function formatRepairDiagnostics(diagnostics, { instructions = [] } = {})
  * Build countable repair feedback for output above a hard maximum.
  * @param {object} diagnostics
  * @param {{ targetTokens?: number, layer?: 'l0' | 'l1' | 'l2' }} [sourceBudget]
- * @returns {string}
  */
 export function buildStructuralRepairFeedback(diagnostics = {}, sourceBudget = {}) {
     const violations = Array.isArray(diagnostics.violations) ? diagnostics.violations : [];
@@ -117,7 +114,6 @@ const LAYER0_RETRY_CAP_FLOOR = 5;
  * Pure; the caller derives baseCap from the frozen Call Profile.
  * @param {number} baseCap - Sentence cap for the first attempt
  * @param {number} attempt - Zero-based attempt index
- * @returns {number}
  */
 export function resolveLayer0RetryCap(baseCap, attempt) {
     const base = Number.isFinite(baseCap) ? Math.trunc(baseCap) : LAYER0_RETRY_CAP_FLOOR;
@@ -132,7 +128,6 @@ export function resolveLayer0RetryCap(baseCap, attempt) {
  * @param {number} p.attempt - Zero-based attempt index
  * @param {number | null} [p.baseCap] - Sentence cap for the first attempt; null when not an L0 size-guard call
  * @param {string} p.rejectedDraft - Last rejected draft text
- * @returns {string}
  */
 export function buildLayer0RetryTighteningLine({ attempt, baseCap, rejectedDraft }) {
     if (!Number.isFinite(attempt) || attempt < 1) {
@@ -159,7 +154,6 @@ export function buildLayer0RetryTighteningLine({ attempt, baseCap, rejectedDraft
  * Null when the call is not a Layer 0 compression call: no sizeGuard,
  * or promotion constraints. Pure; never reads settings.
  * @param {import('./call-profile.js').CallProfile} [profile] - Call profile resolved at dispatch
- * @returns {number | null}
  */
 export function resolveL0RetryBaseCap(profile) {
     const policy = profile?.policy;
@@ -169,9 +163,6 @@ export function resolveL0RetryBaseCap(profile) {
     return computeSentenceCap('l0', policy.sizeGuard.target);
 }
 
-/**
- * @returns {number}
- */
 export function countSentences(text) {
     const trimmed = String(text || '').trim();
     return trimmed ? trimmed.split(/[.!?]+\s+/).filter(Boolean).length : 0;

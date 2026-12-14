@@ -119,7 +119,6 @@ export async function describeAutoWork(chat, store, settings, sealedPlans = null
  * and carries no estimate.
  * @param {SummaryRouteTokenStats} stats Route text stats for both spans.
  * @param {{ imageTokens: number, heldTokens: number }} rawBilling Sealed raw spend.
- * @returns {{ verbatimTokens: number, verbatimEstimated: boolean, verbatimImageTokens: number, queuedTokens: number, queuedEstimated: boolean, queuedImageTokens: number }}
  */
 function describeBilledSpans(stats, rawBilling) {
     const verbatimLive = stats.verbatimTokens ?? 0;

@@ -29,7 +29,6 @@ import {
  * @param {number} startIdx - Start index in chat
  * @param {number} endIdx - End index in chat
  * @param {GhostRangeOptions} options
- * @returns {Promise<void>}
  */
 export async function repairGhostingForRange(startIdx, endIdx, options) {
     await ghostMessagesInRange(startIdx, endIdx, { kind: 'ghost-repair', ...options });
@@ -41,7 +40,6 @@ export async function repairGhostingForRange(startIdx, endIdx, options) {
  * Ownership is store state, so consumers must see it move (ADR-0003).
  * @param {SummaryceptionStore} store
  * @param {string[]} nextIds
- * @returns {void}
  */
 function setGhostedMessageIds(store, nextIds) {
     const current = store.ghostedMessageIds || [];
@@ -104,7 +102,6 @@ export async function syncGhosting(options) {
  * Unhide every message in the chat through the host full-range command and
  * wipe Summaryception ghost ownership.
  * @param {object} [_options] - Reserved option bag kept for parity with the other Ghosting entry points; Clear releases ownership without a gate.
- * @returns {Promise<void>}
  */
 export async function clearAllGhosting(_options = {}) {
     const chat = getChat();
@@ -118,7 +115,6 @@ export async function clearAllGhosting(_options = {}) {
 
 /**
  * Count chat messages under Summaryception ghost ownership.
- * @returns {number} Owned ids that still resolve in the chat. Returns 0 without a chat context.
  */
 export function countGhostedMessages() {
     try {
@@ -133,7 +129,6 @@ export function countGhostedMessages() {
  * @param {number} startIdx
  * @param {number} endIdx
  * @param {GhostRangeOptions} options
- * @returns {Promise<void>}
  */
 export async function ghostMessagesInRange(startIdx, endIdx, options) {
     await options.gate.runEffect({
@@ -150,7 +145,6 @@ export async function ghostMessagesInRange(startIdx, endIdx, options) {
  * @param {number} endIdx
  * @param {import('./foreground-gate.js').PromptEffectContext} ctx
  * @param {GhostRangeOptions} options
- * @returns {Promise<boolean>} True when the range finished or needed no work.
  */
 async function ghostMessagesInRangeEffect(startIdx, endIdx, ctx, options) {
     const chat = getChat();
@@ -209,7 +203,6 @@ async function ghostMessagesInRangeEffect(startIdx, endIdx, ctx, options) {
  * @param {[number, number]} p.range
  * @param {() => boolean} p.canContinue - Whether a generation replaced the one this hide started against.
  * @param {'immediate' | 'deferred'} p.chatSave
- * @returns {Promise<boolean>}
  */
 async function applyHideRange({ chat, store, range, canContinue, chatSave }) {
     markGhostedRange(chat, store, range);
@@ -231,7 +224,6 @@ async function applyHideRange({ chat, store, range, canContinue, chatSave }) {
  * @param {number} endIdx
  * @param {GhostRangeOptions} options
  * @param {unknown} progress
- * @returns {boolean} Always false; the gate re-runs the effect once the freeze lifts.
  */
 function deferRemainingGhosting(nextStart, endIdx, options, progress) {
     debug(`Ghosting ${nextStart}-${endIdx} deferred; foreground generation is active.`);
@@ -246,7 +238,6 @@ function deferRemainingGhosting(nextStart, endIdx, options, progress) {
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {[number, number]} range
- * @returns {Array<[number, number]>}
  */
 function collectHideRanges(chat, store, range) {
     const indices = [];
@@ -262,7 +253,6 @@ function collectHideRanges(chat, store, range) {
  * Check whether a message needs Summaryception ownership or visual hiding.
  * @param {ChatMessage | undefined} msg
  * @param {SummaryceptionStore} store
- * @returns {boolean}
  */
 function messageNeedsGhosting(msg, store) {
     if (!msg || !isGhostableMessage(msg, store)) {
@@ -276,7 +266,6 @@ function messageNeedsGhosting(msg, store) {
 /**
  * @param {ChatMessage | undefined} msg
  * @param {SummaryceptionStore} store
- * @returns {boolean}
  */
 function isGhostableMessage(msg, store) {
     if (!msg) {
@@ -293,7 +282,6 @@ function isGhostableMessage(msg, store) {
  * Check whether a message is hidden outside Summaryception ownership.
  * @param {ChatMessage} msg
  * @param {SummaryceptionStore} store
- * @returns {boolean}
  */
 function isUserHidden(msg, store) {
     const owned = typeof msg.sc_id === 'string' && store.ghostedMessageIds.includes(msg.sc_id);
@@ -303,7 +291,6 @@ function isUserHidden(msg, store) {
 /**
  * Check whether SillyTavern is visually hiding a message.
  * @param {ChatMessage} msg
- * @returns {boolean}
  */
 function isVisuallyHidden(msg) {
     return msg?.is_hidden === true || msg?.is_system === true;
@@ -314,7 +301,6 @@ function isVisuallyHidden(msg) {
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {[number, number]} range
- * @returns {void}
  */
 function markGhostedRange(chat, store, range) {
     const owned = new Set(store.ghostedMessageIds);
@@ -335,7 +321,6 @@ function markGhostedRange(chat, store, range) {
  * @param {Array<[number, number]>} p.ranges
  * @param {unknown} [p.progress]
  * @param {import('./notify.js').NotifyAdapter} [p.notify] - Adapter for progress updates
- * @returns {Promise<void>}
  */
 async function unhideRanges({ chat, store, ranges, progress = null, notify }) {
     let processed = 0;
@@ -355,7 +340,6 @@ async function unhideRanges({ chat, store, ranges, progress = null, notify }) {
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {[number, number]} range
- * @returns {void}
  */
 function clearGhostedRange(chat, store, range) {
     const ids = new Set();
@@ -389,7 +373,6 @@ function normalizeRange(startIdx, endIdx, chatLength) {
 
 /**
  * @param {[number, number]} range
- * @returns {string}
  */
 function formatSlashRange(range) {
     return range[0] === range[1] ? String(range[0]) : `${range[0]}-${range[1]}`;
@@ -397,7 +380,6 @@ function formatSlashRange(range) {
 
 /**
  * @param {Array<[number, number]>} ranges
- * @returns {number}
  */
 function countRangeMessages(ranges) {
     return ranges.reduce((total, range) => total + getRangeSize(range), 0);
@@ -406,7 +388,6 @@ function countRangeMessages(ranges) {
 /**
  * Get the number of indices in a closed range.
  * @param {[number, number]} range
- * @returns {number}
  */
 function getRangeSize(range) {
     return range[1] - range[0] + 1;
@@ -417,7 +398,6 @@ function getRangeSize(range) {
  * @param {number} startIdx
  * @param {number} endIdx
  * @param {GhostRangeOptions} options
- * @returns {string}
  */
 function getGhostEffectKind(startIdx, endIdx, options) {
     return `${options.kind || 'ghost-range'}-${startIdx}-${endIdx}`;
@@ -428,7 +408,6 @@ function getGhostEffectKind(startIdx, endIdx, options) {
  * @param {'hide' | 'unhide'} command
  * @param {[number, number]} range
  * @param {(message: string, err: unknown) => void} logFailure
- * @returns {Promise<void>}
  */
 async function executeSlashRangeCommand(command, range, logFailure) {
     try {

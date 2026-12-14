@@ -20,7 +20,6 @@ import { countTextTokens } from './token-count.js';
  * @param {import('./notify.js').NotifyAdapter | undefined} p.notify - Notify adapter threaded from the drain; runs without one stay silent.
  * @param {import('./foreground-gate.js').ForegroundGate} p.gate - Foreground Gate the merge commit crosses.
  * @param {import('./summarizer-request.js').SummarizerDispatch['call']} p.dispatch - Summarizer Dispatch the merge requests through.
- * @returns {Promise<boolean>} Whether the promotion merged and committed.
  */
 async function attemptPromotion(plan, s, { notify, gate, dispatch }) {
     return await mergeLayerSnippets({ plan, candidate: plan.candidate, s, notify, gate, dispatch });
@@ -34,7 +33,6 @@ async function attemptPromotion(plan, s, { notify, gate, dispatch }) {
  * @param {import('./notify.js').NotifyAdapter} [p.notify] - Notify adapter; runs without one stay silent.
  * @param {import('./foreground-gate.js').ForegroundGate} p.gate - Foreground Gate the merge commit crosses.
  * @param {import('./summarizer-request.js').SummarizerDispatch['call']} p.dispatch - Summarizer Dispatch the merge requests through.
- * @returns {Promise<boolean>}
  */
 async function mergeLayerSnippets({ plan, candidate, s, notify, gate, dispatch }) {
     const outcome = await prepareLayerPromotion({
@@ -177,7 +175,6 @@ function capturePromotionSnapshot(layerIndex) {
  * @param {object} p.snapshot
  * @param {number} p.layerIndex
  * @param {object} p.promotedSnippet
- * @returns {Promise<boolean>}
  */
 async function applyMergePromotion({ snapshot, layerIndex, promotedSnippet }) {
     if (!isSnapshotStoreCurrent(snapshot, getContext(), getChatStore())) {

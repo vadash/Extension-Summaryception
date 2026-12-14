@@ -44,7 +44,6 @@ const CONTEXT_COLOR_CLASSES = 'sc-ctx-safe sc-ctx-warn sc-ctx-caution sc-ctx-dan
  * Entry re-renders through the Refresh Port; the queue stays with the
  * composition root and no longer feeds the status header.
  * @param {import('../core/microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
- * @returns {Promise<void>}
  */
 export async function updateUI(sealedPlans = null) {
     try {
@@ -118,7 +117,6 @@ export function buildUiInjection(store, settings, sealedPlans = null) {
  * @param {ReturnType<typeof getSettings>} s
  * @param {ReturnType<typeof getEffectiveSettings>} effectiveSettings
  * @param {import('../core/memory-injection.js').MemoryInjection | null} [injection]
- * @returns {void}
  */
 function syncSettingsInputs(s, effectiveSettings, injection = null) {
     syncAllSettingsToDOM(s);
@@ -130,7 +128,6 @@ function syncSettingsInputs(s, effectiveSettings, injection = null) {
 
 /**
  * @param {{ off: boolean, easy: boolean, stop: boolean, resume: boolean }} view
- * @returns {void}
  */
 export function syncEnabledContent(view) {
     $('#sc_off_content').toggle(view.off);
@@ -152,7 +149,6 @@ export function syncEnabledContent(view) {
  * is the cost of the injection that ships, never a re-derived plan.
  * @param {import('../core/memory-injection.js').MemoryInjection | null} [injection] - Built Memory Injection, if any.
  * @param {ReturnType<typeof getEffectiveSettings>} [settings]
- * @returns {void}
  */
 export function syncLLMContextPreview(injection = null, settings = getEffectiveSettings()) {
     const model = estimateContextPreview(settings, injection);
@@ -180,7 +176,6 @@ function setContextValueColor($element, tokens) {
  * context preview. Both surfaces read the same figures so they cannot drift.
  * @param {import('../core/memory-injection.js').MemoryInjection | null} [injection] - Built Memory Injection, if any.
  * @param {ReturnType<typeof getEffectiveSettings>} [settings]
- * @returns {void}
  */
 export function syncMicroficheBilling(injection = null, settings = getEffectiveSettings()) {
     const line = formatMicroficheBillingLine(describeMicroficheBilling(injection, settings));
@@ -190,7 +185,6 @@ export function syncMicroficheBilling(injection = null, settings = getEffectiveS
 
 /**
  * @param {{ images: number, heldTokens: number, imageTokens: number, netTokens: number | null, bucketTokens: number, bucketAfterImages: number } | null} billing
- * @returns {string}
  */
 function formatMicroficheBillingLine(billing) {
     if (!billing) {
@@ -215,7 +209,6 @@ function formatMicroficheBillingLine(billing) {
 /**
  * Render one status header: mode, backlog split, snippet and ghost counts.
  * @param {{ modeLabel: string, work: import('../core/summarization-routes.js').AutoWorkReadModel | null, ghostedCount: number, metrics: { totalSnippets: number }, sealedFacts: { microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null }} overview - Header facts.
- * @returns {void}
  */
 function renderStatusOverview(overview) {
     const { modeLabel, work, ghostedCount, metrics, sealedFacts } = overview;
@@ -267,7 +260,6 @@ export function syncMemoryModeControls(s) {
  * Lock the explicit geometry knobs behind the custom selector. Named presets
  * stamp these knobs, so the inputs stay read-only until custom unlocks them.
  * @param {boolean} unlocked - True when the custom geometry is selected.
- * @returns {void}
  */
 function syncMicroficheGeometryLock(unlocked) {
     for (const selector of MICROFICHE_GEOMETRY_INPUTS) {
@@ -283,7 +275,6 @@ function syncMicroficheGeometryLock(unlocked) {
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  * @param {{ parts: Array<import('./ui-view-models.js').ContextBudgetTokenPart> }} memoryUsage
  * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} [sealedFacts]
- * @returns {Promise<void>}
  */
 export async function renderBudgetStatus(s, work, memoryUsage, sealedFacts = null) {
     await renderMemoryBudget(s, memoryUsage);
@@ -296,7 +287,6 @@ export async function renderBudgetStatus(s, work, memoryUsage, sealedFacts = nul
  * @param {ReturnType<typeof getEffectiveSettings>} s
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts
- * @returns {void}
  */
 function renderBudgetNarrative(s, work, sealedFacts) {
     const reason = buildMicroficheReasonModel(work, sealedFacts, s);
@@ -308,7 +298,6 @@ function renderBudgetNarrative(s, work, sealedFacts) {
 /**
  * @param {string} prefix
  * @param {Function} build - Returns the buildContextBudgetViewModel inputs.
- * @returns {Promise<void>}
  */
 async function renderBudgetCard(prefix, build) {
     const total = `#sc_${prefix}_budget_total`;
@@ -325,7 +314,6 @@ async function renderBudgetCard(prefix, build) {
 /**
  * @param {ReturnType<typeof getEffectiveSettings>} s
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
- * @returns {Promise<void>}
  */
 async function renderVerbatimBudget(s, work) {
     await renderBudgetCard('verbatim', () => {
@@ -344,7 +332,6 @@ async function renderVerbatimBudget(s, work) {
 /**
  * @param {ReturnType<typeof getEffectiveSettings>} s
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
- * @returns {Promise<void>}
  */
 async function renderTriggerGauge(s, work) {
     await renderBudgetCard('trigger', () => {
@@ -445,7 +432,6 @@ function getBudgetSegmentTitle(segment) {
  * @param {ReturnType<typeof getSettings>} s
  * @param {ReturnType<typeof getChatStore>} store
  * @param {number} ghostedCount - Ghosted message count, computed once per updateUI.
- * @returns {void}
  */
 function renderLayerStats(s, store, ghostedCount) {
     let statsHtml = `<div class="sc-layer-stat"><strong>${ghostedCount}</strong> messages ghosted (hidden from LLM, visible to you)</div>`;
@@ -472,7 +458,6 @@ function renderLayerStats(s, store, ghostedCount) {
  * text that was measured for the budget bar.
  * @param {import('../core/memory-injection.js').MemoryInjection} injection
  * @param {import('../core/memory-injection.js').MemoryInjectionUsage} usage
- * @returns {void}
  */
 function renderPreview(injection, usage) {
     $('#sc_preview').val(injection.text || '(empty - no summaries yet)');

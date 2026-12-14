@@ -1,30 +1,8 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import prettierConfig from 'eslint-config-prettier';
-import jsdocPlugin from 'eslint-plugin-jsdoc';
 import unicornPlugin from 'eslint-plugin-unicorn';
 import boundariesPlugin from 'eslint-plugin-boundaries';
-
-const jsdocDefinedTypes = [
-    'ChatMessage',
-    'ConnectionManagerRequestService',
-    'ConnectionProfileMessage',
-    'ConnectionProfileResponse',
-    'ConnectionProvider',
-    'ExtensionSettings',
-    'GenerateRawOptions',
-    'IterableIterator',
-    'ReadonlyArray',
-    'SillyTavernContext',
-    'SillyTavernEventSource',
-    'SillyTavernPromptManager',
-    'SillyTavernStreamingProcessor',
-    'SlashCommand',
-    'SlashCommandParser',
-    'SummaryceptionSnippet',
-    'SummaryceptionPreservedMessage',
-    'SummaryceptionStore',
-];
 
 export default [
     {
@@ -32,7 +10,6 @@ export default [
     },
     js.configs.recommended,
     prettierConfig,
-    jsdocPlugin.configs['flat/recommended'],
     {
         files: ['src/**/*.js'],
         plugins: {
@@ -124,37 +101,6 @@ export default [
                 },
             ],
 
-            // JSDoc type enforcement on public exports
-            'jsdoc/require-jsdoc': [
-                'warn',
-                {
-                    require: {
-                        FunctionDeclaration: false,
-                        MethodDefinition: false,
-                        ClassDeclaration: false,
-                        ArrowFunctionExpression: false,
-                        FunctionExpression: false,
-                    },
-                    contexts: [
-                        'ExportNamedDeclaration > FunctionDeclaration',
-                        'ExportNamedDeclaration > ArrowFunctionExpression',
-                        'ExportNamedDeclaration > ClassDeclaration',
-                    ],
-                },
-            ],
-            'jsdoc/require-param-type': 'warn',
-            'jsdoc/require-returns': 'warn',
-            'jsdoc/require-returns-type': 'warn',
-            'jsdoc/check-types': 'warn',
-            'jsdoc/valid-types': 'warn',
-            'jsdoc/no-undefined-types': ['warn', { definedTypes: jsdocDefinedTypes }],
-            'jsdoc/require-description': 'off',
-            'jsdoc/require-returns-description': 'off',
-            'jsdoc/tag-lines': 'off',
-            'jsdoc/check-param-names': 'off',
-            'jsdoc/require-param-description': 'off',
-            'jsdoc/require-param': 'off',
-
             // Module boundary enforcement: foundation -> core -> feature -> entry
             'boundaries/element-types': [
                 'warn',
@@ -205,25 +151,6 @@ export default [
             },
         },
         rules: {
-            'jsdoc/require-jsdoc': 'off',
-            'jsdoc/require-param': 'off',
-            'jsdoc/require-param-type': 'off',
-            'jsdoc/require-param-description': 'off',
-            'jsdoc/require-returns': 'off',
-            'jsdoc/require-returns-type': 'off',
-            'jsdoc/require-returns-description': 'off',
-            'jsdoc/check-types': 'off',
-            'jsdoc/valid-types': 'off',
-            'jsdoc/no-multi-asterisks': 'off',
-            'jsdoc/tag-lines': 'off',
-            'jsdoc/check-param-names': 'off',
-            'jsdoc/require-description': 'off',
-            'jsdoc/check-alignment': 'off',
-            'jsdoc/check-values': 'off',
-            'jsdoc/empty-tags': 'off',
-            'jsdoc/implements-on-classes': 'off',
-            'jsdoc/text-escaping': 'off',
-            'jsdoc/no-bad-blocks': 'off',
             'max-lines-per-function': 'off',
             'max-lines': 'off',
             complexity: 'off',
@@ -240,15 +167,6 @@ export default [
             },
         },
         rules: {
-            'jsdoc/require-jsdoc': 'off',
-            'jsdoc/require-param': 'off',
-            'jsdoc/require-param-type': 'off',
-            'jsdoc/require-param-description': 'off',
-            'jsdoc/require-returns': 'off',
-            'jsdoc/require-returns-type': 'off',
-            'jsdoc/require-returns-description': 'off',
-            'jsdoc/check-types': 'off',
-            'jsdoc/valid-types': 'off',
             'max-lines-per-function': 'off',
             'max-lines': 'off',
             complexity: 'off',
@@ -307,18 +225,6 @@ export default [
                     terms: ['todo', 'fixme', 'xxx', 'hack'],
                 },
             ],
-            'jsdoc/require-param-type': 'warn',
-            'jsdoc/require-returns': 'warn',
-            'jsdoc/require-returns-type': 'warn',
-            'jsdoc/check-types': 'warn',
-            'jsdoc/valid-types': 'warn',
-            'jsdoc/no-undefined-types': ['warn', { definedTypes: jsdocDefinedTypes }],
-            'jsdoc/require-description': 'off',
-            'jsdoc/require-returns-description': 'off',
-            'jsdoc/tag-lines': 'off',
-            'jsdoc/check-param-names': 'off',
-            'jsdoc/require-param-description': 'off',
-            'jsdoc/require-param': 'off',
         },
     },
 ];

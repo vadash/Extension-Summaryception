@@ -24,7 +24,6 @@ let manualRunnerDeps;
 
 /**
  * @param {AbortController} controller
- * @returns {void}
  */
 function cancelManualRun(controller) {
     controller.abort();
@@ -40,7 +39,6 @@ const MANUAL_RUN_BUSY_HTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>W
  * @param {object | null} $button jQuery-wrapped trigger button, disabled while running.
  * @param {string} idleHtml Button html restored after the run.
  * @param {{ run: (options: object) => Promise<import('../core/summarizer-engine.js').ManualRunOutcome | undefined>, notify: import('../core/notify.js').NotifyAdapter, view: import('./ui-dialogs.js').ManualRunView }} ops
- * @returns {Promise<void>}
  */
 async function runManualSummarization($button, idleHtml, { run, notify, view }) {
     const controller = new AbortController();
@@ -84,7 +82,6 @@ async function runManualSummarization($button, idleHtml, { run, notify, view }) 
 /**
  * Manual-run guard; the checks run in order and the first failure shows its toast.
  * @param {object} s Effective settings.
- * @returns {boolean} true when a manual run is allowed.
  */
 function guardManualRun(s) {
     if (!s.enabled) {
@@ -103,7 +100,6 @@ function guardManualRun(s) {
  * Run Force Summarize from a panel button or the stale-cache advice toast.
  * @param {object | null} $button jQuery-wrapped trigger button, disabled while running.
  * @param {import('../core/notify.js').NotifyAdapter} notify Toastr-backed adapter distributed to core calls.
- * @returns {Promise<void>}
  */
 async function executeForceSummarize($button, notify) {
     const s = getEffectiveSettings();
@@ -136,7 +132,6 @@ async function executeForceSummarize($button, notify) {
  * Run Slop Breaker after validating the current chat tail.
  * @param {object} buttonEl Clicked DOM element (`this` in the jQuery handler).
  * @param {import('../core/notify.js').NotifyAdapter} notify Toastr-backed adapter distributed to core calls.
- * @returns {Promise<void>}
  */
 async function onSlopBreaker(buttonEl, notify) {
     const s = getEffectiveSettings();
@@ -177,7 +172,6 @@ function showManualCacheWarning(settings) {
 
 /**
  * @param {import('../core/summarizer-engine.js').ManualRunOutcome | undefined} outcome
- * @returns {void}
  */
 function reloadAfterManualRun(outcome) {
     if (outcome?.status === 'completed') {
@@ -185,9 +179,6 @@ function reloadAfterManualRun(outcome) {
     }
 }
 
-/**
- * @returns {void}
- */
 function reloadPage() {
     const reload = globalThis.location?.reload;
     if (typeof reload === 'function') {
@@ -198,7 +189,6 @@ function reloadPage() {
 /**
  * Stop the in-flight summarizer and latch autoPaused so automatic cycles do
  * not resume on their own while the user is still changing settings.
- * @returns {Promise<void>}
  */
 async function onStopSummarize() {
     const status = await pauseAutoSummarization(manualRunnerDeps);
@@ -220,7 +210,6 @@ async function onStopSummarize() {
 
 /**
  * Clear the autoPaused latch and kick a single automatic cycle.
- * @returns {Promise<void>}
  */
 async function onResumeSummarize() {
     const status = await resumeAutoSummarization(manualRunnerDeps);
@@ -236,7 +225,6 @@ async function onResumeSummarize() {
 
 /**
  * @param {{ notify: import('../core/notify.js').NotifyAdapter, manualRunnerDeps: import('../core/summarizer-engine.js').ManualRunnerDeps }} deps
- * @returns {void}
  */
 export function bindManualRunControls({ notify, manualRunnerDeps: runnerDeps }) {
     manualRunnerDeps = runnerDeps;

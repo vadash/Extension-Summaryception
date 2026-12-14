@@ -79,7 +79,6 @@ export class SummarizerQueue {
      * Queue or coalesce an automatic summarization request.
      * While a foreground lease is live the request is remembered as dirty and
      * the worker is not started; the next trigger's rerun picks it up.
-     * @returns {Promise<void>}
      */
     request() {
         this.pending = true;
@@ -104,7 +103,6 @@ export class SummarizerQueue {
      * Stop all summarizer work: abort every live request, set the stop intent
      * on all live leases, and drop queued work. Leases are never released
      * here; their owners observe isStopped() and end() themselves.
-     * @returns {void}
      */
     stop() {
         this.abortAllRequests();
@@ -121,7 +119,6 @@ export class SummarizerQueue {
     /**
      * Whether any summarizer work is live: the automatic worker, a foreground
      * lease, or a summarizer request.
-     * @returns {boolean}
      */
     isBusy() {
         return this.running || this.leases.size > 0 || this.isRequestLive();
@@ -153,7 +150,6 @@ export class SummarizerQueue {
 
     /**
      * Drain coalesced work until stable, guarded, or failed.
-     * @returns {Promise<void>}
      */
     async #drainSummarizationWorker() {
         await this.withRun('auto worker drain', async () => {
@@ -175,7 +171,6 @@ export class SummarizerQueue {
 
     /**
      * Run requested work, preserving dirty reruns except after failures.
-     * @returns {Promise<void>}
      */
     async #drainRequestedWork() {
         let failed = false;
@@ -216,7 +211,6 @@ export class SummarizerQueue {
     /**
      * @param {SummarizerQueuePhase} phase
      * @param {{ force?: boolean }} [opts]
-     * @returns {void}
      */
     #setPhase(phase, { force = false } = {}) {
         if (!isQueuePhase(phase)) {
@@ -233,7 +227,6 @@ export class SummarizerQueue {
 
 /**
  * Yield to the browser event loop between background work units.
- * @returns {Promise<void>}
  */
 async function defaultYieldCycle() {
     await sleep(0);

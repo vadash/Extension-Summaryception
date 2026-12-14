@@ -11,7 +11,6 @@ import { formatTokenValue } from '../core/token-count.js';
 
 /**
  * @param {number} tokens
- * @returns {string}
  */
 export function getContextColorClass(tokens) {
     if (tokens > 48000) {
@@ -28,7 +27,6 @@ export function getContextColorClass(tokens) {
 
 /**
  * @param {{ budget: number, verbatim: ContextBudgetTokenPart, layers: ContextBudgetTokenPart[], wrapper?: ContextBudgetTokenPart | null, marker?: { positionTokens: number, label: string } | null }} input
- * @returns {{ budget: number, used: number, overage: number, denominator: number, totalLabel: string, marker: { percent: number, label: string } | null, segments: Array<ContextBudgetTokenPart & { percent: number, small: boolean }> }}
  */
 export function buildContextBudgetViewModel({
     budget,
@@ -75,7 +73,6 @@ export function buildContextBudgetViewModel({
 /**
  * @param {number} count
  * @param {boolean} estimated
- * @returns {string}
  */
 export function formatBudgetTokenLabel(count, estimated = false) {
     return formatTokenValue(normalizeBudgetCount(count), estimated);
@@ -88,7 +85,6 @@ export function formatBudgetTokenLabel(count, estimated = false) {
  * View Model colors the share on its own (ADR-0049). A span with no images
  * collapses to the plain text segment.
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
- * @returns {{ recent: { text: ContextBudgetTokenPart, images: ContextBudgetTokenPart }, queued: { text: ContextBudgetTokenPart, images: ContextBudgetTokenPart } }}
  */
 export function buildAutoWorkBudgetParts(work) {
     return {
@@ -111,7 +107,6 @@ export function buildAutoWorkBudgetParts(work) {
 
 /**
  * @param {{ label: string, kind: string, billedTokens: number | undefined, imageTokens: number | undefined, estimated: boolean | undefined }} span - Span billing inputs.
- * @returns {{ text: ContextBudgetTokenPart, images: ContextBudgetTokenPart }}
  */
 function buildSpanBudgetParts({ label, kind, billedTokens, imageTokens, estimated }) {
     const billed = normalizeBudgetCount(billedTokens ?? 0);
@@ -125,7 +120,6 @@ function buildSpanBudgetParts({ label, kind, billedTokens, imageTokens, estimate
 /**
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  * @param {ReturnType<import('../foundation/settings.js').getEffectiveSettings>} s
- * @returns {{ triggerTokens: number, label: string }}
  */
 export function buildTriggerGaugeModel(work, s) {
     return {
@@ -136,7 +130,6 @@ export function buildTriggerGaugeModel(work, s) {
 
 /**
  * @param {number} count - Pages left as text.
- * @returns {string} Wait clause whose verb agrees with the count.
  */
 function formatPageWaits(count) {
     return count === 1 ? '1 page waits' : `${count} pages wait`;
@@ -153,7 +146,6 @@ function formatPageWaits(count) {
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work - Work read model; a not-ready batch keeps the line neutral.
  * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts - Sealed plans from the injection writer.
  * @param {{ microficheImageCap?: number } | null | undefined} [settings] - Effective settings carrying the image cap.
- * @returns {{ text: string, memoryNext: boolean }}
  */
 export function buildMicroficheReasonModel(work, sealedFacts, settings = {}) {
     const raw = sealedFacts?.microficheRaw ?? null;
@@ -182,7 +174,6 @@ export function buildMicroficheReasonModel(work, sealedFacts, settings = {}) {
  * so its sealed image count caps the image share and the rest stays text.
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work - Work read model carrying the backlog.
  * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts - Sealed plans from the injection writer.
- * @returns {{ backlog: number, images: number, text: number }}
  */
 export function buildBacklogSplitModel(work, sealedFacts) {
     const backlog = work?.ready ? normalizeBudgetCount(work.backlog) : 0;
@@ -199,7 +190,6 @@ export function buildBacklogSplitModel(work, sealedFacts) {
  * the extension is off.
  * @param {{ mode: string, complexity: string, enabled: boolean }} mode - Operation Mode verdict.
  * @param {{ autoPaused?: boolean }} [options] - Pause Latch state, which only swaps the run controls.
- * @returns {{ modeLabel: string, off: boolean, easy: boolean, stop: boolean, resume: boolean }}
  */
 export function buildEnabledContentModel(mode, { autoPaused = false } = {}) {
     const off = mode.mode !== OPERATION_MODES.ON;

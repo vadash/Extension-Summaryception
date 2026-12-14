@@ -98,7 +98,6 @@ export const SELECTABLE_MEMORY_MODES = Object.freeze([
  * overwrites the recent and queued budgets with the destination preset.
  * @param {ExtensionSettings} settings
  * @param {string} mode
- * @returns {boolean} true when settings were mutated, false otherwise.
  */
 export function applyMemoryModePreset(settings, mode) {
     if (!SELECTABLE_MEMORY_MODES.includes(String(mode))) {
@@ -120,7 +119,6 @@ export function applyMemoryModePreset(settings, mode) {
  * keeps the current values and only flips the selector.
  * @param {ExtensionSettings} settings
  * @param {string} name
- * @returns {boolean} true when settings were mutated, false otherwise.
  */
 export function applyMicroficheGeometryPreset(settings, name) {
     const key = String(name);
@@ -149,7 +147,6 @@ export function applyMicroficheGeometryPreset(settings, name) {
  * in the explicit knobs and the selector flips to custom for hand-tuning.
  * @param {ExtensionSettings} settings
  * @param {string} preset
- * @returns {boolean} true when settings were mutated, false otherwise.
  */
 export function applyMicroficheShapeAsCustom(settings, preset) {
     const shape = MICROFICHE_SHAPES.find((candidate) => candidate.preset === preset);
@@ -168,7 +165,6 @@ export function applyMicroficheShapeAsCustom(settings, preset) {
  * Copy one geometry preset's render knobs into the explicit settings keys.
  * @param {ExtensionSettings} settings
  * @param {{ font: string, cellWidth: number, cellHeight: number, variant: string, stopwordDim: boolean, columns: number, lineRepeat: number, frameSize: number }} preset
- * @returns {boolean} true when a knob changed.
  */
 function stampMicroficheGeometryValues(settings, preset) {
     const next = {
@@ -259,7 +255,6 @@ const MICROFICHE_SHAPES = Object.freeze([
  * match over the shape id, label, preset, and family names. An empty query
  * returns every shape in preset order.
  * @param {unknown} query - Model-name text from the lookup box.
- * @returns {Array<object>} Up to three matching shapes, never the live catalogue.
  */
 export function lookupModelShapes(query) {
     const needle = String(query ?? '')
@@ -382,7 +377,6 @@ export const INTERNAL_MAX_LAYER_DEPTH = 20;
 /**
  * One shared helper serves the status panel, the snippet browser, and slash commands.
  * @param {number} index - Zero-based layer index
- * @returns {string}
  */
 export function layerLabel(index) {
     return index === 0 ? 'Layer 0 (Turn Summaries)' : `Layer ${index} (Meta-Summary)`;
@@ -390,7 +384,6 @@ export function layerLabel(index) {
 
 /**
  * @param {SummaryceptionStore} store
- * @returns {Array<{ index: number, layer: SummaryceptionSnippet[] }>}
  */
 export function listNonEmptyLayers(store) {
     const sourceLayers = Array.isArray(store?.layers) ? store.layers : [];

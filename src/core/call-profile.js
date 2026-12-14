@@ -149,7 +149,6 @@ export function resolveCallProfile(settings, call = {}) {
  * resolve together with the guard at dispatch, so retries never re-read the
  * live setting (ADR-0023).
  * @param {ExtensionSettings} settings
- * @returns {{ target: number, min: number, max: number, repairCeiling: number }}
  */
 function buildLayer0SizeGuard(settings) {
     return {
@@ -162,7 +161,6 @@ function buildLayer0SizeGuard(settings) {
  * Freeze the Easy Summarizer Context cap: outside Easy mode, or with a
  * malformed cap, the guard is unset. Evaluated once per dispatch.
  * @param {ExtensionSettings} settings
- * @returns {number | null}
  */
 function resolveEasyContextLimit(settings) {
     if (settings.uiMode !== UI_MODES.EASY) {
@@ -177,7 +175,6 @@ function resolveEasyContextLimit(settings) {
  * to the shipped defaults; either way the policy owns a fresh copy so a later
  * settings edit cannot reach an in-flight call.
  * @param {ExtensionSettings} settings
- * @returns {string[]}
  */
 function resolveStripPatterns(settings) {
     return Array.isArray(settings.stripPatterns)
@@ -188,7 +185,6 @@ function resolveStripPatterns(settings) {
 /**
  * @param {ExtensionSettings} settings
  * @param {string} [kind]
- * @returns {string}
  */
 function resolveSystemPrompt(settings, kind) {
     if (kind === 'promotion') {
@@ -206,7 +202,6 @@ function resolveSystemPrompt(settings, kind) {
 /**
  * @param {ExtensionSettings} settings
  * @param {SummarizerCallMetadata} call
- * @returns {string}
  */
 function resolveUserPromptTemplate(settings, call) {
     if (call.kind === 'promotion') {
@@ -220,7 +215,6 @@ function resolveUserPromptTemplate(settings, call) {
  * frozen repair tasks for a repair retry.
  * @param {ExtensionSettings} settings
  * @param {SummarizerCallMetadata} call
- * @returns {string}
  */
 function resolveRecallBody(settings, call) {
     if (call.kind === 'promotion') {
@@ -235,7 +229,6 @@ function resolveRecallBody(settings, call) {
  * The repair recall body answers the same tasks with the failure first; only
  * the Layer 0 family has a repair retry.
  * @param {SummarizerCallMetadata} call
- * @returns {string}
  */
 function resolveRepairRecallBody(call) {
     if (call.kind === 'promotion') {
@@ -248,7 +241,6 @@ function resolveRepairRecallBody(call) {
  * The execution trigger is per family and never user-editable: the vocabulary
  * it names is the output contract the validator enforces.
  * @param {string} [kind]
- * @returns {string}
  */
 function resolveTriggerLine(kind) {
     if (kind === 'promotion') {
@@ -261,7 +253,6 @@ function resolveTriggerLine(kind) {
  * Return a string setting while preserving intentionally empty strings.
  * @param {unknown} value - Candidate setting value
  * @param {string} fallback - Default value for malformed legacy settings
- * @returns {string}
  */
 function getStringSetting(value, fallback) {
     return typeof value === 'string' ? value : fallback;
@@ -272,7 +263,6 @@ function getStringSetting(value, fallback) {
  * non-positive or non-finite setting falls back to the family's hard default.
  * @param {unknown} configuredSeconds - Route timeout setting in seconds
  * @param {boolean} isPromotion - Picks the family hard fallback
- * @returns {number} Timeout in milliseconds
  */
 function resolveRouteTimeoutMs(configuredSeconds, isPromotion) {
     const seconds = Number(configuredSeconds);
@@ -289,7 +279,6 @@ function resolveRouteTimeoutMs(configuredSeconds, isPromotion) {
  * One label switch serves usage lines, prompt logs, and the Easy context
  * guard; no per-consumer label variants exist.
  * @param {SummarizerCallMetadata} call
- * @returns {string}
  */
 function buildCallLabel(call) {
     if (call.kind === 'layer0') {
@@ -340,7 +329,6 @@ function buildProvenance(call) {
  * Narrative Chain, whose shape comes from the route catalogue (ADR-0026).
  * @param {ExtensionSettings} settings
  * @param {string} [kind]
- * @returns {CallProfileRoute[]}
  */
 function resolveRouteSeries(settings, kind) {
     return resolveNarrativeRouteSeries(settings, kind === 'promotion');
@@ -351,7 +339,6 @@ function resolveRouteSeries(settings, kind) {
  * override into it) plus its configured distinct fallback route.
  * @param {ExtensionSettings} settings
  * @param {boolean} isPromotion
- * @returns {CallProfileRoute[]}
  */
 function resolveNarrativeRouteSeries(settings, isPromotion) {
     const primary = resolveNarrativePrimaryHop(settings, isPromotion);
@@ -425,7 +412,6 @@ function buildRouteConnection(settings, route) {
  * Compare provider identity, ignoring tunables that do not change the backend route.
  * @param {ExtensionSettings} primary
  * @param {ExtensionSettings} fallback
- * @returns {boolean}
  */
 function isSameConnectionRoute(primary, fallback) {
     const source = fallback.connectionSource || 'default';
@@ -442,7 +428,6 @@ function isSameConnectionRoute(primary, fallback) {
 /**
  * @param {ExtensionSettings} settings
  * @param {string} key
- * @returns {string}
  */
 function getRouteIdentityValue(settings, key) {
     return String(settings?.[key] || '');
@@ -450,7 +435,6 @@ function getRouteIdentityValue(settings, key) {
 
 /**
  * @param {[number, number] | undefined} range - Source range
- * @returns {string}
  */
 function formatRange(range) {
     if (!Array.isArray(range) || range.length < 2) {
@@ -460,9 +444,8 @@ function formatRange(range) {
 }
 
 /**
- * @param {number | undefined} count - Count value
- * @param {string} singular - Singular label
- * @returns {string}
+ * @param {number | undefined} count
+ * @param {string} singular
  */
 function formatCount(count, singular) {
     if (typeof count !== 'number' || !Number.isFinite(count)) {
@@ -473,7 +456,6 @@ function formatCount(count, singular) {
 
 /**
  * @param {SummarizerCallMetadata} call
- * @returns {string}
  */
 function formatPromotionLabel(call) {
     const sourceLayer = call.layerIndex ?? '?';

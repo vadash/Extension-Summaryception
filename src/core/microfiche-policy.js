@@ -44,7 +44,6 @@ import { estimateTextTokens } from './token-count.js';
 
 /**
  * @param {ExtensionSettings | null | undefined} settings
- * @returns {boolean}
  */
 export function isMicroficheMode(settings) {
     return settings?.memoryMode === MEMORY_MODES.MICROFICHE;
@@ -52,7 +51,6 @@ export function isMicroficheMode(settings) {
 
 /**
  * @param {ExtensionSettings | null | undefined} settings
- * @returns {Array<string>}
  */
 export function resolveMicroficheReaders(settings) {
     if (!isMicroficheMode(settings)) {
@@ -69,7 +67,6 @@ export function resolveMicroficheReaders(settings) {
 
 /**
  * @param {{ settings?: ExtensionSettings | null, host?: { canInlineImages?: unknown, imageBudget?: unknown } | null }} [input]
- * @returns {{ ok: true } | { ok: false, reason: 'no-readers' | 'no-vision' }}
  */
 export function checkMicroficheReadiness({ settings = null, host = null } = {}) {
     if (!isMicroficheMode(settings)) {
@@ -86,7 +83,6 @@ export function checkMicroficheReadiness({ settings = null, host = null } = {}) 
 
 /**
  * @param {{ settings?: ExtensionSettings | null, host?: { canInlineImages?: unknown, imageBudget?: unknown } | null, notify?: import('./notify.js').NotifyAdapter | null }} [input]
- * @returns {{ ok: true } | { ok: false, reason: 'no-readers' | 'no-vision' }}
  */
 export function gateMicroficheMode({ settings = null, host = null, notify = null } = {}) {
     const result = checkMicroficheReadiness({ settings, host });
@@ -108,7 +104,6 @@ export function gateMicroficheMode({ settings = null, host = null, notify = null
  * @param {unknown} sliderCap - Slider images-per-injection cap.
  * @param {unknown} hostBudget - Host adapter image budget, if any.
  * @param {unknown} presetBudget - Preset image budget, if any.
- * @returns {number} Effective image cap, floored at zero.
  */
 export function resolveMicroficheEffectiveCap(sliderCap, hostBudget, presetBudget) {
     const candidates = [sliderCap, hostBudget, presetBudget]
@@ -128,7 +123,6 @@ export function resolveMicroficheEffectiveCap(sliderCap, hostBudget, presetBudge
  * input length keeps every message raw.
  * @param {string[]} textsOldestFirst - Raw chat message texts in chronological order.
  * @param {number} keepRaw - Newest whole messages kept as raw text.
- * @returns {{ imageTexts: string[], rawTexts: string[] }} Image-bound and raw text lists.
  */
 export function splitMicroficheTexts(textsOldestFirst, keepRaw) {
     const texts = Array.isArray(textsOldestFirst) ? textsOldestFirst : [];
@@ -177,7 +171,6 @@ export function buildMicrofichePlan(entriesOldestFirst, settings, host = null) {
 
 /**
  * @param {unknown} entries
- * @returns {Array<{ texts: string[], pages: string[], literal: string | null, preserved: boolean }>}
  */
 function buildMicroficheRuns(entries) {
     /** @type {Array<{ texts: string[], pages: string[], literal: string | null, preserved: boolean }>} */
@@ -211,7 +204,6 @@ function buildMicroficheRuns(entries) {
 /**
  * @param {Array<{ pages: string[], literal: string | null }>} runs
  * @param {number} imageCount
- * @returns {MicroficheMemorySegment[]}
  */
 function buildMicroficheSegments(runs, imageCount) {
     /** @type {MicroficheMemorySegment[]} */
@@ -295,7 +287,6 @@ export function buildMicroficheRawPlan(
 /**
  * @param {Record<string, unknown>} settings - Image geometry and cap settings.
  * @param {{ imageBudget?: unknown } | null} host - Host image budget.
- * @returns {{ shape: import('./microfiche-layout.js').MicroficheShape, effectiveCap: number, frameTokenEstimate: number }} Shared region policy.
  */
 function resolvePlanBase(settings, host) {
     const preset = resolveMicrofichePresetRecord(settings);
@@ -312,7 +303,6 @@ function resolvePlanBase(settings, host) {
 
 /**
  * @param {Record<string, unknown>} settings - Settings carrying the geometry name.
- * @returns {Record<string, unknown>} Preset record, or an empty record for custom.
  */
 function resolveMicrofichePresetRecord(settings) {
     const name = String(settings.microficheGeometry ?? '');
@@ -322,7 +312,6 @@ function resolveMicrofichePresetRecord(settings) {
 
 /**
  * @param {Record<string, unknown>} presetRecord - Preset record, possibly empty.
- * @returns {number} Frame token estimate, or 0 when unknown.
  */
 function resolveFrameTokenEstimate(presetRecord) {
     const estimate = Number(presetRecord.frameTokenEstimate);
@@ -336,9 +325,8 @@ function resolveFrameTokenEstimate(presetRecord) {
  * memory plan always debits this bucket. The memory plan already charged that
  * text to the same bucket, so leaving it out would let the raw region spend it
  * twice.
- * @param {Record<string, unknown>} settings - Settings carrying raw budgets.
+ * @param {Record<string, unknown>} settings
  * @param {MicrofichePlan | null} memoryPlan - Built memory plan, if any.
- * @returns {number} Bucket tokens available to raw images.
  */
 function resolveRawPlanBucketTokens(settings, memoryPlan) {
     const bucket = resolveRawChatBucketTokens(settings);
@@ -356,7 +344,6 @@ function resolveRawPlanBucketTokens(settings, memoryPlan) {
  * the raw bucket, so the bucket holds floor(bucket / frameCost) frames.
  * @param {number} bucketTokens - Raw bucket available to this region.
  * @param {number} frameTokenEstimate - Image-token cost per frame, or 0 when unknown.
- * @returns {number} Budget cap; Infinity when the frame cost is unknown.
  */
 function resolveRawBucketImageCap(bucketTokens, frameTokenEstimate) {
     if (frameTokenEstimate <= 0) {
@@ -373,7 +360,6 @@ function resolveRawBucketImageCap(bucketTokens, frameTokenEstimate) {
  * @param {string[]} imageTexts - Image pages, oldest first.
  * @param {string[]} rawTexts - Page and whole-message texts that stay text.
  * @param {{ frameTokenEstimate: number, bucketTokens: number }} budget - Frame cost and bucket size.
- * @returns {{ imageTexts: string[], rawTexts: string[] }} Bucket-fitting split.
  */
 function fitImagesToBucket(imageTexts, rawTexts, { frameTokenEstimate, bucketTokens }) {
     if (frameTokenEstimate <= 0) {
@@ -397,7 +383,6 @@ function fitImagesToBucket(imageTexts, rawTexts, { frameTokenEstimate, bucketTok
 
 /**
  * @param {string[]} texts - Text that ships as text.
- * @returns {number} Approximate token count.
  */
 function estimateRawTextTokens(texts) {
     return texts.reduce((sum, text) => sum + estimateTextTokens(text), 0);
@@ -405,7 +390,6 @@ function estimateRawTextTokens(texts) {
 
 /**
  * @param {number} keepRaw
- * @returns {number} Integer at or above zero.
  */
 function normalizeKeepRaw(keepRaw) {
     return Number.isFinite(keepRaw) ? Math.max(0, Math.floor(keepRaw)) : 0;
@@ -427,7 +411,6 @@ function normalizeKeepRaw(keepRaw) {
  * @param {ChatMessage[]} chat - Live chat array.
  * @param {SummaryceptionStore} store - Store carrying Layer 0 provenance.
  * @param {object | null} settings - Settings carrying the raw-chat budgets.
- * @returns {string[]} Speaker lines in chronological order.
  */
 export function buildMicroficheRawSlice(chat, store, settings) {
     if (!Array.isArray(chat) || chat.length === 0) {
@@ -462,7 +445,6 @@ export function buildMicroficheRawSlice(chat, store, settings) {
 /**
  * @param {MicrofichePlan | null} plan - Sealed memory plan.
  * @param {boolean} [includePreserved] - Keep literal barriers only in the first recall copy.
- * @returns {string | null} Marker body, or null without a memory plan.
  */
 export function formatMicroficheMemory(plan, includePreserved = true) {
     if (!plan) {
@@ -479,7 +461,6 @@ export function formatMicroficheMemory(plan, includePreserved = true) {
 
 /**
  * @param {MicroficheRawPlan | null} plan - Sealed raw plan.
- * @returns {string} Raw image markers; the chat already carries the raw text tail.
  */
 export function formatMicroficheRaw(plan) {
     return (

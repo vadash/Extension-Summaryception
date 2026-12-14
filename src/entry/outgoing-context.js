@@ -89,7 +89,6 @@ function captureEntryFacts(options) {
 /**
  * Project the core-owned settings slice without verdict or anchor facts.
  * @param {Partial<ExtensionSettings>} settings - Effective settings.
- * @returns {{ enabled: boolean, stripChineseIdeographs: boolean, maskUserRoleAsAssistant: boolean, maskUserRoleMode: string | undefined, guardMaskMemory: boolean, guardMaskCotMode: string | undefined, guardMaskCotCount: number | undefined }} Core settings slice.
  */
 function projectCoreSettings(settings) {
     return {
@@ -113,7 +112,6 @@ function projectCoreSettings(settings) {
  * supported-family match comes from the shared Guard Mask predicate.
  * @param {Partial<ExtensionSettings>} settings - Effective settings.
  * @param {string} modelName - Active model name.
- * @returns {boolean} Guard branch verdict.
  */
 function resolveGuardVerdict(settings, modelName) {
     return Boolean(settings?.guardMask) && isGuardMaskModelSupported(modelName);
@@ -136,7 +134,6 @@ function readSettings(options) {
 
 /**
  * @param {OutgoingContextOptions} options
- * @returns {string} Active model name or empty when unreadable.
  */
 function readModelName(options) {
     if (options.modelName !== undefined) {
@@ -151,7 +148,6 @@ function readModelName(options) {
 
 /**
  * @param {OutgoingContextOptions} options
- * @returns {unknown} Live chat or null when unreadable.
  */
 function readChat(options) {
     if (options.chat !== undefined) {
@@ -199,7 +195,6 @@ function readSlotFacts(writer) {
  * The trailing Preset CoT window anchors on the live chat tail. The core keeps
  * the anchoring policy; entry only supplies the captured text.
  * @param {unknown} chat - Live chat array.
- * @returns {string | null} Last chat text or null when empty.
  */
 function readChatTailAnchor(chat) {
     if (!Array.isArray(chat) || chat.length === 0) {
@@ -212,8 +207,7 @@ function readChatTailAnchor(chat) {
 }
 
 /**
- * @param {unknown} last - Last chat entry.
- * @returns {string} Raw anchor text.
+ * @param {unknown} last
  */
 function readAnchorText(last) {
     if (!last || typeof last !== 'object') {
@@ -259,7 +253,6 @@ export function captureOutgoingSnapshot(options = {}) {
 }
 /**
  * @param {Partial<ExtensionSettings>} settings - Effective settings.
- * @returns {{ enabled: boolean, stripChineseIdeographs: boolean, maskUserRoleAsAssistant: boolean, maskUserRoleMode: string | undefined, guardMaskMemory: boolean, guardMaskCotMode: string | undefined, guardMaskCotCount: number | undefined, guardMask: boolean }} Picked transform settings.
  */
 function pickSnapshotSettings(settings) {
     return {
@@ -269,7 +262,6 @@ function pickSnapshotSettings(settings) {
 }
 /**
  * @param {OutgoingSlotFacts | null} slotFacts - Committed writer facts.
- * @returns {string} Injection key or empty when missing.
  */
 function readSnapshotSlotKey(slotFacts) {
     return typeof slotFacts?.lastInjectionKey === 'string' ? slotFacts.lastInjectionKey : '';
@@ -279,7 +271,6 @@ function readSnapshotSlotKey(slotFacts) {
  * the viewer renders the wording.
  * @param {OutgoingCaptureSnapshot | null} captured - Facts at dry-run arrival.
  * @param {OutgoingCaptureSnapshot | null} current - Facts at transform time.
- * @returns {Array<OutgoingDivergence>} Changed categories.
  */
 export function deriveOutgoingDivergence(captured, current) {
     if (!isCaptureSnapshot(captured) || !isCaptureSnapshot(current)) {
@@ -319,7 +310,6 @@ function isCaptureSnapshot(snapshot) {
 /**
  * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
  * @param {OutgoingCaptureSnapshot} current - Transform facts.
- * @returns {Array<OutgoingDivergence>} Model diff.
  */
 function modelDivergence(captured, current) {
     return String(captured.modelName ?? '') === String(current.modelName ?? '')
@@ -329,7 +319,6 @@ function modelDivergence(captured, current) {
 /**
  * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
  * @param {OutgoingCaptureSnapshot} current - Transform facts.
- * @returns {Array<OutgoingDivergence>} Chat diff.
  */
 function chatDivergence(captured, current) {
     return String(captured.chatTailAnchor ?? '') === String(current.chatTailAnchor ?? '')
@@ -339,7 +328,6 @@ function chatDivergence(captured, current) {
 /**
  * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
  * @param {OutgoingCaptureSnapshot} current - Transform facts.
- * @returns {Array<OutgoingDivergence>} Settings diff.
  */
 function settingsDivergence(captured, current) {
     return JSON.stringify(captured.settings ?? {}) === JSON.stringify(current.settings ?? {})
@@ -349,7 +337,6 @@ function settingsDivergence(captured, current) {
 /**
  * @param {OutgoingCaptureSnapshot} captured - Arrival facts.
  * @param {OutgoingCaptureSnapshot} current - Transform facts.
- * @returns {Array<OutgoingDivergence>} Slot diff.
  */
 function slotDivergence(captured, current) {
     const sameKey = String(captured.slotKey ?? '') === String(current.slotKey ?? '');
@@ -396,7 +383,7 @@ function resolveSlotIdentity(messages, slotFacts, { resolvePage, settings } = {}
 /**
  * @param {OutgoingSlotFacts | null} slotFacts - Committed writer facts.
  * @param {Partial<ExtensionSettings> | undefined} settings - Effective settings.
- * @returns {{ kind: 'ok', text: string, role: unknown } | { kind: 'settled', slot: import('../core/outgoing-rewrite.js').OutgoingSlotIdentity }} Placement verdict.
+ * @returns {{ kind: 'ok', text: string, role: unknown } | { kind: 'settled', slot: import('../core/outgoing-rewrite.js').OutgoingSlotIdentity }}
  */
 function classifyPlacement(slotFacts, settings) {
     if (!settings?.enabled) {
@@ -421,7 +408,6 @@ function classifyPlacement(slotFacts, settings) {
  * @param {OutgoingSlotFacts} slotFacts - Committed writer facts.
  * @param {string} text - Committed slot text.
  * @param {unknown} position - Committed placement position.
- * @returns {boolean} Whether the facts declare an absent slot.
  */
 function isExplicitlyAbsent(slotFacts, text, position) {
     return (
@@ -435,7 +421,6 @@ function isExplicitlyAbsent(slotFacts, text, position) {
  * @param {OutgoingSlotFacts} slotFacts - Committed writer facts.
  * @param {string} text - Committed slot text.
  * @param {unknown} position - Committed placement position.
- * @returns {boolean} Whether the slot is absent.
  */
 function isAbsentPlacement(slotFacts, text, position) {
     const hasSlot =
@@ -499,7 +484,6 @@ function isPartsExpansion(expanded) {
  * @param {Array<Record<string, unknown>>} messages - Assembled prompt.
  * @param {string} text - Committed string text.
  * @param {string} expectedRole - Committed prompt role.
- * @returns {Array<Record<string, unknown>>} String matches.
  */
 function collectStringCandidates(messages, text, expectedRole) {
     return messages.filter((message) => isStringCandidate(message, text, expectedRole));
@@ -509,7 +493,6 @@ function collectStringCandidates(messages, text, expectedRole) {
  * @param {Array<Record<string, unknown>>} messages - Assembled prompt.
  * @param {Array<string | null>} expectedParts - Frozen expected part text.
  * @param {string} expectedRole - Committed prompt role.
- * @returns {Array<Record<string, unknown>>} Multipart matches.
  */
 function collectPartCandidates(messages, expectedParts, expectedRole) {
     return messages.filter((message) => isPartsCandidate(message, expectedParts, expectedRole));
@@ -589,7 +572,6 @@ function placedPartsSlot(message, expectedParts) {
 
 /**
  * @param {unknown} role - Committed numeric role.
- * @returns {string} Prompt role the slot ships as.
  */
 function roleString(role) {
     if (role === EXTENSION_PROMPT_ROLES.USER) {
@@ -605,7 +587,6 @@ function roleString(role) {
  * @param {unknown} message - Candidate prompt message.
  * @param {string} text - Committed string text.
  * @param {string} expectedRole - Committed prompt role.
- * @returns {boolean} Whether the message carries the exact committed string.
  */
 function isStringCandidate(message, text, expectedRole) {
     if (!message || typeof message !== 'object') {
@@ -619,7 +600,6 @@ function isStringCandidate(message, text, expectedRole) {
  * @param {unknown} message - Candidate prompt message.
  * @param {Array<string | null>} expectedParts - Frozen expected part text.
  * @param {string} expectedRole - Committed prompt role.
- * @returns {boolean} Whether the multipart structure matches the expansion.
  */
 function isPartsCandidate(message, expectedParts, expectedRole) {
     if (!message || typeof message !== 'object') {

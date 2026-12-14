@@ -17,7 +17,6 @@ import { getSummaryStoreMutationEpoch } from '../foundation/chat-store.js';
 /**
  * Get a best-effort stable identity for the active chat.
  * @param {object} ctx
- * @returns {string}
  */
 export function getChatIdentity(ctx) {
     const context =
@@ -52,7 +51,6 @@ function firstTruthy(values) {
  * @param {ChatMessage[]} chat
  * @param {number} startIdx
  * @param {number} endIdx
- * @returns {string}
  */
 export function fingerprintSourceRange(chat, startIdx, endIdx) {
     const messages = [];
@@ -76,7 +74,6 @@ export function fingerprintSourceRange(chat, startIdx, endIdx) {
  * @param {ChatMessage[]} p.chatRef - Chat array reference captured for later identity checks
  * @param {SummaryceptionStore} p.store
  * @param {object} p.ctx
- * @returns {{ chatId: string, chatRef: ChatMessage[], summaryStoreEpoch: number }}
  */
 export function buildSnapshotBasis({ chatRef, store, ctx }) {
     return {
@@ -90,7 +87,6 @@ export function buildSnapshotBasis({ chatRef, store, ctx }) {
  * Check whether the active chat still matches a captured snapshot.
  * @param {object} snapshot
  * @param {object} ctx
- * @returns {boolean}
  */
 function isSameChatSnapshot(snapshot, ctx) {
     const snap = /** @type {{ chatId?: unknown, chatRef?: unknown }} */ (snapshot);
@@ -102,7 +98,6 @@ function isSameChatSnapshot(snapshot, ctx) {
  * @param {object} snapshot
  * @param {object} ctx
  * @param {SummaryceptionStore} store
- * @returns {boolean}
  */
 export function isSnapshotStoreCurrent(snapshot, ctx, store) {
     if (!isSameChatSnapshot(snapshot, ctx)) {

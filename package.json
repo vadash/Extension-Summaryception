@@ -46,7 +46,6 @@
         "eslint": "^9.39.4",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-boundaries": "^6.0.2",
-        "eslint-plugin-jsdoc": "^50.8.0",
         "eslint-plugin-unicorn": "^65.0.0",
         "globals": "^17.7.0",
         "husky": "^9.1.7",

@@ -32,7 +32,6 @@ import { addBudgetStats, createBudgetStats } from './token-count.js';
 /**
  * Coerce a settings budget to a number, falling back to 0 when unset or invalid.
  * @param {unknown} value
- * @returns {number}
  */
 const toTokenBudget = (value) => Number(value) || 0;
 /**
@@ -125,7 +124,6 @@ export async function buildChatWindowPlan(
  * @param {number} readiness.sourceStartIdx
  * @param {number} readiness.verbatimStartIdx
  * @param {number} readiness.minSummaryTurns
- * @returns {boolean}
  */
 function isAutomaticBatchReady({
     latestEntry,
@@ -153,7 +151,6 @@ function isAutomaticBatchReady({
  * @param {number} sourceStartIdx
  * @param {number} verbatimStartIdx
  * @param {number} firstTurnIndex
- * @returns {boolean}
  */
 function isClosedSegment(preservedIndices, sourceStartIdx, verbatimStartIdx, firstTurnIndex) {
     for (const index of preservedIndices) {
@@ -172,7 +169,6 @@ function isClosedSegment(preservedIndices, sourceStartIdx, verbatimStartIdx, fir
  * @param {number} liveTokens - Live window text tokens.
  * @param {{ overCap: boolean, imageTokens: number, heldTokens: number }} rawBilling - Sealed raw spend.
  * @param {number} bucketTokens - Combined verbatim and queued budget.
- * @returns {boolean} Whether summarization should run.
  */
 function exceedsTriggerBudget(liveTokens, rawBilling, bucketTokens) {
     const tailTokens = Math.max(0, liveTokens - rawBilling.heldTokens);
@@ -188,7 +184,6 @@ function exceedsTriggerBudget(liveTokens, rawBilling, bucketTokens) {
  * saving. Off or unsealed regions spend nothing.
  * @param {ExtensionSettings} settings - Settings carrying the frozen-raw toggle and budgets.
  * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
- * @returns {{ overCap: boolean, imageTokens: number, heldTokens: number }}
  */
 export function readSealedRawBilling(settings, sealedPlans = null) {
     const noSpend = { overCap: false, imageTokens: 0, heldTokens: 0 };
@@ -221,7 +216,6 @@ export function readSealedRawBilling(settings, sealedPlans = null) {
  * @param {SummaryceptionStore} store
  * @param {number} boundary
  * @param {Set<number>} preservedIndices
- * @returns {number}
  */
 function findSourceStartIdx(chat, store, boundary, preservedIndices) {
     const firstTurn = getAssistantTurns(chat, store).find((turn) => turn.index > boundary);
@@ -282,7 +276,6 @@ const VERBATIM_CUT_MARGIN = 0.1;
  * @param {LiveEntry[]} entries
  * @param {number} budget
  * @param {number} fallback
- * @returns {number}
  */
 function findVerbatimStart(entries, budget, fallback) {
     const cutTarget = budget * (1 - VERBATIM_CUT_MARGIN);

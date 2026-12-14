@@ -73,7 +73,6 @@ import { formatMicroficheMemory, formatMicroficheRaw } from './microfiche-policy
  * The bare memory body handed to the summarizer as context: snippet-only text
  * in global source order with the same anchors as the injection, never template-wrapped.
  * @param {Array<Array<{ text: string }>>} layers
- * @returns {string}
  */
 export function buildMemoryBody(layers) {
     return buildMemoryInjectionParts(layers).memoryText;
@@ -129,7 +128,6 @@ export function buildInjection(
  * @param {ExtensionSettings} settings
  * @param {boolean} masked
  * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} plans
- * @returns {string}
  */
 function renderMemoryText(body, settings, masked, plans) {
     const mask = (text) => (masked ? maskGuardText(text) : text);
@@ -156,7 +154,6 @@ function renderMemoryText(body, settings, masked, plans) {
  * @param {ExtensionSettings} settings
  * @param {{ imageBudget?: unknown } | null} host
  * @param {{ entries?: Array<{ kind: 'snippet' | 'preserved', text: string }>, maskMemory?: boolean, rawTexts?: unknown }} options
- * @returns {{ microfiche: import('./microfiche-policy.js').MicrofichePlan | null, microficheRaw: import('./microfiche-policy.js').MicroficheRawPlan | null }}
  */
 function resolveInjectionPlans(sealedPlans, settings, host, options) {
     if (sealedPlans !== undefined) {
@@ -169,7 +166,6 @@ function resolveInjectionPlans(sealedPlans, settings, host, options) {
  * @param {ExtensionSettings} settings
  * @param {{ imageBudget?: unknown } | null} host
  * @param {{ entries?: Array<{ kind: 'snippet' | 'preserved', text: string }>, maskMemory?: boolean, rawTexts?: unknown }} options
- * @returns {{ microfiche: import('./microfiche-policy.js').MicrofichePlan | null, microficheRaw: import('./microfiche-policy.js').MicroficheRawPlan | null }}
  */
 function buildMicroficheSplit(
     settings,
@@ -212,7 +208,6 @@ function buildMemoryPlanEntry(entries, settings, host, maskMemory) {
 
 /**
  * @param {unknown} rawTexts - Frozen raw-chat slice, oldest first.
- * @returns {string[]} String slice in place order.
  */
 function normalizeRawTexts(rawTexts) {
     if (!Array.isArray(rawTexts)) {
@@ -308,7 +303,6 @@ export function buildMemoryInjectionParts(layers, { chat = null, preservedMessag
  * @param {{ memoryText?: string, snippetText?: string }} injectionParts - Injection parts carrying the memory body.
  * @param {{ injectionTemplate?: string }} [settings] - Settings carrying the wrapper template.
  * @param {{ emptyFallback?: string }} [options] - Text used when the memory body is empty.
- * @returns {string}
  */
 export function renderInjectionTemplate(injectionParts, settings, { emptyFallback = '' } = {}) {
     let first = true;
@@ -337,7 +331,6 @@ function resolveSourceChat(chat) {
 /**
  * @param {Array<Array<{ text: string }>>} layers
  * @param {Map<string, number>} messageIndices
- * @returns {MemorySnippetEntry[]}
  */
 function collectSnippetEntries(layers, messageIndices) {
     /** @type {MemorySnippetEntry[]} */
@@ -370,7 +363,6 @@ function collectSnippetEntries(layers, messageIndices) {
 /**
  * @param {{ text: string, sourceMessageIds?: string[], currentDateTime?: string }} snippet
  * @param {Map<string, number>} messageIndices
- * @returns {{ text: string, indices: number[] }}
  */
 function formatSnippetEntry(snippet, messageIndices) {
     const indices = (Array.isArray(snippet?.sourceMessageIds) ? snippet.sourceMessageIds : [])
@@ -388,7 +380,6 @@ function formatSnippetEntry(snippet, messageIndices) {
 /**
  * @param {Map<string, number>} messageIndices
  * @param {SummaryceptionPreservedMessage[] | null | undefined} preservedMessages
- * @returns {MemoryPreservedEntry[]}
  */
 function collectPreservedEntries(messageIndices, preservedMessages) {
     /** @type {MemoryPreservedEntry[]} */
@@ -416,7 +407,6 @@ function formatPreservedBlock(record, index) {
 /**
  * @param {MemorySnippetEntry[]} snippetEntries
  * @param {MemoryPreservedEntry[]} preservedEntries
- * @returns {Array<MemorySnippetEntry | MemoryPreservedEntry>}
  */
 function orderMemoryEntries(snippetEntries, preservedEntries) {
     const snippets = snippetEntries.slice().sort((left, right) => {
@@ -475,7 +465,6 @@ function orderMemoryEntries(snippetEntries, preservedEntries) {
 /**
  * @param {Array<Array<{ text: string }>>} layers
  * @param {Map<string, number>} messageIndices
- * @returns {Array<{ layerIndex: number, text: string }>}
  */
 function collectChronologyParts(layers, messageIndices) {
     const parts = [];
@@ -536,7 +525,6 @@ function buildWrapperPart(total, countedParts) {
 /**
  * @param {MemoryInjectionTokenPart[]} parts
  * @param {number} totalCount
- * @returns {MemoryInjectionTokenPart[]}
  */
 function alignPartsToTotal(parts, totalCount) {
     const excess = sumPartCounts(parts) - totalCount;
@@ -556,7 +544,6 @@ function alignPartsToTotal(parts, totalCount) {
 
 /**
  * @param {MemoryInjectionTokenPart[]} parts
- * @returns {number}
  */
 function sumPartCounts(parts) {
     return parts.reduce((sum, part) => sum + part.count, 0);

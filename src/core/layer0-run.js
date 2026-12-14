@@ -137,7 +137,6 @@ function verdictFor(status) {
  * hard boundaries, so a stale or discontinuous plan cannot leap across one.
  * @param {import('./summarization-routes.js').SummaryRoutePlan} routePlan
  * @param {{ boundary: number, batch: import('./chatutils.js').AssistantTurn[], chat: ChatMessage[], store: SummaryceptionStore }} context
- * @returns {{ startIdx: number, endIdx: number } | null}
  */
 function resolvePassage(routePlan, { boundary, batch, chat, store }) {
     if (routePlan?.commitMode === SUMMARY_COMMIT_MODES.ATOMIC_PARTITIONS) {
@@ -177,7 +176,6 @@ function resolvePassage(routePlan, { boundary, batch, chat, store }) {
  * @param {import('./chatutils.js').AssistantTurn[]} range.batch
  * @param {number} range.startIdx
  * @param {number} range.endIdx
- * @returns {{ startIdx: number, endIdx: number } | null}
  */
 function buildContiguousPassage(
     chat,
@@ -228,7 +226,6 @@ async function commitLayer0({ kind, entry, notify, progress, gate }) {
 
 /**
  * @param {import('./summarization-routes.js').SummaryRoutePlan} routePlan
- * @returns {string}
  */
 function commitKindFor(routePlan) {
     return routePlan?.commitMode === SUMMARY_COMMIT_MODES.ATOMIC_PARTITIONS
@@ -242,7 +239,6 @@ function commitKindFor(routePlan) {
  * @param {number} boundaryIndex
  * @param {import('./notify.js').NotifyAdapter | undefined} notify - Notify adapter threaded to ghosting progress events
  * @param {import('./foreground-gate.js').ForegroundGate} gate
- * @returns {Promise<void>}
  */
 async function repairGhosting(turns, boundaryIndex, notify, gate) {
     info('All planned turns are already summarized; repairing ghosting...');
@@ -261,7 +257,6 @@ async function repairGhosting(turns, boundaryIndex, notify, gate) {
  * @param {import('./notify.js').NotifyAdapter | undefined} notify
  * @param {unknown} progress - Progress handle, or null before the first validation
  * @param {string} kind - Terminal event kind from BATCH_PROGRESS
- * @returns {void}
  */
 function closeBatchProgress(notify, progress, kind) {
     if (notify && progress) {
@@ -369,7 +364,6 @@ async function runPassage({ chat, store, passage, contextText, notify, progress,
 
 /**
  * @param {import('./summarizer-snapshot.js').SummarizationJobSnapshot} snapshot
- * @returns {void}
  */
 function tracePassageTokens(snapshot) {
     if (!isTraceEnabled()) {
@@ -431,7 +425,6 @@ async function captureLayer0Snapshot({ chat, store, passageStart, endIdx, contex
  * @param {{snapshot: import('./summarizer-snapshot.js').SummarizationJobSnapshot, snippet: SummaryceptionSnippet}} p.entry
  * @param {import('./notify.js').NotifyAdapter} [p.notify] - Notify adapter threaded to ghosting
  * @param {import('./foreground-gate.js').ForegroundGate} p.gate - Foreground Gate the Ghosting step defers a hide through.
- * @returns {Promise<boolean>}
  */
 async function commitLayer0Snippet({ entry: { snapshot, snippet }, notify, gate }) {
     if (!isLayer0SnapshotValid(snapshot)) {
@@ -475,7 +468,6 @@ function buildLayer0Snippet(snapshot, summary) {
 /**
  * Revalidate the active chat and store before committing an LLM result.
  * @param {import('./summarizer-snapshot.js').SummarizationJobSnapshot} snapshot
- * @returns {boolean}
  */
 function isLayer0SnapshotValid(snapshot) {
     const ctx = getContext();
@@ -491,7 +483,6 @@ function isLayer0SnapshotValid(snapshot) {
 /**
  * @param {number} batchEndIdx - Last assistant turn in the batch
  * @param {number | undefined} sourceEndIdx - Optional forced source endpoint
- * @returns {number}
  */
 function getSourceEndIdx(batchEndIdx, sourceEndIdx) {
     if (
@@ -506,7 +497,6 @@ function getSourceEndIdx(batchEndIdx, sourceEndIdx) {
 
 /**
  * @param {object} store
- * @returns {void}
  */
 function ensureLayer0(store) {
     if (!store.layers[0]) {

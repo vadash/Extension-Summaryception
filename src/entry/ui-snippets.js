@@ -35,7 +35,6 @@ let usageLedger = null;
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} options.queue - Summarizer Queue regeneration leases.
  * @param {import('../core/summarizer-request.js').SummarizerDispatch} options.dispatch - Summarizer Dispatch regeneration requests go through.
  * @param {import('../core/summarizer-usage.js').UsageLedger} options.usage - Usage Ledger regeneration calls record into.
- * @returns {void}
  */
 export function initSnippetBrowser({ notify, gate, queue, dispatch, usage }) {
     notifyAdapter = notify;
@@ -73,7 +72,6 @@ const SNIPPET_BROWSER_EVENT_NS = '.summaryceptionSnippetBrowser';
 
 /**
  * The renderer matches rows by stable keys, so focus and scroll position survive re-renders.
- * @returns {void}
  */
 export function updateSnippetBrowser() {
     if (
@@ -110,7 +108,6 @@ function buildSnippetBrowserViewModel(store) {
 /**
  * @param {number} layerIndex
  * @param {number} snippetIndex
- * @returns {string}
  */
 function getSnippetBrowserRowKey(layerIndex, snippetIndex) {
     return `snippet:${layerIndex}:${snippetIndex}`;

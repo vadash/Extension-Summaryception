@@ -20,7 +20,6 @@ import { bindDataSettingElements, bindElementSetting, readString } from './ui-bi
  * slot does not declare stays null, so the sync pass never probes a selector
  * that matches nothing.
  * @param {ConnectionRoutePanel} panel
- * @returns {{ source: string, profile: string, profilePanel: string, responseLengthRow: string | null, timeoutRow: string | null, responseLengthInput: string | null }}
  */
 function routePanelSelectors(panel) {
     const ids = getRoutePanelIds(panel);
@@ -35,9 +34,6 @@ function routePanelSelectors(panel) {
     };
 }
 
-/**
- * @returns {void}
- */
 export function initConnectionUI() {
     const settings = getSettings();
 
@@ -49,7 +45,6 @@ export function initConnectionUI() {
 /**
  * Bind every route's source and profile selects, one owner per control.
  * @param {ReturnType<typeof getSettings>} settings
- * @returns {void}
  */
 function bindConnectionRoutes(settings) {
     for (const { route, panel } of getRoutePanels()) {
@@ -63,7 +58,6 @@ function bindConnectionRoutes(settings) {
  * @param {ReturnType<typeof getSettings>} settings
  * @param {ConnectionRoute} route
  * @param {string} selector
- * @returns {void}
  */
 function bindRouteSource(settings, route, selector) {
     const $source = $(selector);
@@ -83,7 +77,6 @@ function bindRouteSource(settings, route, selector) {
  * @param {ReturnType<typeof getSettings>} settings
  * @param {ConnectionRoute} route
  * @param {string} selector
- * @returns {void}
  */
 function bindRouteProfile(settings, route, selector) {
     const $profile = $(selector);
@@ -101,7 +94,6 @@ function bindRouteProfile(settings, route, selector) {
 /**
  * Bind the route response-length inputs, the plain data-bound settings the
  * route cards carry.
- * @returns {void}
  */
 function bindConnectionInputs() {
     bindDataSettingElements(buildConnectionInputSelector(), {
@@ -109,9 +101,6 @@ function bindConnectionInputs() {
     });
 }
 
-/**
- * @returns {string}
- */
 function buildConnectionInputSelector() {
     const selectors = getRoutePanels()
         .map(({ panel }) => routePanelSelectors(panel).responseLengthInput)
@@ -123,7 +112,6 @@ function buildConnectionInputSelector() {
  * Sync every route card from the settings object: the profile panel shows for a
  * profile source, and a separated route also shows the rows its slots declare.
  * @param {ReturnType<typeof getSettings>} s
- * @returns {void}
  */
 export function syncConnectionPanels(s) {
     for (const route of Object.values(CONNECTION_ROUTES)) {
@@ -138,7 +126,6 @@ export function syncConnectionPanels(s) {
  * @param {{ profilePanel: string, responseLengthRow: string | null, timeoutRow: string | null }} selectors
  * @param {unknown} source - The route's stored source value.
  * @param {boolean} separated - Whether the source runs the route's own connection.
- * @returns {void}
  */
 function syncRoutePanel(selectors, source, separated) {
     $(selectors.profilePanel).toggle(source === 'profile');

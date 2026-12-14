@@ -30,7 +30,6 @@ const MIN_OUTPUT_CHARS_FOR_SUBSTANTIAL_SOURCE = 150;
  * policy, so this module never reads the settings store.
  * @param {string} raw
  * @param {import('./call-profile.js').CallProfilePolicy} [policy] - Frozen policy resolved at dispatch
- * @returns {string}
  */
 function cleanSummarizerOutput(raw, policy) {
     let text = raw;
@@ -85,7 +84,6 @@ function cleanSummarizerOutput(raw, policy) {
 /**
  * @param {string} cleanedResult - Output after standard artifact cleanup
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {{ text: string, error: (Error & { retryable?: boolean }) | null, percent: string | null, repairFeedback: string }}
  */
 function applyChineseOutputPolicy(cleanedResult, profile) {
     if (!profile?.policy?.stripChineseIdeographs) {
@@ -151,7 +149,6 @@ function validateSummarizerOutputIntegrity(text, profile) {
 
 /**
  * @param {string} output - Cleaned summarizer output
- * @returns {string} Empty string without a marker, the rejection reason otherwise
  */
 function declinedRejection(output) {
     const declinedReason = extractDeclinedReason(output);
@@ -166,7 +163,6 @@ function declinedRejection(output) {
 /**
  * @param {string} output - Cleaned summarizer output
  * @param {number} sourceTokens - Source token count from the call's provenance
- * @returns {string} Empty string when the draft passes, the rejection reason otherwise
  */
 function tooShortRejection(output, sourceTokens) {
     if (sourceTokens <= SUBSTANTIAL_SOURCE_TOKEN_THRESHOLD || !isOutputTooShortForSource(output)) {
@@ -185,7 +181,6 @@ function tooShortRejection(output, sourceTokens) {
  * passage-shape signal for the layer0 family on a substantial source.
  * @param {string} output - Cleaned summarizer output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {string} Empty string when the draft passes, a rejection reason otherwise
  */
 function compressionPolicyRejection(output, profile) {
     if (profile?.policy?.sizeGuard) {
@@ -214,7 +209,6 @@ function compressionPolicyRejection(output, profile) {
 
 /**
  * @param {string} output - Cleaned summarizer output
- * @returns {string}
  */
 function narrativeBodyOf(output) {
     const envelope = parseNarrativeEnvelope(output);
@@ -227,7 +221,6 @@ function narrativeBodyOf(output) {
  * itself is a meta-describing Refusal.
  * @param {string} output - Cleaned summarizer output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {string} Empty string when the draft passes, a rejection reason otherwise
  */
 function findPassageShapeRejection(output, profile) {
     const sourceTokens = getSourceTokenCount(profile?.provenance);
@@ -248,8 +241,7 @@ function findPassageShapeRejection(output, profile) {
 }
 
 /**
- * @param {string} text - Text to inspect
- * @returns {{ chineseIdeographs: number, visibleCharacters: number, ratio: number }}
+ * @param {string} text
  */
 function getChineseIdeographStats(text) {
     const source = String(text || '');
@@ -367,7 +359,6 @@ export async function processSummarizerResponse(rawResult, profile, notify = sil
  * UI side effects.
  * @param {string | null} percent
  * @param {import('./notify.js').NotifyAdapter} notify - Notify adapter threaded from the response processing
- * @returns {void}
  */
 function notifyLanguageMixRejection(percent, notify) {
     const displayPercent = percent || '?';

@@ -152,7 +152,6 @@ export async function buildSummarizerPipelineInput({
 /**
  * @param {string} storyTxt - Story text
  * @param {string} contextStr - Context text
- * @returns {Promise<void>}
  */
 export async function traceSummarizerInputTokens(storyTxt, contextStr) {
     if (!isTraceEnabled()) {
@@ -211,7 +210,6 @@ function hasSourceTokenMetadata(metadata = {}) {
  * replaced, because user templates may repeat one.
  * @param {string} template
  * @param {{ storyTxt: string, contextStr: string }} values
- * @returns {string}
  */
 function substitutePlaceholders(template, { storyTxt, contextStr }) {
     return template
@@ -226,7 +224,6 @@ function substitutePlaceholders(template, { storyTxt, contextStr }) {
  * @param {string} template
  * @param {ExtensionSettings} settings
  * @param {import('./call-profile.js').CallProfile} profile
- * @returns {string}
  */
 function buildPayloadMessage(template, settings, profile) {
     const fragments = buildCompressionPayloadFragments(settings, profile);
@@ -239,7 +236,6 @@ function buildPayloadMessage(template, settings, profile) {
  * @param {string} body
  * @param {ExtensionSettings} settings
  * @param {import('./call-profile.js').CallProfile} profile
- * @returns {string}
  */
 function buildRecallMessage(body, settings, profile) {
     return buildRecallBlock({

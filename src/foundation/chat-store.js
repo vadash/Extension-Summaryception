@@ -28,7 +28,6 @@ export function getChatStore() {
 
 /**
  * Reads the store first so the persisted metadata keeps the repaired shape.
- * @returns {Promise<void>}
  */
 export async function saveChatStore() {
     normalizeChatStore(getChatStore());
@@ -37,7 +36,6 @@ export async function saveChatStore() {
 
 /**
  * @param {SummaryceptionStore} store
- * @returns {number}
  */
 export function getSummaryStoreMutationEpoch(store) {
     return normalizeMutationEpoch(store?.mutationEpoch);
@@ -46,7 +44,6 @@ export function getSummaryStoreMutationEpoch(store) {
 /**
  * Advance the summary-store mutation epoch after any store mutation.
  * @param {SummaryceptionStore} store
- * @returns {number}
  */
 export function bumpSummaryStoreMutationEpoch(store) {
     store.mutationEpoch = getSummaryStoreMutationEpoch(store) + 1;
@@ -69,7 +66,6 @@ export function normalizeChatStore(store) {
 /**
  * Normalize layer arrays and drop malformed snippets.
  * @param {unknown} layers
- * @returns {Array<Array<SummaryceptionSnippet>>}
  */
 function normalizeLayers(layers) {
     if (!Array.isArray(layers)) {
@@ -96,7 +92,6 @@ function createDefaultChatStore() {
  * Drop malformed Preserved Messages and keep the first record for each stable
  * message identity. Approved bodies and handoff state are immutable records.
  * @param {unknown} value
- * @returns {SummaryceptionPreservedMessage[]}
  */
 export function normalizePreservedMessages(value) {
     if (!Array.isArray(value)) {
@@ -161,7 +156,6 @@ function normalizeSnippet(snippet) {
 
 /**
  * @param {unknown} value
- * @returns {number}
  */
 function normalizeMutationEpoch(value) {
     if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isInteger(value)) {

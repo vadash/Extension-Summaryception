@@ -30,7 +30,6 @@ export class ConnectionError extends Error {
  * Detect an authentication failure (401 status or auth-related message text).
  * @param {string} msg - The error message
  * @param {number | null} status - The extracted HTTP status, or null
- * @returns {boolean}
  */
 function isAuthFailure(msg, status) {
     return status === 401 || msg.includes('401') || msg.toLowerCase().includes('unauthorized');
@@ -40,7 +39,6 @@ function isAuthFailure(msg, status) {
  * Detect connection-level failures that a retry cannot fix. The route skips
  * its remaining retries and starts fallback.
  * @param {Error & { message?: string, name?: string }} error
- * @returns {boolean}
  */
 export function isHardNetworkError(error) {
     const msg = (error?.message || '').toLowerCase();
@@ -107,7 +105,6 @@ export function wrapConnectionError(
 /**
  * Extract text from common chat-completion response wrappers.
  * @param {unknown} responseObj
- * @returns {string|null}
  */
 export function tryExtractChatContent(responseObj) {
     if (responseObj === null || responseObj === undefined || typeof responseObj !== 'object') {
@@ -138,7 +135,6 @@ export function tryExtractChatContent(responseObj) {
 
 /**
  * @param {unknown} value
- * @returns {string|null}
  */
 function extractContentProperty(value) {
     if (!value || typeof value !== 'object') {
@@ -215,7 +211,6 @@ export async function sendViaDefault(systemPrompt, userPrompt, responseLength, r
  * call family carries one.
  * @param {string} userPrompt
  * @param {string} [recall]
- * @returns {Array<{ role: 'user', content: string }>}
  */
 function buildRequestMessages(userPrompt, recall) {
     /** @type {Array<{ role: 'user', content: string }>} */
@@ -257,7 +252,7 @@ export const ProfileProvider = {
 /**
  * Uses ST's ConnectionManagerRequestService to send a request via a saved profile.
  * @param {ProfileRequestParams} params
- * @returns {Promise<string>} The generated response content
+ * @returns {Promise<string>}
  */
 export async function sendViaProfile({
     profileId,
@@ -338,7 +333,6 @@ function getProfileRequestService() {
 
 /**
  * @param {ConnectionProfileResponse} obj
- * @returns {string|null} The data string, or null if absent
  */
 function extractDataField(obj) {
     if (obj.data === null || obj.data === undefined) {
@@ -353,8 +347,7 @@ function extractDataField(obj) {
 
 /**
  * Parse the various possible return types from ConnectionManagerRequestService.sendRequest.
- * @param {unknown} raw - The raw response from sendRequest
- * @returns {string} The extracted content string
+ * @param {unknown} raw
  * @throws {ConnectionError} If the response type is unexpected or invalid
  */
 function parseProfileResponse(raw) {
@@ -400,7 +393,7 @@ function parseProfileResponse(raw) {
  * @param {object} params
  * @param {unknown} params.error - The original error
  * @param {string} params.profileId - The profile ID
- * @returns {never} Always throws
+ * @returns {never}
  */
 function handleProfileRequestError({ error, profileId }) {
     if (error instanceof ConnectionError) {
@@ -433,7 +426,6 @@ export const providers = Object.freeze({
 /**
  * Send a summarization request over the given resolved connection route.
  * @param {SummarizerProviderRequest} request
- * @returns {Promise<string>} The generated response text
  * @throws {ConnectionError|Error} If the request fails
  */
 export async function sendSummarizerRequest({
@@ -457,7 +449,6 @@ export async function sendSummarizerRequest({
  * The capability comes from the adapter registry; an unknown source counts
  * as uncancellable.
  * @param {ExtensionSettings} effectiveSettings - Route-resolved connection settings
- * @returns {boolean}
  */
 export function isCancellableConnection(effectiveSettings) {
     return providers[effectiveSettings?.connectionSource]?.cancellable === true;
@@ -467,7 +458,6 @@ export function isCancellableConnection(effectiveSettings) {
  * Populate a <select> element with connection profiles using ST's built-in handler.
  * @param {HTMLSelectElement} selectElement - The dropdown to populate
  * @param {string} currentValue - The currently selected profile ID
- * @returns {boolean} Whether population succeeded
  */
 export function populateProfileDropdown(
     /** @type {HTMLSelectElement} */ selectElement,

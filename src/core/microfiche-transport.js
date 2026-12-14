@@ -48,7 +48,6 @@ export function resolveMicroficheRegion(region) {
  * Format the text-only slot marker for one microfiche page.
  * @param {number} pageIndex - Zero-based page index.
  * @param {MicroficheRegion} [region] - Page region; memory by default.
- * @returns {string} Single-line namespaced marker.
  */
 export function formatMicroficheMarker(pageIndex, region = 'memory') {
     return formatRegionMarker(pageIndex, region);
@@ -58,7 +57,6 @@ export function formatMicroficheMarker(pageIndex, region = 'memory') {
  * Format the text-only slot marker for one frozen raw-chat page. The `:raw`
  * suffix keeps its index namespace apart from memory pages.
  * @param {number} pageIndex - Zero-based page index.
- * @returns {string} Single-line namespaced marker.
  */
 export function formatMicroficheRawMarker(pageIndex) {
     return formatRegionMarker(pageIndex, 'raw');
@@ -67,7 +65,6 @@ export function formatMicroficheRawMarker(pageIndex) {
 /**
  * @param {number} pageIndex - Zero-based page index.
  * @param {MicroficheRegion} region - Page region the marker names.
- * @returns {string} Single-line namespaced marker.
  */
 function formatRegionMarker(pageIndex, region) {
     validatePageIndex(pageIndex);
@@ -77,7 +74,6 @@ function formatRegionMarker(pageIndex, region) {
 /**
  * List every marker in the text with its region.
  * @param {unknown} text - Candidate slot text.
- * @returns {MicroficheMarker[]} Markers in encounter order.
  */
 export function extractMicroficheMarkers(text) {
     if (typeof text !== 'string') {
@@ -96,7 +92,6 @@ export function extractMicroficheMarkers(text) {
 
 /**
  * @param {number} pageIndex - Candidate page index.
- * @returns {void}
  */
 function validatePageIndex(pageIndex) {
     if (!Number.isSafeInteger(pageIndex) || pageIndex < 0) {
@@ -115,7 +110,6 @@ function validatePageIndex(pageIndex) {
  * keeps its old contract.
  * @param {unknown} content - String or OpenAI-style part array.
  * @param {(index: number, region?: MicroficheRegion) => ({ dataUrl: string, text: string } | undefined)} [resolvePage] - Page reader.
- * @returns {{ content: unknown, swapped: number }} Expanded content and swap count.
  */
 export function expandMicroficheContent(content, resolvePage = () => undefined) {
     if (typeof content === 'string') {
@@ -134,7 +128,6 @@ export function expandMicroficheContent(content, resolvePage = () => undefined) 
  * chronological order the model must receive.
  * @param {Array<Record<string, unknown>>} chat - Mutable prompt-ready chat.
  * @param {(index: number, region?: MicroficheRegion) => ({ dataUrl: string, text: string } | undefined)} [resolvePage] - Page reader.
- * @returns {number} Resolved marker count; 0 leaves the payload untouched.
  */
 export function expandMicrofichePromptChat(chat, resolvePage = () => undefined) {
     if (!Array.isArray(chat) || !chat.every(isPlainObject)) {
@@ -154,7 +147,6 @@ export function expandMicrofichePromptChat(chat, resolvePage = () => undefined) 
 /**
  * @param {string} text
  * @param {(index: number, region?: MicroficheRegion) => ({ dataUrl: string, text: string } | undefined)} resolvePage
- * @returns {{ content: unknown, swapped: number }}
  */
 function expandStringContent(text, resolvePage) {
     const parts = [];
@@ -186,7 +178,6 @@ function expandStringContent(text, resolvePage) {
 /**
  * @param {unknown[]} content
  * @param {(index: number, region?: MicroficheRegion) => ({ dataUrl: string, text: string } | undefined)} resolvePage
- * @returns {{ content: unknown, swapped: number }}
  */
 function expandArrayContent(content, resolvePage) {
     const parts = [];
@@ -208,7 +199,6 @@ function expandArrayContent(content, resolvePage) {
 /**
  * @param {Array<Record<string, unknown>>} parts
  * @param {string} text
- * @returns {void}
  */
 function pushTextPart(parts, text) {
     if (text !== '') {

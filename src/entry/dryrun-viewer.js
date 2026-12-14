@@ -83,7 +83,6 @@ let viewerDeps = null;
  * has no independent trigger: both the slash command and the Status button
  * call the same capture path through this module.
  * @param {DryRunViewerDeps} deps - Gate, queue, page reader, and optional seams.
- * @returns {void}
  */
 export function initDryRunViewer(deps) {
     viewerDeps = { warmPages: () => refreshInjection(), ...deps };
@@ -92,7 +91,6 @@ export function initDryRunViewer(deps) {
 /**
  * Deep-clone the captured chat so nothing downstream can touch the host payload.
  * @param {unknown[]} chat - Captured chat array.
- * @returns {unknown[]} Independent copy.
  */
 function cloneChat(chat) {
     if (typeof globalThis.structuredClone === 'function') {
@@ -104,7 +102,6 @@ function cloneChat(chat) {
 /**
  * Every text fragment a message's content carries, in order.
  * @param {unknown} content - Message content.
- * @returns {string[]} Text fragments.
  */
 function contentTexts(content) {
     if (typeof content === 'string') {
@@ -127,7 +124,6 @@ function contentTexts(content) {
  * while leaving the literal marker text in place. Raw labels carry the `:raw`
  * suffix because raw page 0 and memory page 0 are different pages.
  * @param {unknown[]} chat - Expanded chat.
- * @returns {(number | string)[]} Unresolved page labels in encounter order.
  */
 function collectUnresolvedMarkers(chat) {
     const found = new Set();
@@ -178,7 +174,6 @@ export function expandCapturedChat(chat, resolvePage) {
  * @param {import('./outgoing-context.js').OutgoingContextWriter | null} writer - Shared writer.
  * @param {ExtensionSettings} settings - Effective settings at transform time.
  * @param {Partial<import('./outgoing-context.js').OutgoingContextOptions>} [overrides] - Fact overrides; tests stay host-free.
- * @returns {{ slotStatus: string, staleReason: string | null }} Shared rewrite result.
  */
 export function applyOutgoingRewriteToPreview(chat, writer, settings, overrides = {}) {
     try {
@@ -202,7 +197,6 @@ export function applyOutgoingRewriteToPreview(chat, writer, settings, overrides 
  * SillyTavern skips `squashSystemMessages` for dry runs, so the capture shows
  * more system blocks than the model receives.
  * @param {unknown[]} chat - Expanded chat.
- * @returns {number} Count of adjacent unnamed system pairs.
  */
 function countUnsquashedSystems(chat) {
     let pairs = 0;
@@ -221,7 +215,6 @@ function countUnsquashedSystems(chat) {
 
 /**
  * @param {unknown[]} chat - Expanded chat.
- * @returns {number} Image parts in the clone.
  */
 function countImageParts(chat) {
     let images = 0;
@@ -241,7 +234,6 @@ function countImageParts(chat) {
 
 /**
  * @param {unknown} value - Candidate value.
- * @returns {number} UTF-8 byte length of its JSON form.
  */
 function jsonByteLength(value) {
     const text = JSON.stringify(value) ?? '';
@@ -301,7 +293,6 @@ export function describeDryRunPrompt({
 
 /**
  * @param {number} bytes - Byte count.
- * @returns {string} Compact size label.
  */
 function formatBytes(bytes) {
     if (bytes < 1024) {
@@ -399,7 +390,7 @@ function buildMessageBlock(message, index) {
 }
 
 /**
- * @param {string} text - Text fragment.
+ * @param {string} text
  * @param {number} index - Text part index within the message.
  * @returns {object} jQuery `<details>` element.
  */
@@ -434,7 +425,6 @@ function buildImagePart(url) {
 
 /**
  * @param {{ kind: string, count?: number }} divergence - Structured divergence.
- * @returns {string} User-facing note.
  */
 function divergenceText(divergence) {
     if (divergence.kind === 'unsquashed-systems') {
@@ -465,7 +455,7 @@ function divergenceText(divergence) {
 }
 
 /**
- * @param {DryRunPromptView} view - View model.
+ * @param {DryRunPromptView} view
  * @returns {object} jQuery root element.
  */
 function buildDryRunView(view) {
@@ -555,7 +545,6 @@ function buildDryRunView(view) {
  * Copy exactly the captured chat array as JSON. Header metadata never leaves
  * the screen.
  * @param {unknown[]} chat - Expanded captured chat.
- * @returns {Promise<string>} The copied JSON text.
  */
 export async function copyPromptChat(chat) {
     const payload = JSON.stringify(chat);
@@ -576,7 +565,6 @@ export async function copyPromptChat(chat) {
 /**
  * Legacy clipboard fallback for browsers without the async API.
  * @param {string} payload - Text to copy.
- * @returns {void}
  */
 function copyWithTextarea(payload) {
     try {
@@ -662,9 +650,8 @@ export async function captureHostDryRun({ trigger, timeoutMs = CAPTURE_TIMEOUT_M
 /**
  * Show the read-only prompt modal through the host Popup, or the injected
  * renderer in tests.
- * @param {DryRunPromptView} view - View model.
+ * @param {DryRunPromptView} view
  * @param {DryRunViewerDeps} deps - Capture deps.
- * @returns {Promise<void>}
  */
 async function showDryRunView(view, deps) {
     if (typeof deps.showView === 'function') {
@@ -692,7 +679,6 @@ async function showDryRunView(view, deps) {
 
 /**
  * Shared capture path behind the slash command and the Status button.
- * @returns {Promise<void>}
  */
 export async function openDryRunPreview() {
     const deps = viewerDeps;
@@ -727,7 +713,6 @@ export async function openDryRunPreview() {
  * Gate the preview behind the host API and live work. True means the caller
  * returns early; each refusal tells the user why.
  * @param {DryRunViewerDeps} deps - Capture dependencies.
- * @returns {boolean} Whether the preview refuses to run.
  */
 function previewBlocked(deps) {
     if (getMainApi() !== CHAT_COMPLETION_API) {
@@ -747,7 +732,6 @@ function previewBlocked(deps) {
 
 /**
  * @param {DryRunViewerDeps} deps - Capture dependencies.
- * @returns {Promise<void>} When the warm-up settles.
  */
 async function warmPreviewPages(deps) {
     try {
@@ -785,7 +769,6 @@ function buildPreviewView(captured, deps, writer) {
 
 /**
  * Status-tab button trigger; the slash command calls openDryRunPreview directly.
- * @returns {void}
  */
 export function bindDryRunPreviewButton() {
     $(document).on('click', '#sc_dryrun_preview', () => {

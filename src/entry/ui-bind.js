@@ -48,7 +48,6 @@ export const SETTING_SLIDER_SELECTOR = 'input[type="range"][data-sc-slider-setti
 /**
  * Bind a delegated document event that persists one settings value.
  * @param {SettingBinding & { eventName: string, selector: string }} binding
- * @returns {void}
  */
 export function bindDocumentSetting(binding) {
     $(document).on(binding.eventName, binding.selector, function () {
@@ -60,7 +59,6 @@ export function bindDocumentSetting(binding) {
  * Bind an already-selected element event that persists one settings value.
  * @param {object} $element jQuery-wrapped element
  * @param {SettingBinding & { eventName: string }} binding
- * @returns {void}
  */
 export function bindElementSetting($element, binding) {
     $element.on(binding.eventName, () => {
@@ -72,7 +70,6 @@ export function bindElementSetting($element, binding) {
  * Bind all elements with `data-sc-setting` metadata and initialize their value.
  * @param {string} selector
  * @param {DataSettingOptions} [options]
- * @returns {void}
  */
 export function bindDataSettingElements(selector, options = {}) {
     const settings = getSettings();
@@ -96,7 +93,6 @@ export function bindDataSettingElements(selector, options = {}) {
 /**
  * Sync every declarative settings control from the provided settings object.
  * @param {ReturnType<typeof getSettings>} [settings]
- * @returns {void}
  */
 export function syncAllSettingsToDOM(settings = getSettings()) {
     syncDataSettingElements('[data-sc-setting]', settings);
@@ -107,7 +103,6 @@ export function syncAllSettingsToDOM(settings = getSettings()) {
  * Sync all data-bound elements from the provided settings object.
  * @param {string} selector
  * @param {ReturnType<typeof getSettings>} [settings]
- * @returns {void}
  */
 export function syncDataSettingElements(selector, settings = getSettings()) {
     $(selector).each(function () {
@@ -123,7 +118,6 @@ export function syncDataSettingElements(selector, settings = getSettings()) {
  * Bind range sliders to paired numeric inputs using data-sc-slider-setting metadata.
  * @param {string} selector
  * @param {SliderSettingBindingOptions} [options]
- * @returns {void}
  */
 export function bindSliderSettingPairs(selector = SETTING_SLIDER_SELECTOR, options = {}) {
     const partnerOptions = { ...options, afterSave: options.afterSavePartner ?? options.afterSave };
@@ -147,7 +141,6 @@ export function bindSliderSettingPairs(selector = SETTING_SLIDER_SELECTOR, optio
  * Sync slider pairs from settings using data-sc-slider-setting metadata.
  * @param {string} selector
  * @param {ReturnType<typeof getSettings>} [settings]
- * @returns {void}
  */
 export function syncSliderSettingPairs(
     selector = SETTING_SLIDER_SELECTOR,
@@ -160,7 +153,6 @@ export function syncSliderSettingPairs(
 
 /**
  * @param {object} $element jQuery-wrapped element
- * @returns {boolean}
  */
 export function readChecked($element) {
     return Boolean($element.prop('checked'));
@@ -168,7 +160,6 @@ export function readChecked($element) {
 
 /**
  * @param {object} $element jQuery-wrapped element
- * @returns {string}
  */
 export function readString($element) {
     return String($element.val() ?? '');
@@ -176,7 +167,6 @@ export function readString($element) {
 
 /**
  * @param {object} $element jQuery-wrapped element
- * @returns {string}
  */
 function readTrimmedString($element) {
     return readString($element).trim();
@@ -184,7 +174,6 @@ function readTrimmedString($element) {
 
 /**
  * @param {object} $element jQuery-wrapped element
- * @returns {number}
  */
 function readIntegerOrZero($element) {
     return Number.parseInt(readString($element), 10) || 0;
@@ -192,7 +181,6 @@ function readIntegerOrZero($element) {
 
 /**
  * @param {object} $element jQuery-wrapped element
- * @returns {string[]}
  */
 export function readLines($element) {
     return readString($element)
@@ -309,7 +297,6 @@ function syncSliderSettingPair(binding, settings) {
  * the only bounds enforcement.
  * @param {unknown} value
  * @param {string} key Settings key whose SLIDER_LIMITS entry applies
- * @returns {number}
  */
 function normalizeSliderValue(value, key) {
     const { MIN, MAX, STEP } = SLIDER_LIMITS[key];
@@ -334,7 +321,6 @@ function parseSliderInputValue(value, { min, step }) {
 
 /**
  * @param {boolean} enabled
- * @returns {void}
  */
 export function syncRoleMaskModeControl(enabled) {
     $('#sc_mask_user_role_mode_row').toggle(enabled);
@@ -345,7 +331,6 @@ export function syncRoleMaskModeControl(enabled) {
  * Gate the memory mask on the main mask without clearing its stored value, so
  * turning the main mask back on restores the user's memory choice.
  * @param {boolean} enabled
- * @returns {void}
  */
 export function syncGuardMaskMemoryControl(enabled) {
     $('#sc_guard_mask_memory').prop('disabled', !enabled);
@@ -357,7 +342,6 @@ export function syncGuardMaskMemoryControl(enabled) {
  * restores the user's choice. The count slider applies only to the on mode.
  * @param {boolean} guardMaskEnabled
  * @param {string} mode
- * @returns {void}
  */
 export function syncGuardMaskCotControl(guardMaskEnabled, mode) {
     $('#sc_guard_mask_cot_mode_row').toggle(guardMaskEnabled);
@@ -374,7 +358,6 @@ export function syncGuardMaskCotControl(guardMaskEnabled, mode) {
  * the shared predicate, so the line never disagrees with the runtime gate.
  * Reads no chat or settings and writes no setting.
  * @param {unknown} modelName - Active generation model name.
- * @returns {void}
  */
 export function syncGuardMaskModelStatus(modelName) {
     const name = String(modelName ?? '');
@@ -393,7 +376,6 @@ export function syncGuardMaskModelStatus(modelName) {
 /**
  * @param {SettingBinding} binding
  * @param {object} $source jQuery-wrapped source element
- * @returns {void}
  */
 function writeSetting(binding, $source) {
     const { key, read, beforeSave, afterSave } = binding;

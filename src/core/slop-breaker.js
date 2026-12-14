@@ -71,7 +71,6 @@ export async function getSlopBreakerPlan(chat, store, settings, { targetIndex } 
  * @param {SummaryceptionStore} store
  * @param {number} boundaryIndex
  * @param {number | undefined} targetIndex
- * @returns {number | null}
  */
 function resolveSlopTargetIndex(chat, store, boundaryIndex, targetIndex) {
     const defaultTarget = getSlopBreakerTargetIndex(chat, boundaryIndex, store);
@@ -83,7 +82,6 @@ function resolveSlopTargetIndex(chat, store, boundaryIndex, targetIndex) {
 
 /**
  * @param {number} boundaryIndex
- * @returns {number | null}
  */
 function getSlopBreakerTargetIndex(chat, boundaryIndex, store) {
     const latest = findLastMessage(chat, chat.length - 1, (message) =>
@@ -107,7 +105,6 @@ function getSlopBreakerTargetIndex(chat, boundaryIndex, store) {
 /**
  * @param {number} boundaryIndex
  * @param {number} targetIndex
- * @returns {import('./chatutils.js').AssistantTurn[]}
  */
 function getEligibleAssistantTurns(chat, store, boundaryIndex, targetIndex) {
     return getAssistantTurns(chat, store).filter(

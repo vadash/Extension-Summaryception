@@ -15,7 +15,6 @@ const DASH_SEPARATOR_REGEX = /[\u2014\u2015]/g;
  * @param {{ content?: unknown }} message
  * @param {(text: string) => string} transform
  * @param {boolean} [textPartsOnly] - Guard codecs leave non-text parts untouched.
- * @returns {void}
  */
 export function transformMessageContent(message, transform, textPartsOnly = true) {
     const content = message.content;
@@ -121,7 +120,6 @@ export function rewriteOutgoingPrompt(messages, frozenContext = {}) {
  * assistant is scrubbed.
  * @param {Array<Record<string, unknown>>} messages
  * @param {OutgoingFrozenContext} context
- * @returns {void}
  */
 function scrubAssistantContent(messages, context) {
     if (!context.stripChineseIdeographs) {
@@ -137,7 +135,6 @@ function scrubAssistantContent(messages, context) {
 
 /**
  * @param {string} text
- * @returns {string}
  */
 function scrubText(text) {
     return stripChineseIdeographs(String(text).replace(DASH_SEPARATOR_REGEX, ' '));
@@ -146,7 +143,6 @@ function scrubText(text) {
 /**
  * @param {Array<Record<string, unknown>>} messages
  * @param {OutgoingFrozenContext} context
- * @returns {number}
  */
 function rewriteUserRoles(messages, context) {
     if (!context.maskUserRoleAsAssistant) {
@@ -207,7 +203,6 @@ function normalizeMaskMode(value) {
  * @param {Array<Record<string, unknown>>} messages
  * @param {Set<number>} exempt - Trailing Preset CoT indexes.
  * @param {Record<string, unknown> | null} slotMessage - Exact reference to skip.
- * @returns {void}
  */
 function applyGuardMask(messages, exempt, slotMessage) {
     for (let index = 0; index < messages.length; index++) {
@@ -229,7 +224,6 @@ function applyGuardMask(messages, exempt, slotMessage) {
  * DISABLED branch: fold every mask character back to one space. No
  * exemptions and no slot skip.
  * @param {Array<Record<string, unknown>>} messages
- * @returns {void}
  */
 function applyGuardUnmask(messages) {
     for (const message of messages) {
@@ -306,7 +300,6 @@ function resolveSlotDecision(messages, slot, guardBranch, context) {
  * part text. Any type or text mismatch is stale, which over-masks.
  * @param {Record<string, unknown>} candidate
  * @param {OutgoingSlotIdentity} slot
- * @returns {boolean}
  */
 function isSlotContentFresh(candidate, slot) {
     if (typeof slot.expectedText === 'string') {
@@ -339,7 +332,6 @@ function isSlotContentFresh(candidate, slot) {
 /**
  * @param {Array<Record<string, unknown>>} messages
  * @param {OutgoingFrozenContext} context
- * @returns {Set<number>}
  */
 function collectPresetCotExemptions(messages, context) {
     const count = resolvePresetCotCount(context);
@@ -361,7 +353,6 @@ function collectPresetCotExemptions(messages, context) {
 
 /**
  * @param {OutgoingFrozenContext} context
- * @returns {number}
  */
 function resolvePresetCotCount(context) {
     const mode =
@@ -382,7 +373,6 @@ function resolvePresetCotCount(context) {
 /**
  * @param {Array<Record<string, unknown>>} messages
  * @param {string | null | undefined} anchor
- * @returns {number}
  */
 function findLastChatMessageIndex(messages, anchor) {
     const normalized = normalizeAnchorText(typeof anchor === 'string' ? anchor : '');
@@ -401,7 +391,6 @@ function findLastChatMessageIndex(messages, anchor) {
 
 /**
  * @param {unknown} content
- * @returns {string}
  */
 function messageText(content) {
     if (typeof content === 'string') {
@@ -425,7 +414,6 @@ function messageText(content) {
 
 /**
  * @param {string} text
- * @returns {string}
  */
 function normalizeAnchorText(text) {
     return String(text).replaceAll('\r', '').trim();
@@ -434,7 +422,6 @@ function normalizeAnchorText(text) {
 /**
  * @param {string} content
  * @param {string} anchor
- * @returns {boolean}
  */
 function matchesAnchor(content, anchor) {
     const candidate = normalizeAnchorText(content);

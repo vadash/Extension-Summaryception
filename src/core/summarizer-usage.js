@@ -78,7 +78,6 @@ export function createUsageLedger() {
     /**
      * Finish a usage run and log the largest single LLM call if any were recorded.
      * @param {UsageRun} run - Run object returned by beginUsageRun
-     * @returns {void}
      */
     function endUsageRun(run) {
         if (!run || run.ended) {
@@ -99,7 +98,6 @@ export function createUsageLedger() {
     /**
      * Remove an out-of-order completed run from the active parent chain.
      * @param {UsageRun} run - Completed run
-     * @returns {void}
      */
     function detachEndedRun(run) {
         for (let cursor = activeRun; cursor?.parent; cursor = cursor.parent) {
@@ -183,7 +181,6 @@ export function createUsageLedger() {
 
 /**
  * The user turns of one request, joined so one tokenizer call measures them.
- * @returns {string}
  */
 function buildUserMessage(prompt, recall) {
     return recall ? `${prompt || ''}\n\n${recall}` : `${prompt || ''}`;
@@ -205,7 +202,6 @@ function addUsageToRun(run, usage) {
 
 /**
  * @param {UsageRun} run - Completed run
- * @returns {void}
  */
 function logRunMax(run) {
     /** @type {SummarizerUsageEntry | null} */
@@ -243,7 +239,6 @@ function logRunMax(run) {
 
 /**
  * @param {SummarizerUsageEntry} entry
- * @returns {string}
  */
 function formatCallUsageLine(entry) {
     const callNumber = entry.callNumber > 0 ? `#${entry.callNumber} ` : '';
@@ -270,7 +265,6 @@ function formatCallUsageLine(entry) {
  * Get source text tokens for the LLM call. Provenance decides: promotion
  * calls carry memory tokens, direct calls carry the passage regex stats.
  * @param {SummarizerUsageEntry} entry
- * @returns {{ count: number | null | undefined, estimated: boolean }}
  */
 function getInputTokenCount(entry) {
     const provenance = entry.profile.provenance;
@@ -297,7 +291,6 @@ function getInputTokenCount(entry) {
 /**
  * @param {SummarizerUsageEntry} entry
  * @param {{ count: number | null | undefined, estimated: boolean }} inputTokens - Source tokens
- * @returns {{ count: number | null | undefined, estimated: boolean }}
  */
 function getPromptOverheadTokenCount(entry, inputTokens) {
     if (typeof entry.promptTokens !== 'number' || !Number.isFinite(entry.promptTokens)) {
@@ -322,7 +315,6 @@ function getPromptOverheadTokenCount(entry, inputTokens) {
 
 /**
  * @param {SummarizerUsageEntry} entry
- * @returns {string}
  */
 function formatPromotionMemoryStats(entry) {
     const memoryTokensBefore = entry.profile.provenance.memoryTokensBefore;
@@ -339,7 +331,6 @@ function formatPromotionMemoryStats(entry) {
 /**
  * Overflow stats read only the provenance fields promotion dispatches set.
  * @param {import('./call-profile.js').CallProvenance} provenance
- * @returns {string}
  */
 function formatPromotionOverflowStats(provenance = {}) {
     if (typeof provenance.overflowLayerIndex !== 'number') {
@@ -360,7 +351,6 @@ function formatPromotionOverflowStats(provenance = {}) {
 /**
  * @param {number | undefined} before - Source token count
  * @param {number | null | undefined} after - Output token count
- * @returns {number | null}
  */
 function getSavedPercent(before, after) {
     if (
@@ -377,7 +367,6 @@ function getSavedPercent(before, after) {
 
 /**
  * @param {number | undefined} value
- * @returns {string}
  */
 function formatOverflowValue(value) {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -389,7 +378,6 @@ function formatOverflowValue(value) {
 /**
  * Regex stats read only the provenance field direct calls set.
  * @param {import('./call-profile.js').CallProvenance} provenance
- * @returns {string}
  */
 function formatRegexStats(provenance = {}) {
     if (!provenance.regexStats) {
@@ -400,7 +388,6 @@ function formatRegexStats(provenance = {}) {
 
 /**
  * @param {SummarizerUsageInput} entry
- * @returns {boolean}
  */
 function isTotalEstimated(entry) {
     return Boolean(
@@ -413,7 +400,6 @@ function isTotalEstimated(entry) {
 /**
  * @param {number} value
  * @param {number} [digits]
- * @returns {string}
  */
 function formatNumber(value, digits) {
     if (!Number.isFinite(value)) {

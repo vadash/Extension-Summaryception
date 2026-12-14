@@ -1,7 +1,6 @@
 /**
  * @param {unknown} value
  * @param {number} fallback
- * @returns {number}
  */
 function coerceFiniteNumber(value, fallback) {
     const number = Number(value);
@@ -12,7 +11,6 @@ function coerceFiniteNumber(value, fallback) {
  * @param {unknown} value
  * @param {number} min
  * @param {number} max
- * @returns {number}
  */
 export function clampInteger(value, min, max) {
     const number = Number(value);
@@ -27,7 +25,6 @@ export function clampInteger(value, min, max) {
  * @param {number} min
  * @param {number} max
  * @param {number} step
- * @returns {number}
  */
 export function clampToStep(value, min, max, step) {
     const clamped = clampInteger(value, min, max);
@@ -41,7 +38,6 @@ export function clampToStep(value, min, max, step) {
  * @param {number} [options.min] Lower bound (defaults to -Infinity).
  * @param {number} [options.max] Upper bound (defaults to Infinity).
  * @param {boolean} [options.round] Round to the nearest integer before clamping.
- * @returns {number}
  */
 export function clampNumericSetting(
     value,
@@ -69,7 +65,6 @@ export function isPlainObject(value) {
 /**
  * Normalize a stable message ID array.
  * @param {unknown} values
- * @returns {string[]}
  */
 export function normalizeStringArray(values) {
     if (!Array.isArray(values)) {

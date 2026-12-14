@@ -28,7 +28,6 @@ let previousPromptSectionHashes = [];
  * @param {unknown} eventData - CHAT_COMPLETION_PROMPT_READY event payload.
  * @param {unknown} [dryRun] - Dry-run flag from the event signature.
  * @param {{ resolveMicrofichePage?: (pageIndex: number, region?: 'memory' | 'raw') => ({ dataUrl: string, text: string } | undefined) }} [deps] - Page reader; absent readers leave markers unchanged.
- * @returns {void}
  */
 export function onChatCompletionPromptReady(
     eventData,
@@ -152,7 +151,6 @@ let promptFreezeRecoveryBound = false;
  * @param {number} messageIndex
  * @param {object} options
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} options.queue - Summarizer Queue a new reply kicks.
- * @returns {void}
  */
 export function onMessageReceived(messageIndex, { queue }) {
     try {
@@ -176,7 +174,6 @@ export function onMessageReceived(messageIndex, { queue }) {
  * switch also clears the Microfiche page source, because mutation epochs are
  * per chat and the new chat can repeat the epoch the previous chat sealed.
  * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, resetMicrofichePages: () => void, getSealedPlans?: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null }} deps
- * @returns {void}
  */
 export function onChatChanged({ gate, queue, resetMicrofichePages, getSealedPlans }) {
     trace('Chat changed.');
@@ -187,7 +184,6 @@ export function onChatChanged({ gate, queue, resetMicrofichePages, getSealedPlan
 
 /**
  * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, getSealedPlans?: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null }} deps
- * @returns {Promise<void>}
  */
 export async function onAppReady({ gate, queue, getSealedPlans }) {
     gate.reset();
@@ -197,7 +193,6 @@ export async function onAppReady({ gate, queue, getSealedPlans }) {
 /**
  * Bind browser lifecycle cleanup for prompt mutation freezes.
  * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate }} deps
- * @returns {void}
  */
 export function bindPromptFreezeRecoveryEvents({ gate }) {
     const win = globalThis.window;
@@ -220,7 +215,6 @@ export function bindPromptFreezeRecoveryEvents({ gate }) {
  * Freezes prompt mutations for host generations; dry runs and own requests are excluded.
  * @param {unknown[]} args - GENERATION_STARTED event arguments.
  * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue }} deps
- * @returns {void}
  */
 export function onGenerationStarted(args, { gate, queue }) {
     if (isDryRunEvent(args[1], args[2])) {
@@ -239,7 +233,6 @@ export function onGenerationStarted(args, { gate, queue }) {
 
 /**
  * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue }} deps
- * @returns {void}
  */
 export function onGenerationEnded({ gate, queue }) {
     const hasActiveSummaryRequest = queue.isRequestLive();
@@ -271,7 +264,6 @@ export function onGenerationEnded({ gate, queue }) {
  * @param {unknown} generateData - Mutable SillyTavern GENERATE_AFTER_DATA payload.
  * @param {unknown} dryRun - Whether this is a prompt-inspection dry run.
  * @param {{ writer?: import('./outgoing-context.js').OutgoingContextWriter, settings?: Partial<ExtensionSettings>, chat?: unknown, modelName?: unknown, resolvePage?: import('./outgoing-context.js').MicrofichePageReader }} [deps] - Shared writer plus fact overrides.
- * @returns {void}
  */
 export function onGenerateAfterData(generateData, dryRun, deps = {}) {
     if (isDryRunEvent(generateData, dryRun)) {
@@ -302,7 +294,6 @@ export function onGenerateAfterData(generateData, dryRun, deps = {}) {
 
 /**
  * @param {unknown} generateData - Mutable SillyTavern GENERATE_AFTER_DATA payload.
- * @returns {Array<Record<string, unknown>> | null} Prompt messages or null.
  */
 function getOutgoingMessages(generateData) {
     if (Array.isArray(generateData)) {
@@ -324,7 +315,6 @@ function getOutgoingMessages(generateData) {
 
 /**
  * @param {unknown[]} values - Candidate message array.
- * @returns {Array<Record<string, unknown>> | null} Plain-object array or null.
  */
 function getObjectArray(values) {
     return values.every(isPlainObject) ? values : null;
@@ -332,7 +322,6 @@ function getObjectArray(values) {
 
 /**
  * @param {import('../core/foreground-gate.js').ForegroundGate} gate
- * @returns {void}
  */
 function onVisibilityChange(gate) {
     const doc = globalThis.document;
@@ -344,7 +333,6 @@ function onVisibilityChange(gate) {
 /**
  * @param {string} reason
  * @param {import('../core/foreground-gate.js').ForegroundGate} gate
- * @returns {void}
  */
 function recoverPromptFreeze(reason, gate) {
     void gate.heal(reason, { refreshUi }).catch((error) => {
@@ -366,7 +354,6 @@ async function reconcileLoadedChatState(gate) {
  * Debounce loaded-chat reconciliation after chat save/load bursts.
  * @param {import('../core/foreground-gate.js').ForegroundGate} gate
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
- * @returns {void}
  */
 function scheduleLoadedChatReconciliation(gate, queue, getSealedPlans) {
     if (reconcileTimer) {
@@ -382,7 +369,6 @@ function scheduleLoadedChatReconciliation(gate, queue, getSealedPlans) {
  * Suggest an early Force Summarize when the loaded chat's provider cache is
  * stale. The notice renderer enforces the persistent daily cooldown.
  * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
- * @returns {Promise<void>}
  */
 async function checkStaleCacheAdvice(queue, sealedPlans) {
     try {

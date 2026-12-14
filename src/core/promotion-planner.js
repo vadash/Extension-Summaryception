@@ -22,7 +22,6 @@ const LAYER0_PROMOTION_RETENTION_FLOOR_RATIO = 0.4;
  * @param {number} p.layerIndex - Promotion SOURCE layer (0 => produces L1, >=1 => L2+).
  * @param {number} p.targetTokens - Slider target T, or a smaller effective
  *     target when the merged sources are smaller than one slider summary.
- * @returns {number}
  */
 export function getPromotionSummaryTokenTarget({ layerIndex, targetTokens }) {
     const key = Number(layerIndex) >= 1 ? 'l2' : 'l1';
@@ -35,7 +34,6 @@ export function getPromotionSummaryTokenTarget({ layerIndex, targetTokens }) {
  * @param {object} p
  * @param {number} p.layerIndex - Promotion SOURCE layer (0 => produces L1, >=1 => L2+).
  * @param {number} p.targetTokens - Slider target T.
- * @returns {number}
  */
 export function getPromotionSummaryTokenHardMax({ layerIndex, targetTokens }) {
     const key = Number(layerIndex) >= 1 ? 'l2' : 'l1';
@@ -46,7 +44,6 @@ export function getPromotionSummaryTokenHardMax({ layerIndex, targetTokens }) {
  * Build normalized token quotas for active non-empty layers.
  * @param {SummaryceptionStore} store
  * @param {ExtensionSettings} settings
- * @returns {Promise<Array<{ layerIndex: number, quota: number, tokens: number, count: number, totalTokens: number, tokenBudgetExceeded: boolean }>>}
  */
 async function buildLayerMemoryQuotas(store, settings) {
     const active = getActiveLayers(store);
@@ -202,7 +199,6 @@ export async function buildPromotionPlan(store, settings) {
  * @param {number} layerIndex - Promotion SOURCE layer.
  * @param {number} mergeCount
  * @param {object} [promotedSnippet] - When omitted, only the splice is projected.
- * @returns {Array<Array<object>>}
  */
 export function buildHypotheticalLayersAfterPromotion(
     layers,

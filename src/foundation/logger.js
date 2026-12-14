@@ -10,45 +10,29 @@ function getDebugSettings() {
     }
 }
 
-/**
- * @returns {boolean}
- */
 export function isDebugEnabled() {
     return Boolean(getDebugSettings().debugMode);
 }
 
-/**
- * @returns {boolean}
- */
 export function isTraceEnabled() {
     const s = getDebugSettings();
     return Boolean(s.debugMode && s.traceMode);
 }
 
-/**
- * @returns {boolean}
- */
 export function isPromptInputLogEnabled() {
     return Boolean(getDebugSettings().promptInputLogMode);
 }
 
-/**
- * @returns {boolean}
- */
 export function isPromptOutputLogEnabled() {
     return Boolean(getDebugSettings().promptOutputLogMode);
 }
 
-/**
- * @returns {boolean}
- */
 export function isPromptLogEnabled() {
     return isPromptInputLogEnabled() || isPromptOutputLogEnabled();
 }
 
 /**
  * @param {...unknown} args
- * @returns {void}
  */
 export function info(...args) {
     if (isDebugEnabled()) {
@@ -58,7 +42,6 @@ export function info(...args) {
 
 /**
  * @param {...unknown} args
- * @returns {void}
  */
 export function debug(...args) {
     if (isDebugEnabled()) {
@@ -68,7 +51,6 @@ export function debug(...args) {
 
 /**
  * @param {...unknown} args
- * @returns {void}
  */
 export function trace(...args) {
     if (isTraceEnabled()) {
@@ -81,7 +63,6 @@ export function trace(...args) {
 
 /**
  * @param {...unknown} args
- * @returns {void}
  */
 export function warn(...args) {
     console.warn(LOG_PREFIX, ...args);
@@ -89,7 +70,6 @@ export function warn(...args) {
 
 /**
  * @param {...unknown} args
- * @returns {void}
  */
 export function error(...args) {
     console.error(LOG_PREFIX, ...args);
@@ -97,7 +77,6 @@ export function error(...args) {
 
 /**
  * @param {Error & { status?: number, statusCode?: number, response?: { status?: number } } | null} node
- * @returns {number | null}
  */
 function statusOf(node) {
     return (
@@ -108,7 +87,6 @@ function statusOf(node) {
 
 /**
  * @param {Error & { retryable?: boolean | (() => boolean) } | null} node
- * @returns {boolean | null}
  */
 function retryableOf(node) {
     if (!node) {
@@ -125,7 +103,6 @@ function retryableOf(node) {
 
 /**
  * @param {unknown} err - A thrown value. It can be an Error, a plain object, a string, or null.
- * @returns {{ name: string, message: string, status: number|null, retryable: boolean|null }}
  */
 export function serializeError(err) {
     const e =

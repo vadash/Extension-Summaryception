@@ -24,7 +24,6 @@ const BARE_SCENE_TIME_LINE_RE =
  * off, and a trailing `current_date_time:` key line is lifted out of the prose
  * and normalized; everything else stays narrative text.
  * @param {string} text
- * @returns {{ narrative: string, currentDateTime?: string }}
  */
 export function parseSnippet(text) {
     const envelope = parseNarrativeEnvelope(text);
@@ -48,7 +47,6 @@ export function parseSnippet(text) {
 /**
  * Split a trailing `current_date_time:` key line off narrative prose.
  * @param {string} body - Narrative prose, wrapper already removed
- * @returns {string} The prose without the trailing key line
  */
 function stripTrailingSceneTime(body) {
     const lines = String(body || '').split(/\r?\n/);
@@ -62,7 +60,6 @@ function stripTrailingSceneTime(body) {
 /**
  * Read the `current_date_time:` key line off the last line of a text span.
  * @param {string} span - Tail after the envelope close tag, or the legacy body
- * @returns {string | undefined} The normalized scene time, or undefined without a key line
  */
 function readSceneTime(span) {
     const lines = String(span || '').split(/\r?\n/);
@@ -84,7 +81,6 @@ function readSceneTime(span) {
  * dropped. Returns the input verbatim when no valid ISO date is present, so
  * malformed values stay untouched.
  * @param {string} value - raw current_date_time value from the model
- * @returns {string}
  */
 export function normalizeCurrentDateTime(value) {
     const text = String(value || '').trim();
@@ -116,7 +112,6 @@ export function normalizeCurrentDateTime(value) {
 /**
  * Build optional snippet metadata from generated snippet text.
  * @param {string} text
- * @returns {{ currentDateTime?: string }}
  */
 export function buildSnippetMetadataFromText(text) {
     return compactMetadata({
@@ -127,7 +122,6 @@ export function buildSnippetMetadataFromText(text) {
 /**
  * Build persisted metadata for a promoted snippet.
  * @param {Array<SummaryceptionSnippet>} snippets
- * @returns {{ sourceMessageIds: string[], currentDateTime?: string }}
  */
 export function buildPromotedSnippetMetadata(snippets = []) {
     const sourceMessageIds = collectSnippetSourceIds([snippets]);
@@ -142,7 +136,6 @@ export function buildPromotedSnippetMetadata(snippets = []) {
 /**
  * Extract persisted snippet metadata.
  * @param {object} snippet
- * @returns {{ sourceMessageIds: string[], currentDateTime?: string }}
  */
 export function extractSnippetMetadata(snippet = {}) {
     return /** @type {{ sourceMessageIds: string[], currentDateTime?: string }} */ (
@@ -163,7 +156,6 @@ export function extractSnippetMetadata(snippet = {}) {
  * @param {number} [snippet.mergedCount] - How many child snippets were merged in.
  * @param {number} [snippet.fromLayer] - Layer the merged children came from.
  * @param {boolean} [snippet.promoted] - Whether promotion created this snippet.
- * @returns {{ sourceCount: number, mergedCount: number, fromLayer: number | undefined, promoted: boolean }}
  */
 export function getSnippetDisplayMeta(snippet) {
     return {
@@ -180,7 +172,6 @@ export function getSnippetDisplayMeta(snippet) {
  * an anchor was produced, and joins anchor + narrative with single spaces.
  * @param {object} snippet
  * @param {(snippet: object) => string} [formatAnchor] - Anchor formatter; defaults to the persisted anchor
- * @returns {string}
  */
 export function formatAnchoredSnippetNarrative(snippet = {}, formatAnchor = formatSnippetAnchor) {
     const parsed = parseSnippet(unmaskGuardText(snippet?.text || ''));
@@ -197,7 +188,6 @@ export function formatAnchoredSnippetNarrative(snippet = {}, formatAnchor = form
  * form serves the summarizer context, the promotion input, and the injection,
  * so a model reads the same shape everywhere (ADR-0032).
  * @param {object} snippet
- * @returns {string}
  */
 export function formatSnippetAnchor(snippet = {}) {
     const meta = extractSnippetMetadata(snippet);
@@ -212,7 +202,6 @@ export function formatSnippetAnchor(snippet = {}) {
 /**
  * @param {number[]} indices - Resolved source indexes in ascending order.
  * @param {string} [currentDateTime] - Stored scene time, if known.
- * @returns {string} Compact source/time anchor, or empty without resolved sources.
  */
 export function formatCompactAnchor(indices, currentDateTime) {
     if (indices.length === 0) {
@@ -226,7 +215,6 @@ export function formatCompactAnchor(indices, currentDateTime) {
 /**
  * Strip a stored/generated leading chronology anchor from snippet prose.
  * @param {string} text
- * @returns {string}
  */
 export function stripLeadingSnippetAnchor(text) {
     let cleaned = String(text || '')

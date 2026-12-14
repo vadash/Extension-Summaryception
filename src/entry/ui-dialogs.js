@@ -16,21 +16,15 @@ const IDLE_MESSAGES = {
  * The one "nothing to run" renderer: a pre-check that found no work and a run
  * that reported `idle` both land here.
  * @param {string} strategy Manual run strategy.
- * @returns {void}
  */
 export function showManualRunIdle(strategy) {
     toastr.info(IDLE_MESSAGES[strategy], TOAST_TITLE);
 }
-/**
- * @returns {void}
- */
+
 export function showBusySummaryToast() {
     toastr.warning('Already summarizing. Please wait.', TOAST_TITLE);
 }
 
-/**
- * @returns {void}
- */
 function showForegroundActiveToast() {
     toastr.warning('Foreground generation is active. Try again once it completes.', TOAST_TITLE);
 }
@@ -166,7 +160,6 @@ export function manualRunView(strategy) {
  * @param {import('../core/summarizer-engine.js').ManualRunProgress} progress
  * @param {ManualRunView} view - Display policy of the running strategy.
  * @param {() => void} onCancel - Cancels the run from the toast's close button.
- * @returns {unknown}
  */
 export function createManualProgressToast(progress, view, onCancel) {
     return toastr.info(getProgressText(progress, view.label), view.title, {
@@ -182,7 +175,6 @@ export function createManualProgressToast(progress, view, onCancel) {
  * @param {unknown} progressToast
  * @param {import('../core/summarizer-engine.js').ManualRunProgress} progress
  * @param {ManualRunView} view - Display policy of the running strategy.
- * @returns {void}
  */
 export function updateManualProgressToast(progressToast, progress, view) {
     $(progressToast)
@@ -192,7 +184,6 @@ export function updateManualProgressToast(progressToast, progress, view) {
 
 /**
  * @param {unknown} progressToast
- * @returns {void}
  */
 export function clearManualProgressToast(progressToast) {
     if (progressToast) {
@@ -204,7 +195,6 @@ export function clearManualProgressToast(progressToast) {
  * The toast action button has no handler at render time; the delegated
  * document click binding picks it up after the toast enters the DOM.
  * @param {import('../core/cache-staleness.js').StaleCacheAdvice} advice
- * @returns {unknown}
  */
 export function showStaleCacheAdvice(advice) {
     const storageKey = 'summaryception.staleCacheAdviceShownAt';
@@ -232,9 +222,6 @@ export function showStaleCacheAdvice(advice) {
     return toast;
 }
 
-/**
- * @returns {Promise<boolean>}
- */
 export function confirmSlopBreaker() {
     return new Promise((resolve) => {
         const $overlay = $('<div class="sc-catchup-overlay">')
@@ -404,9 +391,6 @@ let activeMemoryToast = null;
 
 const MEMORY_PAUSED_MESSAGE = 'Paused while you chat; memory updates after your reply.';
 
-/**
- * @returns {void}
- */
 export function pauseMemoryToastForGeneration() {
     if (!activeMemoryToast) {
         return;
@@ -481,7 +465,6 @@ export function createToastrNotifyAdapter() {
 /**
  * @param {import('../core/summarizer-engine.js').ManualRunProgress} progress
  * @param {string} label - Progress text label for the active operation.
- * @returns {string}
  */
 function getProgressText(progress, label) {
     const pct = Math.round((progress.completed / progress.totalBatches) * 100);

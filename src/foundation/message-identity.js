@@ -2,7 +2,6 @@
  * Falls back to a v4 UUID built from crypto.getRandomValues when
  * crypto.randomUUID is unavailable (insecure HTTP contexts). Single crypto
  * access point (ADR-0001).
- * @returns {string}
  */
 export function createUuid() {
     if (typeof globalThis.crypto?.randomUUID === 'function') {
@@ -23,7 +22,6 @@ export function createUuid() {
 
 /**
  * @param {ChatMessage | unknown} message
- * @returns {string | null}
  */
 export function ensureMessageScId(message) {
     if (!message || typeof message !== 'object' || Array.isArray(message)) {
@@ -39,7 +37,6 @@ export function ensureMessageScId(message) {
 
 /**
  * @param {ChatMessage[] | unknown} chat
- * @returns {boolean} Whether any message changed.
  */
 export function ensureChatScIds(chat) {
     if (!Array.isArray(chat)) {
@@ -84,7 +81,6 @@ export function ensureChatScIds(chat) {
  * Data whole (ADR-0027), so the identifiers go with the provenance that
  * referenced them; reconciliation re-mints them.
  * @param {ChatMessage[] | unknown} chat
- * @returns {void}
  */
 export function removeMessageIdentities(chat) {
     if (!Array.isArray(chat)) {
@@ -101,7 +97,6 @@ export function removeMessageIdentities(chat) {
 
 /**
  * @param {ChatMessage[] | unknown} chat
- * @returns {Map<string, number>}
  */
 export function getMessageIndexByScId(chat) {
     const indices = new Map();
@@ -120,7 +115,6 @@ export function getMessageIndexByScId(chat) {
 /**
  * @param {ChatMessage[] | unknown} chat
  * @param {unknown} ids
- * @returns {number[]} Matching chat indices, sorted ascending so callers can fold them into contiguous ranges.
  */
 export function resolveScIdsToIndices(chat, ids) {
     if (!Array.isArray(ids)) {
@@ -144,7 +138,6 @@ export function resolveScIdsToIndices(chat, ids) {
 
 /**
  * @param {number[]} indices
- * @returns {Array<[number, number]>}
  */
 export function rangesFromSortedIndices(indices) {
     /** @type {Array<[number, number]>} */

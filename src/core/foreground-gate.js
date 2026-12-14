@@ -74,7 +74,6 @@ export class ForegroundGate {
 
     /**
      * Reassert the committed injection, then freeze prompt-affecting mutations.
-     * @returns {void}
      */
     beginGeneration() {
         this.#reassertInjectionIfOpen();
@@ -86,7 +85,6 @@ export class ForegroundGate {
 
     /**
      * Lift the freeze and flush the work it held, commits before effects.
-     * @returns {Promise<void>}
      */
     async endGeneration() {
         if (
@@ -185,7 +183,6 @@ export class ForegroundGate {
      * epoch check alone gates the race.
      * @param {string} reason - Context for debug logging
      * @param {{ refreshUi?: () => void }} [options]
-     * @returns {Promise<boolean>} True when stale guard state was cleared
      */
     async heal(reason, { refreshUi } = {}) {
         if (this.#staleRecoveryPromise) {
@@ -217,7 +214,6 @@ export class ForegroundGate {
 
     /**
      * Whether prompt mutations are frozen or a heal is still settling.
-     * @returns {boolean}
      */
     isFrozen() {
         this.#recoverStaleFreezeInBackground('prompt mutation check');
@@ -226,7 +222,6 @@ export class ForegroundGate {
 
     /**
      * Drop transient guard state, as a fresh page load wants.
-     * @returns {void}
      */
     reset() {
         this.#foregroundFrozen = false;
@@ -239,7 +234,6 @@ export class ForegroundGate {
 
     /**
      * Best-effort check for an active SillyTavern foreground generation.
-     * @returns {boolean}
      */
     #isForegroundGenerationActive() {
         try {
@@ -261,9 +255,6 @@ export class ForegroundGate {
         }
     }
 
-    /**
-     * @returns {boolean}
-     */
     #hasFreezeGraceElapsed() {
         return (
             this.#freezeStartedAt === 0 ||
@@ -271,9 +262,6 @@ export class ForegroundGate {
         );
     }
 
-    /**
-     * @returns {void}
-     */
     #reassertInjectionIfOpen() {
         if (this.#foregroundFrozen || this.#staleRecoveryPromise) {
             return;
@@ -285,7 +273,6 @@ export class ForegroundGate {
      * Ask whether a running effect may keep going. A frozen gate means a new
      * generation started to replace the one the effect was captured against.
      * @param {number} epoch
-     * @returns {boolean}
      */
     #hasEpochOpen(epoch) {
         this.#recoverStaleFreezeInBackground('prompt mutation start');
@@ -295,7 +282,6 @@ export class ForegroundGate {
     /**
      * Clear stale freeze state from synchronous guard checks.
      * @param {string} reason - Context for diagnostic logging
-     * @returns {void}
      */
     #recoverStaleFreezeInBackground(reason) {
         if (!this.#foregroundFrozen || this.#staleRecoveryPromise) {
@@ -323,9 +309,6 @@ export class ForegroundGate {
         return 'stale';
     }
 
-    /**
-     * @returns {Promise<void>}
-     */
     async #flushPendingCommits() {
         while (!this.#foregroundFrozen && this.#pendingCommits.length > 0) {
             const commit = this.#pendingCommits.shift();
@@ -335,9 +318,6 @@ export class ForegroundGate {
         }
     }
 
-    /**
-     * @returns {Promise<void>}
-     */
     async #flushPendingEffects() {
         while (!this.#foregroundFrozen && this.#pendingEffects.length > 0) {
             const effect = this.#pendingEffects.shift();
@@ -349,7 +329,6 @@ export class ForegroundGate {
 
     /**
      * Stop prompt-affecting work while foreground generation or queued work needs priority.
-     * @returns {boolean}
      */
     #shouldStopPromptWork() {
         return (

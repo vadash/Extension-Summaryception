@@ -10,7 +10,6 @@ import { resolveScIdsToIndices } from '../foundation/message-identity.js';
  * and kept raw (never trimmed); non-string and blank ids are skipped.
  * @param {Array<Array<SummaryceptionSnippet>> | null | undefined} layers
  * @param {{ layerIndex?: number }} [options] - Read only this layer when given.
- * @returns {string[]}
  */
 export function collectSnippetSourceIds(layers, { layerIndex } = {}) {
     const sources = layerIndex === undefined ? layers || [] : [layers?.[layerIndex] || []];
@@ -34,7 +33,6 @@ export function collectSnippetSourceIds(layers, { layerIndex } = {}) {
  * Resolve the highest current chat index owned by a Layer 0 snippet.
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
- * @returns {number}
  */
 export function getCurrentSummarizedBoundary(chat, store) {
     const sourceMessageIds = collectSnippetSourceIds(store?.layers, { layerIndex: 0 });

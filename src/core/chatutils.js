@@ -59,7 +59,6 @@ export function findLastMessage(chat, startIndex, predicate, minIndex = 0) {
  * @param {number} startIndex - Requested start index
  * @param {number} endIndex - Requested end index
  * @yields {IndexedChatMessage} Indexed messages in traversal order
- * @returns {IterableIterator<IndexedChatMessage>} Indexed messages in traversal order
  */
 export function* iterateChatRange(chat, startIndex, endIndex) {
     if (!Array.isArray(chat) || chat.length === 0) {
@@ -105,7 +104,6 @@ function* iterateBackwardChatRange(chat, startIndex, endIndex) {
  * Check whether a record carries renderable conversation text and no special
  * host payload.
  * @param {ChatMessage | undefined} message
- * @returns {boolean}
  */
 function hasRenderableConversationText(message) {
     return Boolean(message?.mes && String(message.mes).trim()) && !message?.extra?.type;
@@ -114,7 +112,6 @@ function hasRenderableConversationText(message) {
 /**
  * Check whether a live chat record belongs in Layer 0 summarizer planning.
  * @param {ChatMessage | undefined} message
- * @returns {boolean}
  */
 export function isSummarizerConversationMessage(message, store = getChatStore()) {
     if (!store || typeof store !== 'object') {
@@ -135,7 +132,6 @@ export function isSummarizerConversationMessage(message, store = getChatStore())
  * Collect assistant turns matching a predicate, carrying their chat indices.
  * @param {ChatMessage[]} chat - The SillyTavern chat array
  * @param {(message: ChatMessage) => boolean} predicate - Inclusion predicate
- * @returns {AssistantTurn[]} Matching assistant turns
  */
 function collectAssistantTurns(chat, predicate) {
     const turns = [];
@@ -152,7 +148,6 @@ function collectAssistantTurns(chat, predicate) {
  * Get assistant turns eligible for summarizer planning.
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} [store]
- * @returns {AssistantTurn[]}
  */
 export function getAssistantTurns(chat, store = getChatStore()) {
     return collectAssistantTurns(
@@ -164,7 +159,6 @@ export function getAssistantTurns(chat, store = getChatStore()) {
 /**
  * Map chat indices to SillyTavern prompt depth for regex min/max depth filters.
  * @param {ChatMessage[]} chat - The SillyTavern chat array
- * @returns {Map<number, number>} Prompt depth by chat index
  */
 export function getPromptDepthsByChatIndex(chat) {
     const promptIndexes = [];
@@ -186,7 +180,6 @@ export function getPromptDepthsByChatIndex(chat) {
  * Format a chat message as the summarizer sees it.
  * @param {ChatMessage} message
  * @param {string} text
- * @returns {string}
  */
 export function formatMessageSpeakerLine(message, text) {
     return `${message.is_user ? 'Player' : 'Assistant'}: ${text}`;
@@ -300,7 +293,6 @@ export async function buildPassageFromRangeWithStats(
 /**
  * Check whether Summaryception owns a live message's hidden state.
  * @param {ChatMessage | undefined} message
- * @returns {boolean}
  */
 function isSummaryceptionOwnedMessage(message, store = getChatStore()) {
     if (!store || typeof store !== 'object') {
@@ -319,7 +311,6 @@ function isSummaryceptionOwnedMessage(message, store = getChatStore()) {
  * committed snippet's own source range never renders as empty.
  * @param {ChatMessage | undefined} message
  * @param {SummaryceptionStore} [store]
- * @returns {boolean}
  */
 export function isSummarizerPassageMessage(message, store = getChatStore()) {
     if (isPreservedMessage(message, store)) {
@@ -348,7 +339,6 @@ function buildPassageResult(accumulator) {
  * captured history and can avoid repeating it.
  *
  * @param {number} downToLayer - Include this layer and all layers above it
- * @returns {string} - Combined context string, or '(none yet)'
  */
 export function buildFullContext(downToLayer = 0) {
     const store = getChatStore();

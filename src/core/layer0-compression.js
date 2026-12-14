@@ -31,7 +31,6 @@ const BARE_SCENE_TIME_TAIL_LINE_RE =
 /**
  * Normalize the configured Layer 0 summary target.
  * @param {Partial<ExtensionSettings>} [settings]
- * @returns {number}
  */
 export function getLayer0SummaryTokenTarget(settings = {}) {
     const parsed = Number(settings.layer0SummaryTokenTarget);
@@ -43,7 +42,6 @@ export function getLayer0SummaryTokenTarget(settings = {}) {
 /**
  * Compute the accepted Layer 0 output-size band for a configured target.
  * @param {Partial<ExtensionSettings>} [settings]
- * @returns {{ target: number, min: number, max: number }}
  */
 export function getLayer0SummaryTokenBounds(settings = {}) {
     const target = getLayer0SummaryTokenTarget(settings);
@@ -59,7 +57,6 @@ export function getLayer0SummaryTokenBounds(settings = {}) {
  * outputs from slow providers. The model-facing hard maximum remains the
  * normal Layer 0 bound.
  * @param {Partial<ExtensionSettings>} [settings]
- * @returns {number}
  */
 export function getLayer0SummaryRepairCeiling(settings = {}) {
     return Math.round(getLayer0SummaryTokenTarget(settings) * LAYER0_REPAIR_RATIO);
@@ -72,7 +69,6 @@ export function getLayer0SummaryRepairCeiling(settings = {}) {
  * @param {'too-short' | 'too-long'} [p.reason]
  * @param {number} [p.outputTokens]
  * @param {{ target: number, min: number, max: number }} [p.bounds]
- * @returns {string}
  */
 export function buildLayer0SizeRepairFeedback({ diagnostics, reason, outputTokens, bounds }) {
     const resolvedDiagnostics =
@@ -192,7 +188,6 @@ function buildLayer0SizeDiagnostics({
  * Isolate the enveloped narrative body of a Layer 0 draft: the prose between
  * the <narrative> open and close tags.
  * @param {string} text - Cleaned summarizer output
- * @returns {string}
  */
 function extractLayer0Narrative(text) {
     const envelope = parseNarrativeEnvelope(text);
@@ -205,7 +200,6 @@ function extractLayer0Narrative(text) {
  * tag only whitespace or one trailing scene-time line. The close tag is the
  * document-level contract: whatever prose follows it, the draft is rejected.
  * @param {string} text - Cleaned summarizer output
- * @returns {string} Empty string when valid; a short rejection reason otherwise
  */
 export function validateLayer0Structure(text) {
     const envelope = parseNarrativeEnvelope(text);
@@ -270,7 +264,6 @@ function rejectLayer0Size(diagnostics, sourceBudget = {}) {
  * sentence cap belongs to the recall limits.
  * @param {Partial<ExtensionSettings>} settings
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {string} Empty when the call carries no compression contract
  */
 export function buildCompressionPayloadFragments(settings, profile) {
     if (!profile?.policy?.compression || profile.policy.promotionConstraints) {
@@ -293,7 +286,6 @@ export function buildCompressionPayloadFragments(settings, profile) {
  * one. Everything here changes per call; the system message never does.
  * @param {Partial<ExtensionSettings>} settings
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {string[]}
  */
 export function buildCompressionLimits(settings, profile) {
     if (!profile?.policy?.compression) {
@@ -321,7 +313,6 @@ export function buildCompressionLimits(settings, profile) {
 /**
  * @param {Partial<ExtensionSettings>} settings
  * @param {import('./call-profile.js').SummarizerCallMetadata} metadata
- * @returns {string[]}
  */
 function buildPromotionLimits(settings, metadata = {}) {
     const targetTokens = getLayer0SummaryTokenTarget(settings);
@@ -339,7 +330,6 @@ function buildPromotionLimits(settings, metadata = {}) {
 
 /**
  * @param {Array<string>} lines
- * @returns {string[]}
  */
 function splitLimitLines(lines) {
     return lines
@@ -364,7 +354,6 @@ function buildLayer0SourceRangeLine(metadata = {}) {
  * Build the trailing clause of the promotion target line: an L1+-specific
  * "compress-harder" reminder for deep-layer folds.
  * @param {object} metadata
- * @returns {string}
  */
 function buildPromotionTargetExtra(metadata) {
     return Number(metadata.layerIndex) >= 1
