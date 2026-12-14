@@ -1,0 +1,3 @@
+# Provenance-Derived Ghosting Ownership
+
+Ghosting ownership is derived, never positional: the desired hidden set is every Snippet `sourceMessageIds` across all layers plus handed-off Preserved Messages, resolved through stable `sc_id` values; reconciliation hides desired messages not yet covered and releases owned ids no longer referenced, ending with ownership exactly the desired set. Chat indices are used only to run host hide and unhide commands and for planning, never to infer ownership, and ids whose messages no longer resolve stay owned but inert. This survives swipes, edits, and reordering; the cost is a reconciliation pass and a stored ownership list that every mutation path must maintain.

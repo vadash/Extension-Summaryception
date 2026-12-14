@@ -9,8 +9,8 @@ const CHAT_SAVE_DEBOUNCE_MS = 1500;
 let chatSaveTimer = null;
 
 /**
- * Host save functions; the composition root initializes this one holder
- * (ADR-0031), tests re-initialize it through the same seam.
+ * Host save functions; the composition root initializes this one holder;
+ * tests re-initialize it through the same seam.
  * @type {{ saveChat: () => Promise<void>, saveMetadata: () => Promise<void> } | null}
  */
 let persistence = null;

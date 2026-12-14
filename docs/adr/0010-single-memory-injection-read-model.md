@@ -1,0 +1,3 @@
+# Single Memory Injection Read Model
+
+`src/core/memory-injection.js` is the one read model of the prompt slot: `buildInjection` synchronously builds the chronology, template-wrapped slot text, and Microfiche plan, while `measureInjection` counts the exact string it is handed. `buildMemoryBody` feeds the summarizer the bare, full-anchor context without the injection template; `buildInjection` feeds the slot with compact anchors and the configured wrapper. Display policy stays in entry, and nothing caches a separately derived text, so the preview and the injected prompt cannot disagree. The build stays synchronous and measurement asynchronous; the cost is that token counting must await the host tokenizer.

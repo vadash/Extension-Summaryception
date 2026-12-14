@@ -1,0 +1,3 @@
+# Construction Rules Over Vocabulary Bans
+
+Summarizer style rules name a sentence-construction family and its replacement — tricolons to pairs, apophasis to an affirmative act, litotes to a direct descriptor, anaphora loops to varied openings, em-dash joins to separate sentences, and similar — rather than listing banned words. An audit found structural drift, not banned-word occurrences, so a vocabulary list would tax every call and collides with the Refusal Guard's quoted-dialogue exemption; mechanical gate checks were deferred unless violations persist. Rules stay RP-agnostic; the tradeoff is that style compliance depends on prompt review rather than a scan.

@@ -82,7 +82,7 @@ export function formatBudgetTokenLabel(count, estimated = false) {
  * Billed segments for the Recent and Trigger budget bars. Sealed Frozen Pages
  * bill their frame tokens instead of the text they hold, so each bar splits
  * into its surviving text tail plus the image share that covers it, and the
- * View Model colors the share on its own (ADR-0049). A span with no images
+ * View Model colors the share on its own. A span with no images
  * collapses to the plain text segment.
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  */

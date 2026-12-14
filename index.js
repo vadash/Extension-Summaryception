@@ -55,7 +55,7 @@ import { createPreservedMessageApproval } from './src/core/preserved-messages.js
         throw new Error('Summaryception requires SillyTavern extension rendering and event APIs.');
     }
 
-    // Chat Persistence is the one root-initialized holder (ADR-0031).
+    // Chat Persistence is the one root-initialized holder.
     initChatPersistence({ saveChat, saveMetadata });
     getSettings();
     // The gate's requeue reads the queue lazily; the queue is built next.
@@ -117,8 +117,8 @@ import { createPreservedMessageApproval } from './src/core/preserved-messages.js
         microficheHost,
     };
     initRefreshPort({
-        // Every prompt-affecting effect enters through the Foreground Gate
-        // (ADR-0016); mid-generation requests queue until the freeze lifts.
+        // Every prompt-affecting effect enters through the Foreground Gate;
+        // mid-generation requests queue until the freeze lifts.
         updateInjection: (options) => {
             void gate.runEffect({
                 kind: 'injection-refresh',

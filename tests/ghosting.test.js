@@ -143,8 +143,8 @@ describe('ghosting', () => {
     });
 
     /**
-     * Ghosting reports its hide/unhide lifecycle through the notify adapter
-     * (ADR-0019). Tests assert the structured events, never toast text.
+     * Ghosting reports its hide/unhide lifecycle through the notify adapter.
+     * Tests assert the structured events, never toast text.
      */
     describe('ghosting notify adapter events', () => {
         it('emits structured hide progress events for manual range ghosting', async () => {
@@ -377,7 +377,7 @@ describe('ghosting', () => {
 
     /**
      * Ghosting owns its ownership-array mutation epoch bump: any ownership change
-     * bumps, an assignment that changes nothing must not (ADR-0003).
+     * bumps, an assignment that changes nothing must not.
      */
     describe('ghosting mutation epoch', () => {
         it('bumps the epoch when ownership sync picks up changed provenance', async () => {

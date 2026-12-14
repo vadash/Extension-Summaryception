@@ -1,0 +1,3 @@
+# Deterministic Bitmap Glyph Rendering
+
+Microfiche pages are rasterized from vendored public-domain bitmap fonts parsed at load and blitted glyph by glyph through the page-source canvas seam, with geometry presets pinning font, cell, frame, and repeat so the same text yields the same glyph bits and layout across machines. System-monospace `fillText` was rejected because per-machine font fallback makes pixels non-deterministic and breaks wide-cell grid math; compiling the Rust renderer to WASM was rejected as a new native build pipeline for identical glyphs. Coverage folds unsupported glyphs to `?`; the cost is a larger vendored font payload and a JavaScript port of the raster rules.

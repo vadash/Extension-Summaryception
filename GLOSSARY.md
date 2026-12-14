@@ -5,7 +5,7 @@ Browser-only SillyTavern extension for recursive layered summarization. Summariz
 ## Language
 
 **Chat Store**:
-The per-chat summary store as chat metadata holds it (ADR-0002): the layers, the Ghosting ownership, the Preserved Message snapshots and handoff state, and the Mutation Epoch, with the repair a persisted store needs on read.
+The per-chat summary store as chat metadata holds it: the layers, the Ghosting ownership, the Preserved Message snapshots and handoff state, and the Mutation Epoch, with the repair a persisted store needs on read.
 Code: `getChatStore` (src/foundation/chat-store.js)
 _Avoid_: chat state, metadata store
 
@@ -29,7 +29,7 @@ Code: `formatCompactSnippetAnchor` (src/core/snippet-metadata.js)
 _Avoid_: message range header, chronology header
 
 **Chat Persistence**:
-The debounced scheduler that writes the chat file and chat metadata after an extension mutation, coalescing bursts and flushing on demand. It is the one runtime instance kept as a root-initialized holder rather than a threaded dependency (ADR-0031).
+The debounced scheduler that writes the chat file and chat metadata after an extension mutation, coalescing bursts and flushing on demand. It is the one runtime instance kept as a root-initialized holder rather than a threaded dependency.
 Code: `persistChatState` / `flushPendingChatSave` (src/core/persist-state.js)
 _Avoid_: save timer, chat save
 
@@ -261,7 +261,7 @@ Code: `bindPromptProfiles` (src/entry/ui-events.js); defaults reset via `resetSe
 _Avoid_: prompt field, preset pair
 
 **Prompt Grammar**:
-The one dense convention every prompt Summaryception authors follows: `key: value` lines, `trigger -> replacement` for each ban, single lowercase root tags, single spaces between single-word items. Instruction prose carries no slash, plus, bare underscore, or all-caps bracket header; literals the pipeline parses keep their spelling (ADR-0032).
+The one dense convention every prompt Summaryception authors follows: `key: value` lines, `trigger -> replacement` for each ban, single lowercase root tags, single spaces between single-word items. Instruction prose carries no slash, plus, bare underscore, or all-caps bracket header; literals the pipeline parses keep their spelling.
 Code: `src/foundation/prompt-constants.js`, assembler `src/foundation/prompt-parts.js`
 _Avoid_: prompt style, formatting rules
 
@@ -276,7 +276,7 @@ Code: language rules in `src/foundation/prompt-constants.js`
 _Avoid_: transliterated quote, localized quote
 
 **Construction Rule**:
-The only style-rule shape the summarizer prompts use: a rule naming one sentence-construction family and substituting its replacement (tricolons -> pairs). Vocabulary ban lists are deliberately absent from these prompts (ADR-0034).
+The only style-rule shape the summarizer prompts use: a rule naming one sentence-construction family and substituting its replacement (tricolons -> pairs). Vocabulary ban lists are deliberately absent from these prompts.
 Code: critical rules in `src/foundation/prompt-constants.js`
 _Avoid_: word list, slop list, banned vocabulary
 

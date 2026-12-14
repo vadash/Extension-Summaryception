@@ -32,7 +32,7 @@ import { estimateTextTokens } from './token-count.js';
 // so the preview count and the injected split always agree.
 /**
  * The sealed region plan fields memory and raw pages share. Each region keeps
- * its own list so the same page index never crosses regions (ADR-0045).
+ * its own list so the same page index never crosses regions.
  * @typedef {object} MicroficheRegionPlan
  * @property {import('./microfiche-raster.js').MicroficheShape} shape - Resolved render shape.
  * @property {number} effectiveCap - Cap input before the bucket fit; kept images are `imageTexts.length`.
@@ -246,7 +246,7 @@ function buildMicroficheSegments(runs, imageCount) {
  * the tail slides each generation while older messages image. Pagination and
  * the bucket gate match the memory region's rules while page indexes stay in
  * their own list. Tail growth is never in this slice: it ships as text until
- * the next Mutation Epoch (ADR-0040).
+ * the next Mutation Epoch.
  * @param {string[]} rawTextsOldestFirst - Frozen raw-chat texts in chronological order.
  * @param {Record<string, unknown>} settings - Settings carrying knobs, cap, preset, keep count, and the region toggle.
  * @param {{ imageBudget?: unknown } | null} [host] - Injected host adapter budget, if any.
@@ -674,8 +674,8 @@ export function createMicrofichePageSource({ canvasFactory = null, renderPage = 
      * Seal both region plans on the first update of an epoch or a geometry
      * change. Raw-chat growth does not bump the epoch, so a later update inside
      * the same epoch reuses the sealed page lists and their pixels; the raw
-     * list is the Raw Seal (ADR-0040). Memory and raw indexes stay in their own
-     * lists, so the same number names a different page per region (ADR-0045).
+     * list is the Raw Seal. Memory and raw indexes stay in their own
+     * lists, so the same number names a different page per region.
      * @param {MicrofichePageSourceInput} input - Plans and epoch.
      * @returns {MicroficheSealedPlans} The plans this call sealed or reused.
      */
@@ -780,8 +780,8 @@ function createRawSealSource(clearPages) {
     let seal = null;
 
     /**
-     * Seal the Raw Seal slice for the epoch, or reuse the current seal verbatim
-     * (ADR-0040). A memory-less chat follows growth: a same-epoch rebuild drops
+     * Seal the Raw Seal slice for the epoch, or reuse the current seal verbatim.
+     * A memory-less chat follows growth: a same-epoch rebuild drops
      * the sealed plans and pixels so the next update renders the new slice.
      * @param {MicroficheRawSealInput} input - Chat, store, settings, and epoch.
      * @returns {string[] | null} Oldest-first raw slice, or null when the region is off.

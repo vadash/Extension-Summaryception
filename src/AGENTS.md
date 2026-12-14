@@ -2,14 +2,14 @@
 
 ## Architecture
 
-- Runtime calls to SillyTavern globals pass through the foundation host facade (ADR-0001).
+- Runtime calls to SillyTavern globals pass through the foundation host facade.
 - Required host APIs target the current stable SillyTavern release.
 - Optional host integrations may return a safe fallback.
 - Easy and Advanced views edit the same settings.
 - Effective settings disable runtime behavior only when the extension is Off.
 - Use raw settings only for persistence and UI forms.
-- Per-chat summaries live with chat metadata; global configuration in extension settings (ADR-0002).
-- Any summary layer or snippet mutation must bump the store mutation epoch; consumers cache derived data keyed by it (ADR-0003).
+- Per-chat summaries live with chat metadata; global configuration in extension settings.
+- Any summary layer or snippet mutation must bump the store mutation epoch; consumers cache derived data keyed by it.
 - Snippet mutations cross the Snippet Commit seam (src/core/snippet-commit.js): mutate, Ghosting ownership, epoch bump, persist, gated injection refresh. Do not hand-roll the sequence.
 - Implicit any is allowed. Annotate parameters that hold structured objects so the type gate checks property reads.
 
@@ -42,7 +42,7 @@
 
 ## Prompt
 
-- A summarizer request is three messages: the static system tags, the `<in>` payload, then the per-family recall block (ADR-0033).
+- A summarizer request is three messages: the static system tags, the `<in>` payload, then the per-family recall block.
 - The system message is identical for every call of a family; numbers live in the recall `limits:` section.
 - The bare imperative trigger is the final line of the recall block and appears nowhere else.
 - Repair feedback lands inside the recall block above its limits.
@@ -67,7 +67,7 @@
 - Timeouts on uncancellable adapters are non-retryable; adapters declare `cancellable`.
 - Map all adapter failures through one shared error wrapper. Do not rebuild status or retryable per provider.
 - Resolve the call's request facts once at entry and pass them into the call walk. Per-route fallback flags and retry budgets stay per-route.
-- Attempt-path modules never read settings; the resolved Call Profile is the call's frozen policy (ADR-0023).
+- Attempt-path modules never read settings; the resolved Call Profile is the call's frozen policy.
 
 ## Run Control
 

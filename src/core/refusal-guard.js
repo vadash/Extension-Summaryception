@@ -1,4 +1,4 @@
-// Refusal Guard (ADR-0015): deterministic classification of Refusals in
+// Refusal Guard: deterministic classification of Refusals in
 // summarizer output. Three signals, no judge call, no settings: the Declined
 // Marker the prompts sanction, the frozen lexical refusal set, and the
 // passage-shape signal over the passage's character-name census. A classified

@@ -1,0 +1,3 @@
+# Independent Dry-Run Preview Capture
+
+The Dry-Run Preview owns its viewer instead of hooking PromptInspector, which exposes no exports, renders textareas only, and skips dry runs. It fires a host dry-run assembly, listens for `CHAT_COMPLETION_PROMPT_READY`, deep-clones the captured chat, expands Microfiche markers to image-only parts, then re-applies the shared user-role rewrite and Guard Mask on the clone because the host dry run stops before `GENERATE_AFTER_DATA`. The clone is read-only and never crosses the Foreground Gate or mutates the live payload, so previewing costs no LLM call and reproduces prompt order, Ghosting, and prefix stability; synthetic reconstruction was rejected because it drifts from the real assembly.

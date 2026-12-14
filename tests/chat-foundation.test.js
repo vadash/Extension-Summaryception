@@ -38,7 +38,7 @@ import { warn } from '../src/foundation/logger.js';
 describe('chat-store', () => {
     /**
      * The per-chat summary store as metadata holds it, and the Mutation Epoch
-     * consumers key their derived caches by (ADR-0003).
+     * consumers key their derived caches by.
      */
     describe('getChatStore', () => {
         it('creates a normalized default store on a fresh context', () => {
@@ -103,7 +103,7 @@ describe('chat-data', () => {
      * One chat carrying the message extras and Chat Store shapes the extension
      * clears, plus a foreign extra that happens to start with `sc_` and an
      * unrelated chat-metadata key. The foreign extra is the pin on the retired
-     * prefix sweep (ADR-0027).
+     * prefix sweep.
      */
     function installDirtyChat() {
         const commands = [];

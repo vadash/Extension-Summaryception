@@ -42,7 +42,7 @@ import { countTextTokens, formatTokenValue } from './token-count.js';
  * The Usage Ledger: the nested scope that records each summarizer call's
  * token usage against the run that made it — an automatic drain, a manual
  * run, a regeneration — and reports the run's largest call when the scope
- * ends. One instance exists, built at the composition root (ADR-0031); the
+ * ends. One instance exists, built at the composition root; the
  * call walk carries it, so each attempt records without reaching module
  * state.
  * @typedef {object} UsageLedger

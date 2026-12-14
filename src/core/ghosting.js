@@ -37,7 +37,7 @@ export async function repairGhostingForRange(startIdx, endIdx, options) {
 /**
  * Assign Ghosting ownership and bump the Mutation Epoch when the owned id
  * list actually changed. The compare is element-wise and order-sensitive.
- * Ownership is store state, so consumers must see it move (ADR-0003).
+ * Ownership is store state, so consumers must see it move.
  * @param {SummaryceptionStore} store
  * @param {string[]} nextIds
  */

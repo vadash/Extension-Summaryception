@@ -1,0 +1,3 @@
+# Chronological Wire Ordering and Optional Raw Photos
+
+The outgoing prompt keeps text order: host preset blocks stay text, the memory slot carries memory pages then raw pages in each region's seal order, and raw chat text follows in chat order; the expansion seam swaps each marker in place and never moves or adds a message. Microfiche always images memory, the raw region is the opt-in Old Chat Photos toggle with a Keep Raw text tail, and every sealed page ships image-only unless the image cap or shared raw bucket leaves it as text. This preserves prefix stability and makes the image form read like the text form it replaces; sending separate per-region image messages or moving raw pages among presets was rejected because it shifts later prompt blocks.

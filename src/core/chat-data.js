@@ -8,7 +8,7 @@ import { removeMessageTokenCaches } from './token-count.js';
 
 /**
  * Clear: remove every piece of Extension Chat Data from the chat and unhide its
- * messages, leaving the chat as if the extension had never run (ADR-0027). Each
+ * messages, leaving the chat as if the extension had never run. Each
  * shape is removed by the module that writes it, never by inspecting a key
  * name. The Chat Store is emptied in place through the Snippet Commit seam,
  * which also releases the Ghosting ownership and bumps the Mutation Epoch;

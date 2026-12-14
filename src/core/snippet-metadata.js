@@ -186,7 +186,7 @@ export function formatAnchoredSnippetNarrative(snippet = {}, formatAnchor = form
  * Format the one deterministic source/time anchor a Snippet carries in a
  * prompt: `[A-B@YYYY-MM-DDTHH]`, or `[A-B]` without a known Scene Time. One
  * form serves the summarizer context, the promotion input, and the injection,
- * so a model reads the same shape everywhere (ADR-0032).
+ * so a model reads the same shape everywhere.
  * @param {object} snippet
  */
 export function formatSnippetAnchor(snippet = {}) {

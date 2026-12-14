@@ -345,7 +345,7 @@ describe('summarizer-output', () => {
     });
 
     /**
-     * The summarizer output module emits structured notify events (ADR-0019) instead
+     * The summarizer output module emits structured notify events instead
      * of calling the notification library. The entry adapter renders the language-mix
      * retry warning.
      */

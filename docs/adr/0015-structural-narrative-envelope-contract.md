@@ -1,0 +1,3 @@
+# Structural Narrative Envelope Contract
+
+Summarizer output must start with exactly one `<narrative>` envelope with a non-empty prose body; after the close tag only whitespace or at most one scene-time line is legal, and any other prose, duplicate close, or missing envelope is a retryable rejection. The trailer may be the prompted `current_date_time: YYYY-MM-DD HH ddd` key line, or a bare date line with a required hour and optional minutes or weekday; the validator deliberately accepts zero or one, so the date is not a hard structural gate. A `<declined>` marker or a lexical Refusal is always a retryable rejection, never stored prose. The close tag is the document-level contract, which makes trailing commentary unambiguous to reject.

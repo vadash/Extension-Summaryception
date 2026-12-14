@@ -245,8 +245,7 @@ describe('chat-window-planner', () => {
             const plan = await buildChatWindowPlan(chat, store, settings, { sealedPlans: sealed });
 
             // The raw span plus its frames would cross the bucket, but each frame
-            // holds 3479 tokens of that span, so the billed frames stay below it
-            // (ADR-0049).
+            // holds 3479 tokens of that span, so the billed frames stay below it.
             expect(plan.liveTokens).toBe(live);
             expect(live + imageTokens).toBeGreaterThanOrEqual(live);
             expect(plan.tokenBudgetExceeded).toBe(false);

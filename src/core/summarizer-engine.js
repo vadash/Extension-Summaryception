@@ -550,10 +550,10 @@ function logRoutePlan(routePlan, s) {
  */
 
 /**
- * Structured result of one summarizer request (ADR-0019). The deepest shared
+ * Structured result of one summarizer request. The deepest shared
  * request entry returns this instead of an empty-string sentinel. Completed
  * outcomes carry text that already passed every output check under the
- * returned Call Profile, so callers never re-validate it (ADR-0008).
+ * returned Call Profile, so callers never re-validate it.
  * @typedef {{ status: 'completed', text: string, profile: import('./call-profile.js').CallProfile }
  *     | { status: 'aborted' | 'blocked' }
  *     | { status: 'failed', attempts?: number }} RunOutcome

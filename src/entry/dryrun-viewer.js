@@ -1,7 +1,7 @@
 /**
  * Dry-Run Preview: capture the host's dry-run chat completion, expand the
  * Microfiche markers on a clone, run the shared outgoing rewrite on that
- * clone, and render the read-only prompt viewer (ADR-0041, ADR-0043).
+ * clone, and render the read-only prompt viewer.
  * The live payload never mutates here; the one-shot listener reads
  * `eventData.chat`, clones it, and
  * the prod `onChatCompletionPromptReady` dry-run early return stays untouched.
@@ -157,7 +157,7 @@ export function expandCapturedChat(chat, resolvePage) {
 /**
  * Run the shared outgoing rewrite on the preview clone. The host dry run
  * early-returns before GENERATE_AFTER_DATA, so the capture is pre-transform
- * by construction (ADR-0044). Clone-only; the live payload never mutates here.
+ * by construction. Clone-only; the live payload never mutates here.
  * @param {unknown[]} chat - Expanded preview clone.
  * @param {import('./outgoing-context.js').OutgoingContextWriter | null} writer - Shared writer.
  * @param {ExtensionSettings} settings - Effective settings at transform time.

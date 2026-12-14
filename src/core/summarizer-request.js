@@ -26,7 +26,7 @@ import { countTextTokens, formatTokenCount } from './token-count.js';
  */
 
 /**
- * Build the one Summarizer Dispatch instance (ADR-0031). The live-request set
+ * Build the one Summarizer Dispatch instance. The live-request set
  * and the request runner live inside the instance, so tests and composition
  * roots can build isolated dispatches. The Usage Ledger joins every request
  * so the call walk records the call's token usage.

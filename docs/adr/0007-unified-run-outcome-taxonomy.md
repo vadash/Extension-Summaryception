@@ -1,0 +1,3 @@
+# Unified Run Outcome Taxonomy
+
+Every run level returns the same Run Outcome vocabulary: `completed`, `partial`, `aborted`, `blocked`, `failed`, or `idle` for no eligible work, with counts where the producer knows them. One `deriveManualRunOutcome` fixes precedence — an abort outranks the Foreground Gate, the Gate outranks giving up, and giving up outranks progress — and `partial` is the Manual Run's verdict for stopping short of its target. Outcomes and notify events carry data only; entry owns all notice text, duration, and update cadence. A single vocabulary makes callers map status once; the cost is translation for producers that can emit only a subset.

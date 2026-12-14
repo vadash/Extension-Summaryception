@@ -1,0 +1,3 @@
+# Dual-Scope State Ownership and Cleanup
+
+Per-chat summary state — the Chat Store in chat metadata, stable message identifiers, and message token caches — belongs to the chat that produced it, while global configuration lives in extension settings. Clear removes every piece of Extension Chat Data through the module that wrote it: the store is emptied through Snippet Commit, identifiers and caches are deleted, and messages are unhidden, with no key-prefix sweep. Keeping provenance chat-bound prevents reloads and chat switches from orphaning or leaking summary data; the cost is two storage scopes and a cleanup path that must stay in step with every writer.

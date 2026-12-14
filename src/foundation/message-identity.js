@@ -1,7 +1,7 @@
 /**
  * Falls back to a v4 UUID built from crypto.getRandomValues when
  * crypto.randomUUID is unavailable (insecure HTTP contexts). Single crypto
- * access point (ADR-0001).
+ * access point.
  */
 export function createUuid() {
     if (typeof globalThis.crypto?.randomUUID === 'function') {
@@ -78,7 +78,7 @@ export function ensureChatScIds(chat) {
 
 /**
  * Drop the stable identifier from every message. Clear removes Extension Chat
- * Data whole (ADR-0027), so the identifiers go with the provenance that
+ * Data whole, so the identifiers go with the provenance that
  * referenced them; reconciliation re-mints them.
  * @param {ChatMessage[] | unknown} chat
  */

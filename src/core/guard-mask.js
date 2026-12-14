@@ -1,7 +1,7 @@
 /**
  * Outgoing-space guard: the main-prompt copy encodes each run of horizontal
  * whitespace as one U+2800 BRAILLE PATTERN BLANK, while summarizer inputs fold
- * both U+2800 and any legacy `$$` form back to spaces (ADR-0036, ADR-0037).
+ * both U+2800 and any legacy `$$` form back to spaces.
  * The mask is outgoing-only: chat and storage never carry it by construction,
  * but pasted or echoed mask characters still reach the summarizer, so every
  * summarizer-side read folds them back.

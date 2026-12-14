@@ -839,7 +839,7 @@
     .sc-snippet-meta { grid-column: 1 / -1; max-width: none; }
 }
 
-/* Dry-Run Preview: read-only captured prompt modal (ADR-0041, ADR-0043). */
+/* Dry-Run Preview: read-only captured prompt modal. */
 .sc-dryrun,
 .sc-catchup-options {
     display: flex;

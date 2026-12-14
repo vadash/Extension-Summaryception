@@ -1,4 +1,4 @@
-// Structural markers of the summarizer output contract (ADR-0015): the
+// Structural markers of the summarizer output contract: the
 // <narrative> envelope and the <declined> escape hatch.
 // Legacy leading [NARRATIVE] header on snippets stored before the envelope:
 // anchored to text start, so prose may follow on the same line. Read-compat
@@ -32,7 +32,7 @@ export function parseNarrativeEnvelope(text) {
 // Exactly one leading reasoning region, written as a tag pair whose name is
 // the model-facing marker. A model that leaks its reasoning step before the
 // envelope still produced a valid answer, so the region is removed before
-// validation instead of failing the call (ADR-0033). Closed first, then an
+// validation instead of failing the call. Closed first, then an
 // unclosed region running to the envelope open. Built from parts so the tag
 // spelling lives in one place.
 const THINK_OPEN = '<' + 'think' + '>';

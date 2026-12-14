@@ -1,0 +1,3 @@
+# Model-Facing Dense Tag Grammar
+
+Every prompt Summaryception authors uses one dense grammar: flat `key: value` lines, `trigger -> replacement` for every style prohibition, single lowercase root tags (`<role>`, `<inv>`, `<in>`, `<out>`, `<task>`, `<rules>`, `<recall>`), and single spaces between single-word items. No slash, plus, bare underscore, or all-caps bracket header appears in instruction prose; literals the pipeline parses keep their spelling, and stored Snippets retain their enveloped source text for readers to strip. One grammar keeps prompt edits predictable and lets tests pin section and message order; the cost is that authors cannot reach for richer formatting when it might read better.

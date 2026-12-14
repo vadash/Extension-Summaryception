@@ -1,0 +1,3 @@
+# Single Request-Runner Call Walk
+
+The Summarizer Dispatch resolves one Call Profile at dispatch from settings and the call category, then `RequestRunner.run` is the only walk of that call: it carries the frozen profile, cycles the ordered Connection Routes from the route catalogue, retries each hop, applies per-route timeouts, switches to the repair recall after a validation rejection, waits between attempts and route cycles, and returns one Run Outcome. The request path never reads live settings or the call category, so a mid-run settings edit affects future calls only. One walk keeps retry, failover, timeout, and repair policy from diverging; the tradeoff is a longer central loop to maintain.

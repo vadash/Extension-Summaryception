@@ -147,7 +147,7 @@ export function resolveCallProfile(settings, call = {}) {
 /**
  * Freeze the Layer 0 output-size band: bounds and the narrow repair ceiling
  * resolve together with the guard at dispatch, so retries never re-read the
- * live setting (ADR-0023).
+ * live setting.
  * @param {ExtensionSettings} settings
  */
 function buildLayer0SizeGuard(settings) {
@@ -326,7 +326,7 @@ function buildProvenance(call) {
 
 /**
  * Resolve the ordered failover series for one call. Every family runs the
- * Narrative Chain, whose shape comes from the route catalogue (ADR-0026).
+ * Narrative Chain, whose shape comes from the route catalogue.
  * @param {ExtensionSettings} settings
  * @param {string} [kind]
  */

@@ -1,0 +1,3 @@
+# Foreground Gate Prompt Safety
+
+Prompt-affecting work — prompt-slot refreshes, Ghosting hides, and commits whose effects can change injected memory — crosses one Foreground Gate built at the composition root; the gate decides run now, queue until generation ends, or re-run after a stale or incomplete effect. Ordinary chat and metadata persistence is not a prompt mutation and stays with Chat Persistence, so the gate is not a general scheduler. Renderers render and never self-check the freeze; the gate owns the freeze boundary, flush ordering, and stale-commit requeue. The tradeoff is one shared serialization point, which is what prevents mid-generation prompt drift.

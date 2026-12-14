@@ -1,0 +1,3 @@
+# Unified Layer 0 Run Lifecycle
+
+One `runLayer0` lifecycle turns a contiguous Passage selected from the Route Plan into one committed Layer 0 Snippet; it owns stable-ID assignment, the eligibility filter, passage-boundary derivation around Preserved Messages, output validation, and one progress settlement, and it returns a Run Outcome instead of throwing. The Snippet commit is all-or-nothing through Snippet Commit: any failing step restores the pre-commit store and chat array, re-saves, and is reported as failed; a queued commit is `blocked`, a stale snapshot is `failed`, and an abort stays `aborted`. Centralizing the lifecycle prevents callers from re-inventing rollback; the cost is one large module that every Layer 0 route shares.

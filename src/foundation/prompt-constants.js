@@ -20,7 +20,7 @@ const ANTI_RUN_ON_RULE =
 /**
  * Construction-family substitutions shared by the Layer 0 and promotion
  * families: each rule names one sentence-construction family and substitutes
- * its replacement, the only style-rule shape these prompts carry (ADR-0034).
+ * its replacement, the only style-rule shape these prompts carry.
  */
 const STYLE_RULES =
     'tricolons (three parallel items or clauses) -> pairs or single statements.\n' +

@@ -5,7 +5,7 @@ import { SLIDER_LIMITS } from './constants.js';
  * connection target a summarizer call can run on. Settings normalization,
  * reset preservation, the Call Profile resolver, and the settings UI derive
  * their route facts from here, so a route's keys and options cannot disagree
- * between modules (ADR-0026).
+ * between modules.
  */
 
 /**

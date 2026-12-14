@@ -416,7 +416,7 @@ describe('notify-adapter', () => {
     }
 
     /**
-     * The entry adapter maps structured notify events onto toastr (ADR-0019).
+     * The entry adapter maps structured notify events onto toastr.
      * Tests assert notification kind, persistence, cadence, and processed/total
      * counts; wording stays unasserted.
      */
@@ -540,7 +540,7 @@ describe('notify-adapter', () => {
             expect(toastr.error).not.toHaveBeenCalled();
         });
         // Severity, fragments, and non-persistence are the adapter contract. The
-        // entry owns the exact display durations (ADR-0019).
+        // entry owns the exact display durations.
         it.each([
             {
                 event: { kind: 'run-aborted' },

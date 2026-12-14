@@ -316,7 +316,7 @@ function normalizeTokenCount(count) {
 
 /**
  * Drop the cached per-message token counts. The cache self-heals on a text
- * length mismatch, so this is a removal of Extension Chat Data (ADR-0027)
+ * length mismatch, so this is a removal of Extension Chat Data
  * rather than a correctness fix; the tokenizer rebuilds each entry on the
  * next count.
  * @param {ChatMessage[] | unknown} chat

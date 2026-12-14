@@ -1,0 +1,3 @@
+# Mutation-Epoch Page Freezing
+
+Microfiche page pixels and the Raw Seal freeze for one Mutation Epoch: the page source seals both regions on the first update of an epoch or a geometry change, reuses the sealed page lists and pixels across generations, and ships post-seal chat growth as a text tail; a chat switch clears the cache because the next chat's epoch can repeat. A chat with no Snippets is the one exception: no epoch bump exists yet, so the Raw Seal follows chat growth and re-seals until the first snippet starts the per-epoch freeze. Re-rendering every generation was rejected because pixel and page-key drift breaks provider prefix-cache stability; the accepted tradeoff is that sealing a new page can break part of that cache when the saving warrants it.

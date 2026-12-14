@@ -31,8 +31,8 @@ const VALID_SUMMARY =
 /**
  * The one RequestRunner.run seam: only the provider call is mocked, so every
  * verdict below is the real Output Hygiene chain, retry policy, and call walk
- * at work. Outcomes and notify events are the runner's contract (ADR-0019);
- * retries consume the profile frozen at dispatch (ADR-0023).
+ * at work. Outcomes and notify events are the runner's contract;
+ * retries consume the profile frozen at dispatch.
  */
 describe('RequestRunner.run', () => {
     afterEach(() => {
@@ -263,7 +263,7 @@ describe('RequestRunner.run', () => {
             expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(
                 RETRY_CONFIG.maxRetries + 1,
             );
-            // Mid-run retries surface as structured retry-wait events (ADR-0019).
+            // Mid-run retries surface as structured retry-wait events.
             const retryWaits = recorder.events.filter((e) => e.kind === NOTIFY_EVENTS.RETRY_WAIT);
             expect(retryWaits.map((e) => e.attempt)).toEqual([0, 1, 2]);
             expect(recorder.events[recorder.events.length - 1]).toEqual({
@@ -317,7 +317,7 @@ describe('RequestRunner.run', () => {
             const settings = makeSummarySettings({ layer0SummaryTokenTarget: 300 });
             const request = makeRequest({ settings });
             connectionMocks.sendSummarizerRequest.mockImplementationOnce(() => {
-                // A mid-run settings edit must not reach an in-flight call's retries (ADR-0023).
+                // A mid-run settings edit must not reach an in-flight call's retries.
                 settings.uiMode = UI_MODES.EASY;
                 settings.advancedModelContext = 10;
                 settings.layer0SummaryTokenTarget = 999;

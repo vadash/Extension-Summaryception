@@ -1,0 +1,3 @@
+# Decoupled Operation and Complexity Modes
+
+Operation Mode is the only on/off gate for runtime behavior; Complexity Mode only selects the Easy or Advanced panel and is independent, so the settings panel stays visible and editable while the extension is Off. One foundation module owns the stored trio: `uiMode` carries the on/off and complexity axes, `configMode` remembers the chosen complexity across an Off period, and `enabled` is their single stored projection (`enabled` is exactly `uiMode !== OFF`). This prevents the former read sites from disagreeing; the cost is one derived field that load-time repair must keep consistent.

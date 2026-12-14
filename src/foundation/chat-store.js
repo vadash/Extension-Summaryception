@@ -5,7 +5,7 @@ import { isPlainObject, normalizeStringArray } from './utils.js';
 const normalizedStores = new WeakSet();
 
 /**
- * The Summaryception store as chat metadata holds it (ADR-0002): the layers,
+ * The Summaryception store as chat metadata holds it: the layers,
  * the Ghosting ownership, the Preserved Message snapshots, and the Mutation
  * Epoch, with the repair a persisted store needs on read.
  */

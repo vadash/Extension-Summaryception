@@ -6,7 +6,7 @@ import { isPlainObject } from '../foundation/utils.js';
 // namespace that model prose never emits. The digit-only page slot keeps the
 // scan one linear pass with no backtracking. The optional `:raw` suffix tags
 // the frozen raw-chat region, so raw page 0 and memory page 0 stay separate
-// index namespaces (ADR-0045).
+// index namespaces.
 const MICROFICHE_MARKER_RE = /\[summaryception-microfiche page=(\d+)(:raw)?\]/g;
 
 /**

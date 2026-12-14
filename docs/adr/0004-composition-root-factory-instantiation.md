@@ -1,0 +1,3 @@
+# Composition Root Factory Instantiation
+
+Runtime stateful collaborators — the Foreground Gate, Summarizer Queue, Summarizer Dispatch, Usage Ledger, injection writer, and similar — are built once at the composition root by `createX` factories, and the root hands each instance to consumers as a named argument instead of letting modules reach a singleton. This keeps ownership and lifecycle explicit and lets tests build isolated instances. Chat Persistence is the deliberate exception: a root-initialized holder, because module-level effects must flush queued saves without threading it through every signature. The cost is a wiring-heavy root and one documented holder.

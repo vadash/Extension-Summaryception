@@ -426,7 +426,7 @@ async function notifyRouteCycleFailedAndWait({ healthBucket, signal, notify }) {
 
 /**
  * Stopping a run is not a failure. Entry renders the notice from this
- * structured event (ADR-0019).
+ * structured event.
  * @param {import('./notify.js').NotifyAdapter} notify - Notify adapter threaded from the call walk
  * @returns {import('./summarizer-engine.js').RunOutcome} The aborted outcome
  */

@@ -87,9 +87,9 @@ describe('connection-parsing', () => {
 
 describe('connection-routes', () => {
     /**
-     * The route catalogue is the one declaration of the Connection Route set
-     * (ADR-0026), so these tests pin the invariants every other module derives
-     * its route facts from.
+     * The route catalogue is the one declaration of the Connection Route set,
+     * so these tests pin the invariants every other module derives its route
+     * facts from.
      */
     describe('connection route catalogue', () => {
         const routes = Object.values(CONNECTION_ROUTES);

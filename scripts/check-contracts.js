@@ -38,7 +38,7 @@ function checkArrayEqual(actual, expected, message) {
 }
 
 /**
- * ADR shape contract (ADR-0025).
+ * Architectural decision shape contract.
  *
  * Pins the mechanical half of the shape only: titles, allowed sections, status
  * frontmatter, retired numbers, and that every cited number resolves. Prose and
@@ -73,7 +73,7 @@ function checkAdrShape() {
     }
 
     /**
-     * Every file whose citations are checked: the ADRs, the scanned tree, and the
+     * Every file whose citations are checked: the decisions, the scanned tree, and the
      * two root documents.
      * @returns {string[]}
      */
@@ -89,7 +89,7 @@ function checkAdrShape() {
     }
 
     /**
-     * Parse one ADR source into the facts the shape contract asserts.
+     * Parse one decision source into the facts the shape contract asserts.
      * @param {string} raw - Raw markdown
      * @returns {{status: string|null, title: string|null, sections: string[], body: string}}
      */
@@ -130,9 +130,9 @@ function checkAdrShape() {
     }
 
     /**
-     * Read the retired-number table from the ADR README. A retired number has
+     * Read the retired-number table from the decision index. A retired number has
      * no file, so this table is the only record of it and the only thing that lets
-     * a live ADR cite it.
+     * a live decision cite it.
      * @returns {Map<string, {title: string, supersededBy: string|null}>}
      */
     function readRetired() {
@@ -149,7 +149,7 @@ function checkAdrShape() {
         return retired;
     }
 
-    /** One ADR per file, with its number lifted from the filename. */
+    /** One decision per file, with its number lifted from the filename. */
     const adrs = readdirSync(ADR_DIR)
         .filter((name) => /^\d{4}-.+\.md$/.test(name))
         .sort()

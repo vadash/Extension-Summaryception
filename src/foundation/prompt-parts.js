@@ -1,7 +1,7 @@
 /**
  * OpenVault-style prompt assemblers shared by every summarizer prompt template.
  *
- * A summarizer request is three messages (ADR-0033):
+ * A summarizer request is three messages:
  * - system: the static declarative tags `<role>`, `<inv>`, `<out>`, `<task>`,
  *   `<rules>`; identical for every call of a family.
  * - payload: the `<in>` block plus the runtime provenance fragments.

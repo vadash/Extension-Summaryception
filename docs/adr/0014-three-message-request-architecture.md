@@ -1,0 +1,3 @@
+# Three-Message Request Architecture with Trailing Recall
+
+A summarizer request sends exactly three messages: a static system message holding the declarative tags, a first user message holding the `<in>` payload plus provenance fragments, and a last user message holding the per-family recall block — numbered one-line tasks, then the volatile `limits:` section, then the execution trigger as the final line. Repair feedback is inserted above the limits without displacing the trigger. Trailing recall keeps long passages from pushing constraints out of attention; the cost is that adapters must carry system plus two user turns, and recall bodies are a separate prompt profile.

@@ -29,13 +29,13 @@ const MEMORY_MACRO_NAME = 'summaryception_memory';
 /**
  * Build the Memory Injection writer: one instance owns the prompt slot's
  * last-written key, its committed snapshot, and the macro registration flag.
- * The composition root constructs it once (ADR-0031). The instance holds the
+ * The composition root constructs it once. The instance holds the
  * Microfiche page source: tab memory only, sealed per Mutation Epoch, and
  * cleared on epoch or geometry drift. A chat switch clears it explicitly
  * because each chat's epoch starts at zero and can repeat the sealed one. The
  * same instance owns the slot markers for image-backed memory and frozen
- * raw-chat pages (ADR-0042); its page source seals the raw-chat slice per
- * Mutation Epoch (ADR-0040).
+ * raw-chat pages; its page source seals the raw-chat slice per
+ * Mutation Epoch.
  * @param {{ canvasFactory?: ((width: number, height: number) => { canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void } }) | null, host?: { imageBudget?: unknown } | null }} [deps] - Injected canvas source and host image budget.
  * @returns {{
  *   update: (options?: { logMemoryStatus?: boolean }) => void,
