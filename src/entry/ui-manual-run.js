@@ -240,10 +240,10 @@ async function onResumeSummarize() {
  */
 export function bindManualRunControls({ notify, manualRunnerDeps: runnerDeps }) {
     manualRunnerDeps = runnerDeps;
-    $(document).on('click', '#sc_force_summarize, #sc_easy_force_summarize', async function () {
+    $(document).on('click', '#sc_force_summarize', async function () {
         await executeForceSummarize($(this), notify);
     });
-    $(document).on('click', '#sc_slop_breaker, #sc_easy_slop_breaker', function () {
+    $(document).on('click', '#sc_slop_breaker', function () {
         return onSlopBreaker(this, notify);
     });
     $(document).on('click', '#sc_stale_cache_force', function () {
@@ -253,6 +253,6 @@ export function bindManualRunControls({ notify, manualRunnerDeps: runnerDeps }) 
         }
         void executeForceSummarize(null, notify);
     });
-    $(document).on('click', '#sc_stop_summarize, #sc_easy_stop_summarize', onStopSummarize);
-    $(document).on('click', '#sc_resume_summarize, #sc_easy_resume_summarize', onResumeSummarize);
+    $(document).on('click', '#sc_stop_summarize', onStopSummarize);
+    $(document).on('click', '#sc_resume_summarize', onResumeSummarize);
 }

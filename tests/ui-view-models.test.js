@@ -360,8 +360,7 @@ describe('enabled content model', () => {
         expect(buildEnabledContentModel(OFF_MODE, { autoPaused: false })).toEqual({
             modeLabel: 'Off',
             off: true,
-            easyPanel: false,
-            advancedPanel: true,
+            easy: false,
             stop: false,
             resume: false,
         });

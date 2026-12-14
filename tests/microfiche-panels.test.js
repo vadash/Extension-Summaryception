@@ -30,10 +30,6 @@ describe('microfiche panels', () => {
         globalThis.document = {};
         const dom = createJQueryHarness({
             attributes: {
-                '#sc_easy_microfiche_frozen_raw_images': {
-                    type: 'checkbox',
-                    'data-sc-setting': 'microficheFrozenRawImages',
-                },
                 '#sc_microfiche_frozen_raw_images': {
                     type: 'checkbox',
                     'data-sc-setting': 'microficheFrozenRawImages',
@@ -51,10 +47,7 @@ describe('microfiche panels', () => {
             preservedApproval: makePreservedApproval({ gate }),
         });
 
-        for (const id of [
-            'sc_easy_microfiche_frozen_raw_images',
-            'sc_microfiche_frozen_raw_images',
-        ]) {
+        for (const id of ['sc_microfiche_frozen_raw_images']) {
             const $toggle = dom.element(`#${id}`);
             expect($toggle.prop('checked'), id).toBe(false);
             $toggle.prop('checked', true);

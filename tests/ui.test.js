@@ -28,49 +28,69 @@ describe('enabled content chrome', () => {
 
         syncEnabledContent({
             off: true,
-            easyPanel: false,
-            advancedPanel: true,
+            easy: false,
             stop: false,
             resume: false,
         });
 
         expect(dom.element('#sc_off_content').isVisible()).toBe(true);
-        expect(dom.element('#sc_enabled_content').isVisible()).toBe(true);
+        expect(dom.element('.sc-settings').hasClass('sc-easy-mode')).toBe(false);
         expect(dom.element('#sc_stop_summarize').isVisible()).toBe(false);
+    });
+
+    it('keeps shared settings editable across Easy, Advanced, and Off transitions', () => {
+        const dom = createJQueryHarness();
+        globalThis.$ = dom.$;
+        const panel = dom.element('.sc-tab-panel');
+        const settings = dom.element('.sc-settings');
+        const connection = dom.element('#summaryception_connection_settings');
+        for (const off of [false, true]) {
+            syncEnabledContent({ off, easy: true, stop: !off, resume: false });
+            expect(settings.hasClass('sc-easy-mode')).toBe(true);
+            expect(panel.prop('hidden')).toBe(false);
+            expect(connection.prop('open')).toBe(true);
+            expect(dom.element('#sc_off_content').isVisible()).toBe(off);
+
+            syncEnabledContent({ off, easy: false, stop: false, resume: !off });
+            expect(settings.hasClass('sc-easy-mode')).toBe(false);
+            expect(panel.prop('hidden')).toBe(true);
+            panel.addClass('active');
+            syncEnabledContent({ off, easy: false, stop: false, resume: !off });
+            expect(panel.prop('hidden')).toBe(false);
+            expect(dom.element('#sc_resume_summarize').isVisible()).toBe(!off);
+            panel.removeClass('active');
+        }
     });
 });
 
 describe('live settings panels', () => {
     it.each([
-        ['memoryTokenBudget', 'memory', 24000, '24k'],
-        ['verbatimTokenBudget', 'verbatim', 20000, '20k'],
-        ['queuedTokenBudget', 'queued', 12000, '12k'],
-    ])(
-        'updates Easy %s during slider input without waiting for blur',
-        (key, field, value, label) => {
-            installSummaryContext({ settings: { uiMode: 'easy' } });
-            const slider = 'input[type="range"][data-sc-slider-setting]';
-            const dom = createJQueryHarness({
-                attributes: {
-                    [slider]: {
-                        type: 'range',
-                        id: 'sc_memory_token_budget',
-                        'data-sc-slider-setting': key,
-                        'data-sc-partner-input': '#sc_memory_token_budget_val',
-                    },
-                    '#sc_memory_token_budget': { type: 'range', id: 'sc_memory_token_budget' },
-                    '#sc_memory_token_budget_val': { type: 'text' },
+        ['memoryTokenBudget', 24000, '24k'],
+        ['verbatimTokenBudget', 20000, '20k'],
+        ['queuedTokenBudget', 12000, '12k'],
+    ])('updates shared %s during slider input without waiting for blur', (key, value, label) => {
+        installSummaryContext({ settings: { uiMode: 'easy' } });
+        const slider = 'input[type="range"][data-sc-slider-setting]';
+        const dom = createJQueryHarness({
+            attributes: {
+                [slider]: {
+                    type: 'range',
+                    id: 'sc_memory_token_budget',
+                    'data-sc-slider-setting': key,
+                    'data-sc-partner-input': '#sc_memory_token_budget_val',
                 },
-            });
-            globalThis.$ = dom.$;
-            globalThis.document = {};
-            bindUIEvents({ notify: {}, gate: {}, queue: {}, manualRunnerDeps: {} });
-            dom.element('#sc_memory_token_budget').val(String(value));
-            dom.trigger('input', '#sc_memory_token_budget');
-            expect(getSettings()[key]).toBe(value);
-            expect(dom.element(`#sc_easy_payload_${field}_budget`).text()).toBe(label);
-        },
-    );
+                '#sc_memory_token_budget': { type: 'range', id: 'sc_memory_token_budget' },
+                '#sc_memory_token_budget_val': { type: 'text' },
+            },
+        });
+        globalThis.$ = dom.$;
+        globalThis.document = {};
+        bindUIEvents({ notify: {}, gate: {}, queue: {}, manualRunnerDeps: {} });
+        dom.element('#sc_memory_token_budget').val(String(value));
+        dom.trigger('input', '#sc_memory_token_budget');
+        expect(getSettings()[key]).toBe(value);
+        expect(dom.element('#sc_memory_token_budget_val').val()).toBe(label);
+    });
 
     it('defers snippet rows until Memory opens and skips them in Easy mode', () => {
         installSummaryContext({ settings: { uiMode: 'advanced' } });

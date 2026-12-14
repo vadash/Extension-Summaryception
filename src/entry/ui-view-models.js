@@ -199,7 +199,7 @@ export function buildBacklogSplitModel(work, sealedFacts) {
  * the extension is off.
  * @param {{ mode: string, complexity: string, enabled: boolean }} mode - Operation Mode verdict.
  * @param {{ autoPaused?: boolean }} [options] - Pause Latch state, which only swaps the run controls.
- * @returns {{ modeLabel: string, off: boolean, easyPanel: boolean, advancedPanel: boolean, stop: boolean, resume: boolean }}
+ * @returns {{ modeLabel: string, off: boolean, easy: boolean, stop: boolean, resume: boolean }}
  */
 export function buildEnabledContentModel(mode, { autoPaused = false } = {}) {
     const off = mode.mode !== OPERATION_MODES.ON;
@@ -208,8 +208,7 @@ export function buildEnabledContentModel(mode, { autoPaused = false } = {}) {
     return {
         modeLabel: off ? 'Off' : advanced ? 'Advanced' : 'Easy',
         off,
-        easyPanel: !advanced,
-        advancedPanel: advanced,
+        easy: !advanced,
         stop: !off && !paused,
         resume: !off && paused,
     };

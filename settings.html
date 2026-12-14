@@ -44,218 +44,7 @@
                         Summaryception Off
                     </h4>
                 </div>
-                <small class="sc-help-text">Memory injection and automatic summarizing are disabled. Existing summaries remain stored. Settings below are still editable and apply when you turn the extension back on.</small>
-            </div>
-            <div id="sc_easy_content" style="display: none;">
-                <div class="sc-console-header" aria-label="Summaryception easy status">
-                    <span id="sc_easy_status_mode" class="sc-console-value">Easy</span>
-                    <span class="sc-status-separator" aria-hidden="true">·</span>
-                    <span id="sc_easy_status_backlog" class="sc-console-value">backlog 0 = 0 images + 0 text</span>
-                    <span class="sc-status-separator" aria-hidden="true">·</span>
-                    <span class="sc-console-value"><strong id="sc_easy_status_snippets">0</strong> snippets</span>
-                    <span class="sc-status-separator" aria-hidden="true">·</span>
-                    <span class="sc-console-value"><strong id="sc_easy_status_ghosted">0</strong> ghosted</span>
-                </div>
-                <section class="sc-section">
-                    <div class="sc-section-header">
-                        <h4 class="sc-section-title">
-                            <span class="fa-solid fa-plug"></span>
-                            Easy Setup
-                        </h4>
-                    </div>
-                    <div class="sc-settings-grid">
-                        <div class="sc-setting-row">
-                            <label for="sc_easy_connection_source">
-                                <span>Fast Summarizer</span>
-                                <small>Main route for raw chat summaries.</small>
-                            </label>
-                            <select id="sc_easy_connection_source" class="text_pole" data-sc-setting="connectionSource">
-                                <option value="default">Main API</option>
-                                <option value="profile">Connection Profile</option>
-                            </select>
-                        </div>
-                        <div class="sc-setting-row">
-                            <label for="sc_easy_merge_connection_source">
-                                <span>Smart Deep Memory</span>
-                                <small>Optional route for Layer 1+ merges.</small>
-                            </label>
-                            <select id="sc_easy_merge_connection_source" class="text_pole" data-sc-setting="mergeConnectionSource">
-                                <option value="inherit">Inherit Fast Summarizer</option>
-                                <option value="profile">Connection Profile</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div id="sc_easy_profile_settings" class="sc-sub-panel" style="display: none;">
-                        <div class="sc-setting-row">
-                            <label for="sc_easy_connection_profile">
-                                <span>Fast Summarizer Profile</span>
-                            </label>
-                            <select id="sc_easy_connection_profile" class="text_pole" data-sc-setting="connectionProfileId">
-                                <option value="">-- Select a Profile --</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div id="sc_easy_merge_profile_settings" class="sc-sub-panel" style="display: none;">
-                        <div class="sc-setting-row">
-                            <label for="sc_easy_merge_connection_profile">
-                                <span>Smart Deep Memory Profile</span>
-                            </label>
-                            <select id="sc_easy_merge_connection_profile" class="text_pole" data-sc-setting="mergeConnectionProfileId">
-                                <option value="">-- Select a Profile --</option>
-                            </select>
-                        </div>
-                    </div>
-                </section>
-                <section class="sc-section">
-                    <div class="sc-section-header">
-                        <h4 class="sc-section-title">
-                            <span class="fa-solid fa-shield-halved"></span>
-                            Context Limits
-                        </h4>
-                    </div>
-                    <div class="sc-tuning-grid">
-                        <div class="sc-tuning-group">
-                            <div class="sc-row">
-                                <label for="sc_easy_summarizer_context">
-                                    <span>Summarizer Context</span>
-                                    <small class="sc-hint">The context window the summary model sees per call.</small>
-                                </label>
-                                <div class="sc-slider-row">
-                                    <input type="range" id="sc_easy_summarizer_context" min="8000" max="64000" step="1000" data-sc-slider-setting="advancedModelContext" data-sc-partner-input="#sc_easy_summarizer_context_val" />
-                                    <input id="sc_easy_summarizer_context_val" class="text_pole sc-val sc-val-wide" type="text" inputmode="numeric" value="48k" data-sc-slider-setting="advancedModelContext" data-sc-partner-input="#sc_easy_summarizer_context" />
-                                </div>
-                            </div>
-                            <div class="sc-row">
-                                <label for="sc_easy_memory_token_budget">
-                                    <span>Injected Memory</span>
-                                    <small class="sc-hint">The most Summaryception memory added to your main chat prompt.</small>
-                                </label>
-                                <div class="sc-slider-row">
-                                    <input type="range" id="sc_easy_memory_token_budget" min="4000" max="32000" step="1000" data-sc-slider-setting="memoryTokenBudget" data-sc-partner-input="#sc_easy_memory_token_budget_val" />
-                                    <input id="sc_easy_memory_token_budget_val" class="text_pole sc-val sc-val-wide" type="text" inputmode="numeric" value="10k" data-sc-slider-setting="memoryTokenBudget" data-sc-partner-input="#sc_easy_memory_token_budget" />
-                                </div>
-                            </div>
-                            <div class="sc-row">
-                                <label for="sc_easy_verbatim_token_budget"><span>Recent Chat</span><small class="sc-hint">Recent raw chat kept live. The main request grows from Recent to Recent + Queued before Queued is summarized.</small></label>
-                                <div class="sc-slider-row"><input type="range" id="sc_easy_verbatim_token_budget" min="4000" max="64000" step="1000" data-sc-slider-setting="verbatimTokenBudget" data-sc-partner-input="#sc_easy_verbatim_token_budget_val" /><input id="sc_easy_verbatim_token_budget_val" class="text_pole sc-val sc-val-wide" type="text" inputmode="numeric" data-sc-slider-setting="verbatimTokenBudget" data-sc-partner-input="#sc_easy_verbatim_token_budget" /></div>
-                            </div>
-                            <div class="sc-row">
-                                <label for="sc_easy_queued_token_budget"><span>Queued Chat</span><small class="sc-hint">Older raw chat queued for summarization after Recent + Queued is full.</small></label>
-                                <div class="sc-slider-row"><input type="range" id="sc_easy_queued_token_budget" min="4000" max="64000" step="1000" data-sc-slider-setting="queuedTokenBudget" data-sc-partner-input="#sc_easy_queued_token_budget_val" /><input id="sc_easy_queued_token_budget_val" class="text_pole sc-val sc-val-wide" type="text" inputmode="numeric" data-sc-slider-setting="queuedTokenBudget" data-sc-partner-input="#sc_easy_queued_token_budget" /></div>
-                            </div>
-                            <div class="sc-row sc-microfiche-mode-row" style="display: none;">
-                                <label for="sc_easy_microfiche_image_cap"><span>Image Cap</span><small class="sc-hint">Most images rendered per call. Microfiche only.</small></label>
-                                <div class="sc-slider-row"><input type="range" id="sc_easy_microfiche_image_cap" min="1" max="80" step="1" data-sc-slider-setting="microficheImageCap" data-sc-partner-input="#sc_easy_microfiche_image_cap_val" /><input id="sc_easy_microfiche_image_cap_val" class="text_pole sc-val" type="text" inputmode="numeric" value="8" data-sc-slider-setting="microficheImageCap" data-sc-partner-input="#sc_easy_microfiche_image_cap" /></div>
-                            </div>
-                        </div>
-                        <div class="sc-tuning-group">
-                            <div class="sc-tuning-title">
-                                <span class="fa-solid fa-clock-rotate-left"></span>
-                                <span>Memory Mode</span>
-                            </div>
-                            <div class="sc-radio-grid" role="radiogroup" aria-label="Easy Memory Mode">
-                                <label class="checkbox_label sc-toggle-row" for="sc_easy_memory_mode_balanced">
-                                    <span class="sc-toggle-icon fa-solid fa-layer-group"></span>
-                                    <span class="sc-toggle-copy">
-                                        <span class="sc-toggle-title">Default</span>
-                                        <small class="sc-hint">Keeps recent chat near the useful range and summarizes overflow as it arrives.</small>
-                                    </span>
-                                    <input type="radio" id="sc_easy_memory_mode_balanced" name="sc_easy_memory_mode" value="balanced" data-sc-setting="memoryMode" />
-                                </label>
-                                <label class="checkbox_label sc-toggle-row" for="sc_easy_memory_mode_prefix_cache">
-                                    <span class="sc-toggle-icon fa-solid fa-box-archive"></span>
-                                    <span class="sc-toggle-copy">
-                                        <span class="sc-toggle-title">Prefix Cache</span>
-                                        <small class="sc-hint">For normal caches that can reuse the unchanged start of a prompt even when the tail changes.</small>
-                                    </span>
-                                    <input type="radio" id="sc_easy_memory_mode_prefix_cache" name="sc_easy_memory_mode" value="prefix_cache" data-sc-setting="memoryMode" />
-                                </label>
-                                <label class="checkbox_label sc-toggle-row" for="sc_easy_memory_mode_microfiche">
-                                    <span class="sc-toggle-icon fa-solid fa-film"></span>
-                                    <span class="sc-toggle-copy">
-                                        <span class="sc-toggle-title">Microfiche</span>
-                                        <small class="sc-hint">Renders retained context as images instead of text. Same budgets as Prefix Cache.</small>
-                                    </span>
-                                    <input type="radio" id="sc_easy_memory_mode_microfiche" name="sc_easy_memory_mode" value="microfiche" data-sc-setting="memoryMode" />
-                                </label>
-                            </div>
-                            <div class="sc-row sc-microfiche-mode-row" style="display: none;">
-                                <label for="sc_easy_microfiche_frozen_raw_images"><span>Old Chat Photos</span><small class="sc-hint">Photos of older chat (not yet summarized) to save context. Off keeps old chat as text.</small></label>
-                                <input id="sc_easy_microfiche_frozen_raw_images" type="checkbox" data-sc-setting="microficheFrozenRawImages" />
-                            </div>
-                            <div class="sc-row sc-microfiche-mode-row" style="display: none;">
-                                <label for="sc_easy_microfiche_keep_raw"><span>Keep Raw</span><small class="sc-hint">Newest N chat messages stay text, newest first. Slides each turn.</small></label>
-                                <div class="sc-slider-row"><input type="range" id="sc_easy_microfiche_keep_raw" min="0" max="10" step="1" data-sc-slider-setting="microficheKeepRaw" data-sc-partner-input="#sc_easy_microfiche_keep_raw_val" /><input id="sc_easy_microfiche_keep_raw_val" class="text_pole sc-val" type="text" inputmode="numeric" value="0" data-sc-slider-setting="microficheKeepRaw" data-sc-partner-input="#sc_easy_microfiche_keep_raw" /></div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-                <section class="sc-section">
-                    <div class="sc-section-header">
-                        <h4 class="sc-section-title">
-                            <span class="fa-solid fa-chart-pie"></span>
-                            Context Payload
-                        </h4>
-                    </div>
-                    <div class="sc-payload-rail" aria-label="Easy context payload order">
-                        <div class="sc-payload-part sc-payload-part-source">
-                            <span class="fa-solid fa-terminal"></span>
-                            <span>ST Context</span>
-                        </div>
-                        <span class="sc-payload-arrow fa-solid fa-arrow-right" aria-hidden="true"></span>
-                        <div class="sc-payload-part">
-                            <span class="fa-solid fa-layer-group"></span>
-                            <span>Memory</span>
-                            <strong id="sc_easy_payload_memory_budget">0</strong>
-                        </div>
-                        <span class="sc-payload-arrow fa-solid fa-arrow-right" aria-hidden="true"></span>
-                        <div class="sc-payload-part">
-                            <span class="fa-solid fa-message"></span>
-                            <span>A Recent</span>
-                            <strong id="sc_easy_payload_verbatim_budget">0</strong>
-                        </div>
-                        <span class="sc-payload-arrow fa-solid fa-arrow-right" aria-hidden="true"></span>
-                        <div class="sc-payload-part">
-                            <span>B Queue</span>
-                            <strong id="sc_easy_payload_queued_budget">0</strong>
-                        </div>
-                    </div>
-                    <div class="sc-section-header sc-budget-subheader">
-                        <h4 class="sc-section-title">
-                            <span class="fa-solid fa-layer-group"></span>
-                            Injected Memory
-                        </h4>
-                        <span id="sc_easy_memory_budget_total" class="sc-context-total">0 / 0</span>
-                    </div>
-                    <div id="sc_easy_memory_budget_bar" class="sc-context-bar" aria-label="Easy injected memory token usage"></div>
-                    <div id="sc_easy_memory_budget_legend" class="sc-context-legend"></div>
-                </section>
-                <section class="sc-section">
-                    <div class="sc-section-header">
-                        <h4 class="sc-section-title">
-                            <span class="fa-solid fa-bolt"></span>
-                            Operations
-                        </h4>
-                    </div>
-                    <div class="sc-button-row sc-action-row">
-                        <button id="sc_easy_force_summarize" class="menu_button" title="Summarize backlog outside the verbatim window. Keeps recent chat live.">
-                            <i class="fa-solid fa-bolt"></i>
-                            <span>Force Summarize</span>
-                        </button>
-                        <button id="sc_easy_slop_breaker" class="menu_button" title="Summarize the live context too. Use when the AI is stuck repeating patterns.">
-                            <i class="fa-solid fa-broom"></i>
-                            <span>Slop Breaker</span>
-                        </button>
-                        <button id="sc_easy_stop_summarize" class="menu_button menu_button_danger">
-                            <i class="fa-solid fa-stop"></i>
-                            <span>Stop</span>
-                        </button>
-                        <button id="sc_easy_resume_summarize" class="menu_button" style="display: none;" title="Resume automatic summarization after Stop.">
-                            <i class="fa-solid fa-play"></i>
-                            <span>Resume</span>
-                        </button>
-                    </div>
-                </section>
+                <small class="sc-help-text">Memory injection and automatic summarizing are disabled; stored summaries and settings remain editable.</small>
             </div>
             <div id="sc_enabled_content">
             <div class="sc-console-header" aria-label="Summaryception status">
@@ -267,7 +56,7 @@
                 <span class="sc-status-separator" aria-hidden="true">·</span>
                 <span class="sc-console-value"><strong id="sc_status_ghosted">0</strong> ghosted</span>
             </div>
-            <div class="sc-tab-list" role="tablist" aria-label="Summaryception settings">
+            <div class="sc-tab-list sc-advanced-only" role="tablist" aria-label="Summaryception settings">
                 <button class="sc-tab-button active" type="button" role="tab" aria-selected="true" data-sc-tab="status">
                     <i class="fa-solid fa-gauge-high"></i>
                     <span>Status</span>
@@ -336,7 +125,7 @@
                             <i class="fa-solid fa-bolt"></i>
                             <span>Force Summarize</span>
                         </button>
-                        <button id="sc_dryrun_preview" class="menu_button" title="Capture the expanded main-LLM prompt from a dry run, with Microfiche images inline." aria-label="Preview prompt: capture the expanded main-LLM prompt from a dry run, with Microfiche images inline.">
+                        <button id="sc_dryrun_preview" class="menu_button sc-advanced-only" title="Capture the expanded main-LLM prompt from a dry run, with Microfiche images inline." aria-label="Preview prompt: capture the expanded main-LLM prompt from a dry run, with Microfiche images inline.">
                             <i class="fa-solid fa-magnifying-glass"></i>
                             <span>Preview prompt</span>
                         </button>
@@ -359,7 +148,7 @@
                     </div>
                 </section>
             </div>
-            <div class="sc-tab-panel" role="tabpanel" data-sc-panel="memory">
+            <div class="sc-tab-panel sc-advanced-only" role="tabpanel" data-sc-panel="memory">
                 <section class="sc-section">
                     <div class="sc-section-header">
                         <h4 class="sc-section-title">
@@ -405,7 +194,7 @@
             </div>
             <div class="sc-tab-panel" role="tabpanel" data-sc-panel="models">
                 <details id="summaryception_connection_settings" class="sc-connection-group">
-                    <summary>
+                    <summary class="sc-advanced-only">
                         <span class="fa-solid fa-plug"></span>
                         <span>Narrative Connections</span>
                     </summary>
@@ -427,14 +216,14 @@
                                     <option value="profile">Connection Profile</option>
                                 </select>
                             </div>
-                            <div class="sc-setting-row">
+                            <div class="sc-setting-row sc-advanced-only">
                                 <label for="sc_summarizer_response_length">
                                     <span>Layer 0 Response Length</span>
                                     <small>0 uses the selected provider default. Use a positive value only when you need an explicit cap.</small>
                                 </label>
                                 <input id="sc_summarizer_response_length" type="number" class="text_pole" min="0" step="100" value="0" placeholder="0 = provider default" data-sc-setting="summarizerResponseLength" data-sc-type="number" data-sc-fallback="0" />
                             </div>
-                            <div class="sc-setting-row">
+                            <div class="sc-setting-row sc-advanced-only">
                                 <label for="sc_request_timeout">
                                     <span>Request Timeout</span>
                                     <small>Per-attempt timeout for Layer 0 summary and regeneration calls. Raise this for slow local models.</small>
@@ -467,7 +256,7 @@
                                 Layer 1+ Merge Connection
                             </h4>
                         </div>
-                        <small class="sc-help-text">Optional smarter connection for promotion merges. Inherit keeps existing behavior.</small>
+                        <small class="sc-help-text">Optional connection for Layer 1+ merges. Inherit uses Layer 0.</small>
                         <div class="sc-settings-grid sc-connection-grid">
                             <div class="sc-setting-row">
                                 <label for="summaryception_merge_connection_source">
@@ -479,14 +268,14 @@
                                     <option value="profile">Connection Profile</option>
                                 </select>
                             </div>
-                            <div id="summaryception_merge_response_length_row" class="sc-setting-row" style="display: none;">
+                            <div id="summaryception_merge_response_length_row" class="sc-setting-row sc-advanced-only" style="display: none;">
                                 <label for="sc_merge_summarizer_response_length">
                                     <span>Merge Response Length</span>
                                     <small>0 uses the selected provider default. Used by Default/Profile sources.</small>
                                 </label>
                                 <input id="sc_merge_summarizer_response_length" type="number" class="text_pole" min="0" step="100" value="0" placeholder="0 = use provider default" data-sc-setting="mergeSummarizerResponseLength" data-sc-type="number" data-sc-fallback="0" />
                             </div>
-                            <div class="sc-setting-row">
+                            <div class="sc-setting-row sc-advanced-only">
                                 <label for="sc_merge_request_timeout">
                                     <span>Merge Request Timeout</span>
                                     <small>Per-attempt timeout for Layer 1+ promotion merge calls. Lower than Layer 0 by default.</small>
@@ -512,7 +301,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="sc-connection-card">
+                    <div class="sc-connection-card sc-advanced-only">
                         <div class="sc-section-header">
                             <h4 class="sc-section-title">
                                 <span class="fa-solid fa-shield-halved"></span>
@@ -599,27 +388,31 @@
                         </div>
                     </div>
                     <div class="sc-row sc-microfiche-mode-row" style="display: none;">
-                        <label for="sc_microfiche_frozen_raw_images"><span>Old Chat Photos</span><small class="sc-hint">Photos of older chat (not yet summarized) to save context. Off keeps old chat as text.</small></label>
+                        <label for="sc_microfiche_frozen_raw_images"><span>Old Chat Photos</span><small class="sc-hint">Older unsummarized chat as images; off keeps text.</small></label>
                         <input id="sc_microfiche_frozen_raw_images" type="checkbox" data-sc-setting="microficheFrozenRawImages" />
                     </div>
                     <div class="sc-row sc-microfiche-mode-row" style="display: none;">
-                        <label for="sc_microfiche_keep_raw"><span>Keep Raw</span><small class="sc-hint">Newest N chat messages stay text, newest first. Slides each turn.</small></label>
+                        <label for="sc_microfiche_keep_raw"><span>Keep Raw</span><small class="sc-hint">Newest N messages stay text; slides each turn.</small></label>
                         <div class="sc-slider-row"><input type="range" id="sc_microfiche_keep_raw" min="0" max="10" step="1" data-sc-slider-setting="microficheKeepRaw" data-sc-partner-input="#sc_microfiche_keep_raw_val" /><input id="sc_microfiche_keep_raw_val" class="text_pole sc-val" type="text" inputmode="numeric" value="0" data-sc-slider-setting="microficheKeepRaw" data-sc-partner-input="#sc_microfiche_keep_raw" /></div>
                     </div>
-                    <div id="sc_memory_help_balanced" class="sc-note">
+                    <div class="sc-row sc-microfiche-mode-row" style="display: none;">
+                        <label for="sc_microfiche_image_cap"><span>Image Cap</span><small class="sc-hint">Most images rendered per call; Microfiche only.</small></label>
+                        <div class="sc-slider-row"><input type="range" id="sc_microfiche_image_cap" min="1" max="80" step="1" data-sc-slider-setting="microficheImageCap" data-sc-partner-input="#sc_microfiche_image_cap_val" /><input id="sc_microfiche_image_cap_val" class="text_pole sc-val" type="text" inputmode="numeric" value="8" data-sc-slider-setting="microficheImageCap" data-sc-partner-input="#sc_microfiche_image_cap" /></div>
+                    </div>
+                    <div id="sc_memory_help_balanced" class="sc-note sc-advanced-only">
                         <span class="fa-solid fa-circle-info"></span>
                         <small>Default keeps raw chat near the 22k live window and summarizes overflow as it arrives. Use it to keep context in a useful range when prompt caching is unavailable, weak, or not worth planning around.</small>
                     </div>
-                    <div id="sc_memory_help_prefix_cache" class="sc-note" style="display: none;">
+                    <div id="sc_memory_help_prefix_cache" class="sc-note sc-advanced-only" style="display: none;">
                         <span class="fa-solid fa-circle-info"></span>
                         <small>Prefix Cache lets live chat grow to 36k. Most providers can reuse the longest unchanged prefix, so a changed tail still reuses the shared start. Normal lorebooks work as usual. Context is larger, and a summary flush starts a new cache prefix.</small>
                     </div>
-                    <div id="sc_memory_help_microfiche" class="sc-note" style="display: none;">
+                    <div id="sc_memory_help_microfiche" class="sc-note sc-advanced-only" style="display: none;">
                         <span class="fa-solid fa-circle-info"></span>
                         <small>Microfiche renders the same retained context as images, so it keeps the Prefix Cache 36k budgets and changes the render path only, never retention. The host must inline images and the geometry needs curated readers.</small>
                     </div>
                 </section>
-                <section class="sc-section">
+                <section class="sc-section sc-advanced-only">
                     <div class="sc-section-header">
                         <h4 class="sc-section-title">
                             <span class="fa-solid fa-code"></span>
@@ -639,7 +432,7 @@
                             <span class="sc-toggle-icon fa-solid fa-image"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Hide Non-Text Messages</span>
-                                <small class="sc-hint">Also hides images, tool calls and other text-less messages inside the summarized range, so they stop costing context. On by default; turn off to keep text-less messages visible to the model.</small>
+                                <small class="sc-hint">Also hides images, tool calls, and other text-less messages in the summarized range so they stop costing context. On by default.</small>
                             </span>
                             <input type="checkbox" id="sc_hide_non_text_messages" data-sc-setting="hideNonTextMessages" />
                         </label>
@@ -664,7 +457,7 @@
                             <span class="sc-toggle-icon fa-solid fa-box-archive"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Braille Guard Mask for memory</span>
-                                <small class="sc-hint">Sends stored memories with the braille mask on argon, opus, sonnet, haiku, gemini, claude, and carbon models. Needs the main toggle on. Preview shows the masked form.</small>
+                                <small class="sc-hint">Sends stored memories with the braille mask on supported models. Needs the main toggle; preview shows the masked form.</small>
                             </span>
                             <input type="checkbox" id="sc_guard_mask_memory" data-sc-setting="guardMaskMemory" />
                         </label>
@@ -695,7 +488,7 @@
                             <span class="sc-toggle-icon fa-solid fa-user-secret"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Mask User Role</span>
-                                <small class="sc-hint">Send your turns as the AI's own words so the model stops treating your character like someone it has to protect. Works independently of the Guard Mask.</small>
+                                <small class="sc-hint">Send your turns as the AI's own words so it stops protecting your character. Independent of Guard Mask.</small>
                             </span>
                             <input type="checkbox" id="sc_mask_user_role_as_assistant" data-sc-setting="maskUserRoleAsAssistant" />
                         </label>
@@ -715,7 +508,7 @@
                         </div>
                     </div>
                 </section>
-                <section class="sc-section">
+                <section class="sc-section sc-advanced-only">
                     <div class="sc-section-header">
                         <h4 class="sc-section-title">
                             <span class="fa-solid fa-microchip"></span>
@@ -759,7 +552,7 @@
                                 <div class="sc-row">
                                     <label for="sc_advanced_model_context">
                                         <span>Model context</span>
-                                        <small class="sc-hint">How much context your summarizer model can take. This auto-tunes the batch sizes below; override any of them in Expert Tuning.</small>
+                                        <small class="sc-hint">Context window your summary model sees. Batch sizes auto-tune from it.</small>
                                     </label>
                                     <div class="sc-slider-row">
                                         <input type="range" id="sc_advanced_model_context" min="8000" max="64000" step="1000" data-sc-slider-setting="advancedModelContext" data-sc-partner-input="#sc_advanced_model_context_val" />
@@ -787,7 +580,7 @@
                                 <div class="sc-row">
                                     <label for="sc_queued_token_budget">
                                         <span>Queued Chat</span>
-                                        <small class="sc-hint">Older raw chat queued for summarization. Automatic summarization starts when Recent + Queued is full.</small>
+                                        <small class="sc-hint">Older raw chat queued for summarization. Starts when Recent + Queued is full.</small>
                                     </label>
                                     <div class="sc-slider-row">
                                         <input type="range" id="sc_queued_token_budget" min="4000" max="64000" step="1000" data-sc-slider-setting="queuedTokenBudget" data-sc-partner-input="#sc_queued_token_budget_val" />
@@ -797,7 +590,7 @@
                                 <div class="sc-row">
                                     <label for="sc_memory_token_budget">
                                         <span>Memory Size Limit</span>
-                                        <small class="sc-hint">Total size of all summaries sent as Summaryception memory. Bigger means more of the back-story you actually remember.</small>
+                                        <small class="sc-hint">Total summaries sent as memory; bigger remembers more back-story.</small>
                                     </label>
                                     <div class="sc-slider-row">
                                         <input type="range" id="sc_memory_token_budget" min="4000" max="32000" step="1000" data-sc-slider-setting="memoryTokenBudget" data-sc-partner-input="#sc_memory_token_budget_val" />
@@ -807,7 +600,7 @@
                             </div>
                         </div>
                     </div>
-                    <details class="sc-expert-tuning">
+                    <details class="sc-expert-tuning sc-advanced-only">
                         <summary>
                             <span class="fa-solid fa-screwdriver-wrench"></span>
                             <span>Expert Tuning</span>
@@ -899,10 +692,6 @@
                                     <div class="sc-tuning-title">
                                         <span class="fa-solid fa-film"></span>
                                         <span>Microfiche</span>
-                                    </div>
-                                    <div class="sc-row sc-microfiche-mode-row" style="display: none;">
-                                        <label for="sc_microfiche_image_cap"><span>Image Cap</span><small class="sc-hint">Most images rendered per call. Microfiche only.</small></label>
-                                        <div class="sc-slider-row"><input type="range" id="sc_microfiche_image_cap" min="1" max="80" step="1" data-sc-slider-setting="microficheImageCap" data-sc-partner-input="#sc_microfiche_image_cap_val" /><input id="sc_microfiche_image_cap_val" class="text_pole sc-val" type="text" inputmode="numeric" value="8" data-sc-slider-setting="microficheImageCap" data-sc-partner-input="#sc_microfiche_image_cap" /></div>
                                     </div>
                                     <div class="sc-row sc-microfiche-mode-row" style="display: none;">
                                         <label for="sc_microfiche_system_images"><span>System Images</span><small class="sc-hint">Placement belongs to the host system prompt, so this toggle stays disabled.</small></label>
@@ -1003,7 +792,7 @@
                             </div>
                         </div>
                     </details>
-                    <div class="sc-placement-panel">
+                    <div class="sc-placement-panel sc-advanced-only">
                         <div class="sc-section-header">
                             <h4 class="sc-section-title">
                                 <span class="fa-solid fa-location-dot"></span>
@@ -1049,7 +838,7 @@
                     </div>
                 </section>
             </div>
-            <div class="sc-tab-panel" role="tabpanel" data-sc-panel="prompts">
+            <div class="sc-tab-panel sc-advanced-only" role="tabpanel" data-sc-panel="prompts">
                 <section class="sc-section sc-prompt-section">
                     <div class="sc-section-header">
                         <h4 class="sc-section-title">
@@ -1240,7 +1029,7 @@
                     </div>
                 </section>
             </div>
-            <div class="sc-tab-panel" role="tabpanel" data-sc-panel="diagnostics">
+            <div class="sc-tab-panel sc-advanced-only" role="tabpanel" data-sc-panel="diagnostics">
                 <section class="sc-section">
                     <div class="sc-section-header">
                         <h4 class="sc-section-title">

@@ -78,6 +78,17 @@
 .sc-tab-button:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; }
 .sc-tab-panel { display: none; }
 .sc-tab-panel.active { display: block; }
+.sc-settings.sc-easy-mode .sc-advanced-only { display: none !important; }
+.sc-settings.sc-easy-mode .sc-tab-panel[data-sc-panel="status"],
+.sc-settings.sc-easy-mode .sc-tab-panel[data-sc-panel="models"],
+.sc-settings.sc-easy-mode .sc-tab-panel[data-sc-panel="settings"] {
+    display: block;
+}
+.sc-settings.sc-easy-mode .sc-connection-group {
+    margin-top: 0;
+    border-top: 0;
+    padding-top: 0;
+}
 .sc-section {
     margin: 5px 0 7px;
     padding: 7px;
@@ -155,9 +166,6 @@
     color: var(--sc-accent);
     opacity: 1;
 }
-.sc-help-row-hint {
-    margin: -3px 0 5px;
-}
 .sc-help-tooltip {
     --sc-tooltip-border: var(--sc-border, var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16)));
     --sc-tooltip-field: var(--sc-field, var(--SmartThemeBlurTintColor, rgba(18, 18, 24, 0.94)));
@@ -209,61 +217,6 @@
     font-size: 0.78em;
     font-weight: 700;
     line-height: 1.2;
-}
-.sc-payload-rail {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    margin-bottom: 7px;
-}
-.sc-payload-part {
-    display: grid;
-    flex: 1 1 112px;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-items: center;
-    min-width: 0;
-    min-height: 34px;
-    gap: 1px 5px;
-    padding: 4px 6px;
-    border: 1px solid var(--sc-border);
-    border-radius: 7px;
-    background: var(--sc-surface-strong);
-    font-size: 0.78em;
-    line-height: 1.15;
-}
-.sc-payload-part .fa-solid {
-    grid-row: 1 / 3;
-    color: var(--sc-accent);
-    font-size: 0.86em;
-}
-.sc-payload-part span:not(.fa-solid),
-.sc-payload-part strong {
-    overflow: hidden;
-    min-width: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.sc-payload-part strong {
-    color: color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 72%, transparent);
-    font-size: 0.9em;
-}
-.sc-payload-part-source {
-    flex-basis: 126px;
-    background: color-mix(in srgb, var(--sc-field) 80%, black);
-}
-.sc-payload-tail {
-    border-color: color-mix(in srgb, var(--sc-warning) 44%, var(--sc-border));
-}
-.sc-payload-tail .fa-solid {
-    color: var(--sc-warning);
-}
-.sc-payload-arrow {
-    flex: 0 0 auto;
-    align-self: center;
-    color: color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 44%, transparent);
-    font-size: 0.74em;
 }
 .sc-budget-subheader {
     margin-top: 8px;

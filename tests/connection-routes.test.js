@@ -117,7 +117,7 @@ describe('connection route panel slots', () => {
                 if (id === null) {
                     continue;
                 }
-                expect(html, `${route.id}/${panel.panel}: #${id}`).toContain(`id="${id}"`);
+                expect(html, `${route.id}/${panel.prefix}: #${id}`).toContain(`id="${id}"`);
             }
         }
     });

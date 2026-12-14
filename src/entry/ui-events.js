@@ -35,7 +35,6 @@ import {
     syncRoleMaskModeControl,
 } from './ui-bind.js';
 import { bindManualRunControls } from './ui-manual-run.js';
-import { syncEasyPayloadSchematic } from './ui.js';
 import { bindDryRunPreviewButton, initDryRunViewer } from './dryrun-viewer.js';
 import { bindPromptProfiles } from './ui-prompts.js';
 import {
@@ -149,7 +148,6 @@ function bindToggleHandlers(queue) {
             '#sc_microfiche_columns',
             '#sc_microfiche_model_name',
             '#sc_microfiche_stopword_dim',
-            '#sc_easy_microfiche_frozen_raw_images',
             '#sc_microfiche_frozen_raw_images',
         ].join(', '),
         { eventName: 'change' },
@@ -178,17 +176,13 @@ function bindToggleHandlers(queue) {
         },
     });
 
-    $(document).on(
-        'change',
-        'input[name="sc_easy_memory_mode"], input[name="sc_memory_mode"]',
-        function () {
-            const settings = getSettings();
-            if (!applyMemoryModePreset(settings, String($(this).val()))) {
-                return;
-            }
-            saveAndRefreshUi();
-        },
-    );
+    $(document).on('change', 'input[name="sc_memory_mode"]', function () {
+        const settings = getSettings();
+        if (!applyMemoryModePreset(settings, String($(this).val()))) {
+            return;
+        }
+        saveAndRefreshUi();
+    });
     $(document).on('change', '#sc_microfiche_geometry', function () {
         const settings = getSettings();
         if (!applyMicroficheGeometryPreset(settings, String($(this).val()))) {
@@ -274,10 +268,7 @@ function requestAutoSummaryRefresh(queue, reason) {
 function bindSliderHandlers() {
     bindSliderSettingPairs(SETTING_SLIDER_SELECTOR, {
         beforeSave: (_settings, _value, _source, key) => enforceRetentionConstraints(key),
-        afterSave: (settings) => {
-            syncEasyPayloadSchematic(settings);
-            refreshPreview();
-        },
+        afterSave: refreshPreview,
         afterSavePartner: refreshFull,
     });
 }

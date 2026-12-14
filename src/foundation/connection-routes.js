@@ -18,7 +18,6 @@ import { SLIDER_LIMITS } from './constants.js';
  * `${prefix}_profile_settings`, plus `${prefix}_response_length_row` and
  * `${prefix}_timeout_row` where the panel has them.
  * @typedef {object} ConnectionRoutePanel
- * @property {'easy' | 'advanced'} panel - Which settings panel shows this slot.
  * @property {string} prefix - DOM id prefix for the slot's selectors.
  * @property {string} [controlPrefix] - Prefix of the slot's `data-sc-setting` response-length input, when the panel has one.
  * @property {boolean} hasResponseLengthRow - Whether the panel hides and shows a response-length row.
@@ -67,15 +66,8 @@ export const CONNECTION_ROUTES = Object.freeze({
         defaultSource: 'default',
         panels: Object.freeze([
             Object.freeze({
-                panel: 'advanced',
                 prefix: 'summaryception',
                 controlPrefix: 'sc',
-                hasResponseLengthRow: false,
-                hasTimeoutRow: false,
-            }),
-            Object.freeze({
-                panel: 'easy',
-                prefix: 'sc_easy',
                 hasResponseLengthRow: false,
                 hasTimeoutRow: false,
             }),
@@ -92,17 +84,10 @@ export const CONNECTION_ROUTES = Object.freeze({
         defaultSource: 'inherit',
         panels: Object.freeze([
             Object.freeze({
-                panel: 'advanced',
                 prefix: 'summaryception_merge',
                 controlPrefix: 'sc_merge',
                 hasResponseLengthRow: true,
                 // Merge keeps a plain timeout row: the markup declares no row to hide.
-                hasTimeoutRow: false,
-            }),
-            Object.freeze({
-                panel: 'easy',
-                prefix: 'sc_easy_merge',
-                hasResponseLengthRow: false,
                 hasTimeoutRow: false,
             }),
         ]),
@@ -118,7 +103,6 @@ export const CONNECTION_ROUTES = Object.freeze({
         defaultSource: 'disabled',
         panels: Object.freeze([
             Object.freeze({
-                panel: 'advanced',
                 prefix: 'summaryception_fallback',
                 controlPrefix: 'sc_fallback',
                 hasResponseLengthRow: true,

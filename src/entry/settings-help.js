@@ -1,24 +1,25 @@
 import { clampNumericSetting } from '../foundation/numeric.js';
-import { SETTINGS_HELP, controlFor } from './settings-help-data.js';
 import { ensureChild } from './ui-dom.js';
 
 const HELP_EVENT_NS = '.summaryceptionSettingsHelp';
 const HELP_TOOLTIP_ID = 'sc_help_tooltip';
 const HELP_TARGET_SELECTOR = '.sc-help-target';
 const HELP_ICON_SELECTOR = '.sc-help-icon';
+const HELP_HINT_SELECTOR = '.sc-hint';
+const HELP_ROW_SELECTOR = '.sc-toggle-row, .sc-row, .sc-setting-row, .sc-mode-card';
+const HELP_CONTROL_SELECTOR = 'input, select, textarea';
 const HELP_FOCUS_SELECTOR = [
     '.sc-help-target',
     '.sc-help-target input',
     '.sc-help-target select',
     '.sc-help-target textarea',
-    '[data-sc-help-control]',
 ].join(', ');
 const HELP_TOOLTIP_DELAY_MS = 500;
 
 let helpTooltipTimer = null;
 
 /**
- * Annotates the active settings render with help tooltips.
+ * Adds help icons, tooltips, and accessible descriptions to settings hints.
  * @returns {void}
  */
 export function initSettingsHelp() {
@@ -27,12 +28,127 @@ export function initSettingsHelp() {
         return;
     }
 
-    for (const [key, entry] of Object.entries(SETTINGS_HELP)) {
-        annotateHelpEntry($settings, key, entry);
-    }
+    annotateHelpHints($settings);
 
     const $tooltip = getHelpTooltip($settings);
     bindHelpTooltip($settings, $tooltip);
+}
+
+function annotateHelpHints($settings) {
+    const rows = new Map();
+
+    $settings.find(HELP_HINT_SELECTOR).each(function () {
+        const $hint = $(this);
+        if (isDynamicHint($hint) || !getHintText($hint)) {
+            return;
+        }
+
+        const $label = $hint.closest('label');
+        if (!$label.length) {
+            return;
+        }
+
+        const $row = resolveHelpTarget($label);
+        const grouped = rows.get($row[0]);
+        if (grouped) {
+            grouped.hints.push($hint);
+            return;
+        }
+        rows.set($row[0], { $row, $label, hints: [$hint] });
+    });
+
+    for (const { $row, $label, hints } of rows.values()) {
+        annotateRow($row, $label, hints);
+    }
+}
+
+function annotateRow($row, $label, hints) {
+    $row.addClass('sc-help-target');
+    ensureChild($row, HELP_ICON_SELECTOR, () => {
+        const $icon = $('<span class="sc-help-icon fa-solid fa-circle-question"></span>').attr(
+            'aria-hidden',
+            'true',
+        );
+        const $title = getTitleTarget($row, $label);
+        return $title.length ? $icon.insertAfter($title) : $icon.appendTo($label);
+    });
+
+    const descriptionIds = hints.map((hint, index) => ensureHintId(hint, $label, index));
+    $row.find(HELP_CONTROL_SELECTOR).each(function () {
+        addDescribedBy($(this), descriptionIds);
+    });
+}
+
+function resolveHelpTarget($label) {
+    const $row = $label.closest(HELP_ROW_SELECTOR);
+    return $row.length ? $row : $label;
+}
+
+function getTitleTarget($row, $label) {
+    const $toggleTitle = $row.find('.sc-toggle-title').first();
+    return $toggleTitle.length ? $toggleTitle : $label.children('span').first();
+}
+
+function ensureHintId($hint, $label, index) {
+    const existing = $hint.attr('id');
+    if (existing) {
+        return String(existing);
+    }
+
+    const controlId =
+        $label.attr('for') || $label.find(HELP_CONTROL_SELECTOR).first().attr('id') || 'setting';
+    const id = `sc_help_hint_${String(controlId).replaceAll(/[^a-z0-9_-]/gi, '_')}_${index + 1}`;
+    $hint.attr('id', id);
+    return id;
+}
+
+function addDescribedBy($control, descriptionIds) {
+    const existing = String($control.attr('aria-describedby') || '')
+        .split(/\s+/)
+        .filter(Boolean);
+    for (const descriptionId of descriptionIds) {
+        if (!existing.includes(descriptionId)) {
+            existing.push(descriptionId);
+        }
+    }
+    $control.attr('aria-describedby', existing.join(' '));
+}
+
+function isDynamicHint($hint) {
+    return Boolean($hint.attr('aria-live'));
+}
+
+function getHintText($hint) {
+    return String($hint.text() || '').trim();
+}
+
+function getHintTexts($target) {
+    const texts = [];
+    $target.find(HELP_HINT_SELECTOR).each(function () {
+        const $hint = $(this);
+        if (isDynamicHint($hint)) {
+            return;
+        }
+        const text = getHintText($hint);
+        if (text) {
+            texts.push(text);
+        }
+    });
+    return texts;
+}
+
+function getHelpTitle($target) {
+    const $toggleTitle = $target.find('.sc-toggle-title').first();
+    if ($toggleTitle.length) {
+        return String($toggleTitle.text() || '').trim();
+    }
+
+    const $label = $target.is('label') ? $target : $target.find('label').first();
+    if (!$label.length) {
+        return '';
+    }
+    const $title = $label.children('span').first();
+    return $title.length ? String($title.text() || '').trim() : '';
 }
 
 /**
@@ -79,145 +195,6 @@ function calculateHelpTooltipPosition({
     };
 }
 
-function annotateHelpEntry($settings, key, entry) {
-    const $selected = $settings.find(entry.selector).first();
-    if (!$selected.length) {
-        return;
-    }
-
-    const $target = resolveHelpTarget($selected);
-    $target.addClass('sc-help-target').attr('data-sc-help-key', key);
-    updateShortHint($settings, $target, $selected, entry);
-    addHelpIcon($target, $selected);
-    addHiddenDescription($settings, key, entry);
-    annotateControls({ $settings, $target, $selected, key, entry });
-}
-
-function resolveHelpTarget($selected) {
-    const rowSelector = ['.sc-row', '.sc-setting-row', '.sc-toggle-row', '.sc-mode-card'].join(
-        ', ',
-    );
-
-    if ($selected.is(rowSelector)) {
-        return $selected;
-    }
-
-    const $row = $selected.closest(rowSelector);
-    return $row.length ? $row : $selected;
-}
-
-function updateShortHint($settings, $target, $selected, entry) {
-    const $hintHost = getHintHost($target, $selected);
-    if ($hintHost.length) {
-        const $hint = ensureChild($hintHost, '.sc-hint, small', () =>
-            $('<small class="sc-hint"></small>').appendTo($hintHost),
-        ).addClass('sc-hint');
-        $hint.text(entry.short);
-        $hintHost.children('.sc-hint').not($hint).not('[aria-live]').remove();
-        return;
-    }
-
-    const key = String($target.attr('data-sc-help-key') || '');
-    const $rowHint = ensureChild(
-        $settings,
-        `.sc-hint.sc-help-row-hint[data-sc-help-key="${key}"]`,
-        () =>
-            $('<small class="sc-hint sc-help-row-hint"></small>')
-                .attr('data-sc-help-key', key)
-                .insertAfter($target),
-    );
-    $rowHint.text(entry.short);
-}
-
-function getHintHost($target, $selected) {
-    const $copy = $target.find('.sc-toggle-copy').first();
-    if ($copy.length) {
-        return $copy;
-    }
-    if ($selected.is('label')) {
-        return $selected;
-    }
-    const $label = $target.find('label').first();
-    return $label.length ? $label : $();
-}
-
-function addHelpIcon($target, $selected) {
-    ensureChild($target, HELP_ICON_SELECTOR, () => {
-        const $icon = $('<span class="sc-help-icon fa-solid fa-circle-question"></span>').attr(
-            'aria-hidden',
-            'true',
-        );
-        const $title = getTitleTarget($target, $selected);
-        if ($title.length) {
-            $icon.insertAfter($title);
-            return $icon;
-        }
-        return $icon.insertAfter($selected);
-    });
-}
-
-function getTitleTarget($target, $selected) {
-    const $title = $target.find('.sc-toggle-title').first();
-    if ($title.length) {
-        return $title;
-    }
-    if ($selected.is('label')) {
-        return $selected.children('span').first();
-    }
-    const $labelTitle = $target.find('label > span').first();
-    return $labelTitle.length ? $labelTitle : $();
-}
-
-function addHiddenDescription($settings, key, entry) {
-    const id = getDescriptionId(key);
-    const $desc = ensureChild($settings, `#${id}`, () =>
-        $('<span class="sc-sr-only"></span>').attr('id', id).appendTo($settings),
-    );
-    $desc.text(`${entry.title}. ${entry.detail}`);
-}
-
-function annotateControls({ $settings, $target, $selected, key, entry }) {
-    const controls = getControlSelectors($target, $selected, entry);
-    const descId = getDescriptionId(key);
-
-    for (const selector of controls) {
-        $settings.find(selector).each(function () {
-            const $control = $(this);
-            addDescribedBy($control, descId);
-            $control.attr('data-sc-help-control', key);
-        });
-    }
-}
-
-function getControlSelectors($target, $selected, entry) {
-    if (entry.controls?.length) {
-        return entry.controls;
-    }
-    if ($selected.is('label[for]')) {
-        return [controlFor($selected.attr('for'))];
-    }
-
-    const $label = $target.find('label[for]').first();
-    if ($label.length) {
-        return [controlFor($label.attr('for'))];
-    }
-    return [];
-}
-
-function addDescribedBy($control, descId) {
-    const existing = String($control.attr('aria-describedby') || '')
-        .split(/\s+/)
-        .filter(Boolean);
-    if (!existing.includes(descId)) {
-        existing.push(descId);
-    }
-    $control.attr('aria-describedby', existing.join(' '));
-}
-
-function getDescriptionId(key) {
-    return `sc_help_desc_${String(key).replaceAll(/[^a-z0-9_-]/gi, '_')}`;
-}
-
 function getHelpTooltip($settings) {
     $settings.children('.sc-help-tooltip').remove();
 
@@ -252,6 +229,12 @@ function bindHelpTooltip($settings, $tooltip) {
         }, HELP_TOOLTIP_DELAY_MS);
     });
     $settings.on(`mouseleave${HELP_EVENT_NS}`, HELP_ICON_SELECTOR, hide);
+    $settings.on(`focusin${HELP_EVENT_NS}`, HELP_FOCUS_SELECTOR, function () {
+        clearTooltipTimer();
+        const $target = getHelpTarget($(this));
+        const icon = $target.find(HELP_ICON_SELECTOR).first()[0];
+        showTooltip($settings, $tooltip, $target, icon || this);
+    });
     $settings.on(`focusout${HELP_EVENT_NS}`, HELP_FOCUS_SELECTOR, hide);
     $settings.on(`click${HELP_EVENT_NS}`, '.sc-tab-button, .sc-prompt-segment-button', hide);
     $settings.on(`scroll${HELP_EVENT_NS}`, hide);
@@ -279,19 +262,19 @@ function getHelpTarget($element) {
 }
 
 function showTooltip($settings, $tooltip, $target, anchor) {
-    const key = String(
-        $target.attr('data-sc-help-key') || $target.attr('data-sc-help-control') || '',
-    );
-    const entry = SETTINGS_HELP[key];
-    if (!entry) {
+    const hintTexts = getHintTexts($target);
+    if (!hintTexts.length) {
         return;
     }
 
     // The tooltip renders invisibly so positionTooltip can measure its real size first.
+    $tooltip.empty();
+    const title = getHelpTitle($target);
+    if (title) {
+        $tooltip.append($('<div class="sc-help-tooltip-title"></div>').text(title));
+    }
     $tooltip
-        .empty()
-        .append($('<div class="sc-help-tooltip-title"></div>').text(entry.title))
-        .append($('<div class="sc-help-tooltip-body"></div>').text(entry.detail))
+        .append($('<div class="sc-help-tooltip-body"></div>').text(hintTexts.join(' ')))
         .attr('aria-hidden', 'false')
         .css({ display: 'block', visibility: 'hidden' });
 

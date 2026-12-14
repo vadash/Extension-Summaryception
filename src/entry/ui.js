@@ -81,10 +81,8 @@ export async function updateUI(sealedPlans = null) {
         };
         const memoryUsage = await measureInjection(memoryInjection);
 
-        await renderStatusOverview('sc_status', 'enabled', overview);
-        await renderStatusOverview('sc_easy_status', 'mode', overview);
+        renderStatusOverview(overview);
         await renderBudgetStatus(effectiveSettings, work, memoryUsage, memoryInjection);
-        await renderMemoryBudget(effectiveSettings, memoryUsage, 'easy_memory');
         renderLayerStats(effectiveSettings, store, ghostedCount);
         await renderPreview(memoryInjection, memoryUsage);
         updateSnippetBrowser();
@@ -124,7 +122,6 @@ export function buildUiInjection(store, settings, sealedPlans = null) {
  */
 function syncSettingsInputs(s, effectiveSettings, injection = null) {
     syncAllSettingsToDOM(s);
-    syncEasyPayloadSchematic(effectiveSettings);
     syncMemoryModeControls(s);
     syncMicroficheBilling(injection, effectiveSettings);
     syncLLMContextPreview(injection, effectiveSettings);
@@ -132,25 +129,21 @@ function syncSettingsInputs(s, effectiveSettings, injection = null) {
 }
 
 /**
- * @param {{ off: boolean, easyPanel: boolean, advancedPanel: boolean, stop: boolean, resume: boolean }} view
+ * @param {{ off: boolean, easy: boolean, stop: boolean, resume: boolean }} view
  * @returns {void}
  */
 export function syncEnabledContent(view) {
     $('#sc_off_content').toggle(view.off);
-    $('#sc_easy_content').toggle(view.easyPanel);
-    $('#sc_enabled_content').toggle(view.advancedPanel);
-    $('#sc_stop_summarize, #sc_easy_stop_summarize').toggle(view.stop);
-    $('#sc_resume_summarize, #sc_easy_resume_summarize').toggle(view.resume);
-}
-
-/**
- * @param {ReturnType<typeof getEffectiveSettings>} [s] - Current slider budgets.
- * @returns {void}
- */
-export function syncEasyPayloadSchematic(s = getEffectiveSettings()) {
-    $('#sc_easy_payload_memory_budget').text(formatBudgetTokenLabel(s.memoryTokenBudget));
-    $('#sc_easy_payload_verbatim_budget').text(formatBudgetTokenLabel(s.verbatimTokenBudget));
-    $('#sc_easy_payload_queued_budget').text(formatBudgetTokenLabel(s.queuedTokenBudget));
+    $('.sc-settings').toggleClass('sc-easy-mode', view.easy);
+    $('.sc-tab-panel').each(function () {
+        const $panel = $(this);
+        $panel.prop('hidden', !view.easy && !$panel.hasClass('active'));
+    });
+    if (view.easy) {
+        $('#summaryception_connection_settings').prop('open', true);
+    }
+    $('#sc_stop_summarize').toggle(view.stop);
+    $('#sc_resume_summarize').toggle(view.resume);
 }
 
 /**
@@ -221,32 +214,18 @@ function formatMicroficheBillingLine(billing) {
 }
 /**
  * Render one status header: mode, backlog split, snippet and ghost counts.
- * @param {string} prefix - Header element prefix.
- * @param {string} modeField - Mode label element suffix.
  * @param {{ modeLabel: string, work: import('../core/summarization-routes.js').AutoWorkReadModel | null, ghostedCount: number, metrics: { totalSnippets: number }, sealedFacts: { microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null }} overview - Header facts.
- * @returns {Promise<void>}
- */
-async function renderStatusOverview(prefix, modeField, overview) {
-    const { modeLabel, work, ghostedCount, metrics, sealedFacts } = overview;
-    $(`#${prefix}_${modeField}`).text(modeLabel);
-    renderBacklogSplit(prefix, work, sealedFacts);
-    $(`#${prefix}_snippets`).text(String(metrics.totalSnippets));
-    $(`#${prefix}_ghosted`).text(String(ghostedCount));
-}
-
-/**
- * Write the backlog split into the header when the header owns a backlog
- * slot, otherwise no-op. The advanced header carries the split now; the
- * easy header keeps worker/snippets/ghosted without it.
- * @param {string} prefix - Status header prefix owning the backlog slot.
- * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
- * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts
  * @returns {void}
  */
-function renderBacklogSplit(prefix, work, sealedFacts) {
-    const slot = $(`#${prefix}_backlog`);
+function renderStatusOverview(overview) {
+    const { modeLabel, work, ghostedCount, metrics, sealedFacts } = overview;
+    $('#sc_status_enabled').text(modeLabel);
     const split = buildBacklogSplitModel(work, sealedFacts);
-    slot.text(`backlog ${split.backlog} = ${split.images} images + ${split.text} text`);
+    $('#sc_status_backlog').text(
+        `backlog ${split.backlog} = ${split.images} images + ${split.text} text`,
+    );
+    $('#sc_status_snippets').text(String(metrics.totalSnippets));
+    $('#sc_status_ghosted').text(String(ghostedCount));
 }
 
 const MICROFICHE_GEOMETRY_INPUTS = Object.freeze([
@@ -383,8 +362,8 @@ async function renderTriggerGauge(s, work) {
     });
 }
 
-async function renderMemoryBudget(s, usage, prefix = 'memory') {
-    await renderBudgetCard(prefix, () => ({
+async function renderMemoryBudget(s, usage) {
+    await renderBudgetCard('memory', () => ({
         budget: s.memoryTokenBudget,
         verbatim: { label: 'Live Chat', kind: 'verbatim', count: 0, estimated: false },
         layers: orderMemoryBudgetParts(usage.parts),

@@ -55,9 +55,9 @@ In SillyTavern:
 
 Start with Easy mode unless you already know what you want to tune.
 
-Set Fast Summarizer to your normal API or a SillyTavern Connection Profile. This model turns raw chat into Layer 0 summaries, so it should be cheap, fast, and good enough at extracting facts.
+Set Layer 0 Source to your normal API or a SillyTavern Connection Profile. This model turns raw chat into Layer 0 summaries, so it should be cheap, fast, and good enough at extracting facts.
 
-Smart Deep Memory is optional. Point it at a stronger model if you want Layer 1+ merges to read better than what the raw-chat summarizer produces.
+Merge Source is optional. Point it at a stronger model if you want Layer 1+ merges to read better than what the raw-chat summarizer produces.
 
 Then pick a memory mode. Your provider's cache rules decide whether Prefix Cache saves you money or just makes the prompt fatter.
 
@@ -91,9 +91,8 @@ Clear removes Summaryception memory for the current chat and unghosts messages S
 
 ## Advanced mode
 
-Advanced mode exposes the knobs Easy mode hides:
+Easy and Advanced use the same controls for connections, memory mode, and context budgets. Easy shows these in one view; Advanced adds tabs and more tuning:
 
-- Verbatim and injected memory token budgets.
 - Layer 0 batch sizes and source token caps.
 - Memories per layer and memories per merge.
 - Memory placement: Before Prompt, In Prompt, In Chat, or Macro Only.

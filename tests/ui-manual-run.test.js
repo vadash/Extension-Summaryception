@@ -43,7 +43,7 @@ describe('manual run failure handling', () => {
             expect(button.prop('disabled')).toBe(true);
             throw new Error('provider exploded');
         });
-        await dom.trigger('click', '#sc_force_summarize, #sc_easy_force_summarize', button);
+        await dom.trigger('click', '#sc_force_summarize', button);
 
         expect(summarizerMocks.runManual).toHaveBeenCalledTimes(1);
         expect(globalThis.summaryceptionFoundationMocks.logger.error).toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe('manual run outcome notices', () => {
             totalBatches: 4,
         });
 
-        await dom.trigger('click', '#sc_force_summarize, #sc_easy_force_summarize', button);
+        await dom.trigger('click', '#sc_force_summarize', button);
 
         expect(globalThis.toastr.warning).toHaveBeenCalledTimes(1);
         expect(globalThis.toastr.success).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe('manual run outcome notices', () => {
             totalBatches: 0,
         });
 
-        await dom.trigger('click', '#sc_force_summarize, #sc_easy_force_summarize', button);
+        await dom.trigger('click', '#sc_force_summarize', button);
 
         expect(globalThis.toastr.info).toHaveBeenCalledTimes(2);
         expect(button.prop('disabled')).toBe(false);
@@ -108,7 +108,7 @@ describe('manual run outcome notices', () => {
             totalBatches: 0,
         });
 
-        await dom.trigger('click', '#sc_force_summarize, #sc_easy_force_summarize', button);
+        await dom.trigger('click', '#sc_force_summarize', button);
 
         expect(globalThis.toastr.success).not.toHaveBeenCalled();
         expect(globalThis.toastr.warning).not.toHaveBeenCalled();
