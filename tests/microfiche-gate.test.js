@@ -6,7 +6,7 @@ import {
     gateMicroficheMode,
     isMicroficheMode,
     resolveMicroficheReaders,
-} from '../src/core/microfiche-policy.js';
+} from '../src/core/microfiche-engine.js';
 import { runElasticAutoCycle } from '../src/core/summarizer-engine.js';
 import { installSummaryContext, makeForegroundGate, makeNotifyRecorder } from './test-helpers.js';
 

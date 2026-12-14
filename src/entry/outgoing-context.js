@@ -241,22 +241,17 @@ function resolveSlotIdentity(messages, slotFacts, { resolvePage, settings } = {}
     }
     const prompt = /** @type {Array<Record<string, unknown>>} */ (messages);
     const expectedRole = roleString(placement.role);
-    const stringCandidates = collectStringCandidates(prompt, placement.text, expectedRole);
     const reader = typeof resolvePage === 'function' ? resolvePage : () => undefined;
     const expansion = expandSlotExpectation(placement.text, reader);
-    if (expansion.kind === 'string') {
-        return decideStringOnly(stringCandidates, placement.text);
-    }
-    const partCandidates = collectPartCandidates(prompt, expansion.expectedParts, expectedRole);
-    return decideExpanded(
-        stringCandidates,
-        partCandidates,
-        placement.text,
-        expansion.expectedParts,
-    );
+    const expectedParts = expansion.kind === 'parts' ? expansion.expectedParts : null;
+    const matches = collectCandidates(prompt, expectedRole, placement.text, expectedParts);
+    return decideSlot(matches, placement.text, expectedParts);
 }
 
 /**
+ * Settle the committed copy: disabled extensions and explicit absences (no
+ * presence flag, empty text, or a macro-only placement) never occupy the
+ * prompt; present text without a committed slot flag is contradictory facts.
  * @param {OutgoingSlotFacts | null} slotFacts - Committed writer facts.
  * @param {Partial<ExtensionSettings> | undefined} settings - Effective settings.
  * @returns {{ kind: 'ok', text: string, role: unknown } | { kind: 'settled', slot: import('../core/outgoing-rewrite.js').OutgoingSlotIdentity }}
@@ -270,38 +265,15 @@ function classifyPlacement(slotFacts, settings) {
     }
     const text = typeof slotFacts.text === 'string' ? slotFacts.text : '';
     const position = slotFacts.options?.position;
-    if (isAbsentPlacement(slotFacts, text, position)) {
-        if (text !== '' && !isExplicitlyAbsent(slotFacts, text, position)) {
-            return { kind: 'settled', slot: unresolvedSlot('missing-facts') };
-        }
+    const explicitlyAbsent =
+        slotFacts.hasSlot === false || text === '' || position === EXTENSION_PROMPT_POSITIONS.NONE;
+    if (explicitlyAbsent) {
         return { kind: 'settled', slot: absentSlot() };
     }
+    if (slotFacts.hasSlot !== true) {
+        return { kind: 'settled', slot: unresolvedSlot('missing-facts') };
+    }
     return { kind: 'ok', text, role: slotFacts.options?.role };
-}
-
-/**
- * Macro-only, empty, and disabled placements never occupy the prompt.
- * @param {OutgoingSlotFacts} slotFacts - Committed writer facts.
- * @param {string} text - Committed slot text.
- * @param {unknown} position - Committed placement position.
- */
-function isExplicitlyAbsent(slotFacts, text, position) {
-    return (
-        slotFacts.hasSlot === false || text === '' || position === EXTENSION_PROMPT_POSITIONS.NONE
-    );
-}
-
-/**
- * A slot is present only with committed text, an explicit presence flag, and
- * a prompt placement. Anything else settles as absent above.
- * @param {OutgoingSlotFacts} slotFacts - Committed writer facts.
- * @param {string} text - Committed slot text.
- * @param {unknown} position - Committed placement position.
- */
-function isAbsentPlacement(slotFacts, text, position) {
-    const hasSlot =
-        slotFacts.hasSlot === true && text !== '' && position !== EXTENSION_PROMPT_POSITIONS.NONE;
-    return isExplicitlyAbsent(slotFacts, text, position) || !hasSlot;
 }
 
 /**
@@ -357,54 +329,74 @@ function isPartsExpansion(expanded) {
 }
 
 /**
+ * Collect every prompt message that structurally matches the slot in either
+ * form: string content equal to the committed text, or a part list equal to
+ * the frozen expected part text (null standing for an image part). Both forms
+ * are mutually exclusive, so one pass covers both.
  * @param {Array<Record<string, unknown>>} messages - Assembled prompt.
- * @param {string} text - Committed string text.
  * @param {string} expectedRole - Committed prompt role.
- */
-function collectStringCandidates(messages, text, expectedRole) {
-    return messages.filter((message) => isStringCandidate(message, text, expectedRole));
-}
-
-/**
- * @param {Array<Record<string, unknown>>} messages - Assembled prompt.
- * @param {Array<string | null>} expectedParts - Frozen expected part text.
- * @param {string} expectedRole - Committed prompt role.
- */
-function collectPartCandidates(messages, expectedParts, expectedRole) {
-    return messages.filter((message) => isPartsCandidate(message, expectedParts, expectedRole));
-}
-
-/**
- * @param {Array<Record<string, unknown>>} candidates - String matches.
  * @param {string} text - Committed string text.
- * @returns {import('../core/outgoing-rewrite.js').OutgoingSlotIdentity} String verdict.
+ * @param {Array<string | null> | null} expectedParts - Frozen part text, or null for a string-only slot.
+ * @returns {{ strings: Array<Record<string, unknown>>, parts: Array<Record<string, unknown>> }} Matches by form.
  */
-function decideStringOnly(candidates, text) {
-    if (candidates.length === 1) {
-        return placedStringSlot(candidates[0], text);
+function collectCandidates(messages, expectedRole, text, expectedParts) {
+    const strings = [];
+    const parts = [];
+    for (const message of messages) {
+        if (!message || typeof message !== 'object') {
+            continue;
+        }
+        const record = /** @type {{ role?: unknown, content?: unknown }} */ (message);
+        if (record.role !== expectedRole) {
+            continue;
+        }
+        if (record.content === text) {
+            strings.push(message);
+            continue;
+        }
+        if (expectedParts === null || !Array.isArray(record.content)) {
+            continue;
+        }
+        const content = /** @type {Array<unknown>} */ (record.content);
+        if (content.length !== expectedParts.length) {
+            continue;
+        }
+        const partsMatch = content.every((part, index) => {
+            const entry = /** @type {{ text?: unknown }} */ (part);
+            const partText =
+                part && typeof part === 'object' && typeof entry.text === 'string'
+                    ? entry.text
+                    : null;
+            return partText === expectedParts[index];
+        });
+        if (partsMatch) {
+            parts.push(message);
+        }
     }
-    return unresolvedSlot(candidates.length === 0 ? 'no-match' : 'ambiguous');
+    return { strings, parts };
 }
 
 /**
- * Prefer the single form that matches; mixed or duplicate matches stay
- * unresolved so the core over-masks instead of guessing.
- * @param {Array<Record<string, unknown>>} stringCandidates - String matches.
- * @param {Array<Record<string, unknown>>} partCandidates - Multipart matches.
+ * Exactly one matching form places the slot; zero matches stay no-match and
+ * several or mixed matches stay ambiguous so the core over-masks instead of
+ * guessing.
+ * @param {{ strings: Array<Record<string, unknown>>, parts: Array<Record<string, unknown>> }} matches - Matches by form.
  * @param {string} text - Committed string text.
- * @param {Array<string | null>} expectedParts - Frozen expected part text.
- * @returns {import('../core/outgoing-rewrite.js').OutgoingSlotIdentity} Expanded verdict.
+ * @param {Array<string | null> | null} expectedParts - Frozen expected part text.
+ * @returns {import('../core/outgoing-rewrite.js').OutgoingSlotIdentity} Slot identity.
  */
-function decideExpanded(stringCandidates, partCandidates, text, expectedParts) {
-    if (stringCandidates.length === 1 && partCandidates.length === 0) {
-        return placedStringSlot(stringCandidates[0], text);
+function decideSlot(matches, text, expectedParts) {
+    const total = matches.strings.length + matches.parts.length;
+    if (total === 0) {
+        return unresolvedSlot('no-match');
     }
-    if (partCandidates.length === 1 && stringCandidates.length === 0) {
-        return placedPartsSlot(partCandidates[0], expectedParts);
+    if (total > 1) {
+        return unresolvedSlot('ambiguous');
     }
-    return unresolvedSlot(
-        stringCandidates.length + partCandidates.length === 0 ? 'no-match' : 'ambiguous',
-    );
+    if (matches.strings.length === 1) {
+        return placedStringSlot(matches.strings[0], text);
+    }
+    return placedPartsSlot(matches.parts[0], /** @type {Array<string | null>} */ (expectedParts));
 }
 
 /**
@@ -457,54 +449,4 @@ function roleString(role) {
         return 'assistant';
     }
     return 'system';
-}
-
-/**
- * @param {unknown} message - Candidate prompt message.
- * @param {string} text - Committed string text.
- * @param {string} expectedRole - Committed prompt role.
- */
-function isStringCandidate(message, text, expectedRole) {
-    if (!message || typeof message !== 'object') {
-        return false;
-    }
-    const record = /** @type {{ role?: unknown, content?: unknown }} */ (message);
-    return record.role === expectedRole && record.content === text;
-}
-
-/**
- * @param {unknown} message - Candidate prompt message.
- * @param {Array<string | null>} expectedParts - Frozen expected part text.
- * @param {string} expectedRole - Committed prompt role.
- */
-function isPartsCandidate(message, expectedParts, expectedRole) {
-    if (!message || typeof message !== 'object') {
-        return false;
-    }
-    const record = /** @type {{ role?: unknown, content?: unknown }} */ (message);
-    if (record.role !== expectedRole) {
-        return false;
-    }
-    if (!Array.isArray(record.content)) {
-        return false;
-    }
-    const content = /** @type {Array<unknown>} */ (record.content);
-    if (content.length !== expectedParts.length) {
-        return false;
-    }
-    for (let index = 0; index < expectedParts.length; index++) {
-        const part = content[index];
-        if (!part || typeof part !== 'object') {
-            if (expectedParts[index] !== null) {
-                return false;
-            }
-            continue;
-        }
-        const entry = /** @type {{ text?: unknown }} */ (part);
-        const current = typeof entry.text === 'string' ? entry.text : null;
-        if (current !== expectedParts[index]) {
-            return false;
-        }
-    }
-    return true;
 }

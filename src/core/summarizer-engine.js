@@ -8,7 +8,7 @@ import { runLayer0 } from './layer0-run.js';
 import { getCurrentSummarizedBoundary } from './snippet-provenance.js';
 import { drainPromotionOverflow } from './summarizer-promotion.js';
 import { flushPendingChatSave, persistChatState } from './persist-state.js';
-import { gateMicroficheMode } from './microfiche-policy.js';
+import { gateMicroficheMode } from './microfiche-engine.js';
 import { formatTokenValue } from './token-count.js';
 import {
     buildAutoSummaryRoutePlan,
@@ -49,7 +49,7 @@ export const ELASTIC_STRATEGIES = Object.freeze({
 /**
  * Options the automatic cycle threads through to the Microfiche gate.
  * @typedef {object} ElasticAutoCycleOptions
- * @property {() => import('./microfiche-pages.js').MicroficheSealedPlans | null} [getSealedPlans] - Reads the current writer seal.
+ * @property {() => import('./microfiche-engine.js').MicroficheSealedPlans | null} [getSealedPlans] - Reads the current writer seal.
  * @property {() => void} [refreshUi] - Refreshes visible extension UI state.
  * @property {import('./notify.js').NotifyAdapter} [notify] - Adapter for progress notices; absent runs stay silent.
  * @property {import('./foreground-gate.js').ForegroundGate} gate - Foreground Gate the automatic cycle crosses.

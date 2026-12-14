@@ -1,4 +1,4 @@
-import { resolveMicroficheShape } from '../../src/core/microfiche-layout.js';
+import { resolveMicroficheShape } from '../../src/core/microfiche-raster.js';
 
 /** Preset knobs shared by the microfiche layout, policy, and page suites. */
 export const GEMINI_KNOBS = {

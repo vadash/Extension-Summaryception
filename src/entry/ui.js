@@ -16,7 +16,7 @@ import { formatCompactTokenCount } from '../core/token-count.js';
 import { describeAutoWork } from '../core/summarization-routes.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../core/token-budget.js';
 import { buildInjection, measureInjection } from '../core/memory-injection.js';
-import { selectSealedRegions } from '../core/microfiche-pages.js';
+import { selectSealedRegions } from '../core/microfiche-engine.js';
 import {
     syncAllSettingsToDOM,
     syncGuardMaskCotControl,
@@ -43,7 +43,7 @@ const CONTEXT_COLOR_CLASSES = 'sc-ctx-safe sc-ctx-warn sc-ctx-caution sc-ctx-dan
  * Re-render the entire Summaryception UI from current settings and chat store.
  * Entry re-renders through the Refresh Port; the queue stays with the
  * composition root and no longer feeds the status header.
- * @param {import('../core/microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
+ * @param {import('../core/microfiche-engine.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  */
 export async function updateUI(sealedPlans = null) {
     try {
@@ -101,7 +101,7 @@ export async function updateUI(sealedPlans = null) {
  * holds their pages.
  * @param {SummaryceptionStore} store - Store owning memory layers and boundary.
  * @param {ExtensionSettings} settings - Effective settings.
- * @param {import('../core/microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
+ * @param {import('../core/microfiche-engine.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {import('../core/memory-injection.js').MemoryInjection}
  */
 export function buildUiInjection(store, settings, sealedPlans = null) {
@@ -208,7 +208,7 @@ function formatMicroficheBillingLine(billing) {
 }
 /**
  * Render one status header: mode, backlog split, snippet and ghost counts.
- * @param {{ modeLabel: string, work: import('../core/summarization-routes.js').AutoWorkReadModel | null, ghostedCount: number, metrics: { totalSnippets: number }, sealedFacts: { microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null }} overview - Header facts.
+ * @param {{ modeLabel: string, work: import('../core/summarization-routes.js').AutoWorkReadModel | null, ghostedCount: number, metrics: { totalSnippets: number }, sealedFacts: { microficheRaw?: import('../core/microfiche-engine.js').MicroficheRawPlan | null } | null }} overview - Header facts.
  */
 function renderStatusOverview(overview) {
     const { modeLabel, work, ghostedCount, metrics, sealedFacts } = overview;
@@ -274,7 +274,8 @@ function syncMicroficheGeometryLock(unlocked) {
  * @param {ReturnType<typeof getEffectiveSettings>} s
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
  * @param {{ parts: Array<import('./ui-view-models.js').ContextBudgetTokenPart> }} memoryUsage
- * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} [sealedFacts]
+ * @param {{ microficheRaw?: import('../core/microfiche-engine.js').MicroficheRawPlan | null } | null} [sealedFacts]
+ * @public Test seam for the budget renderer.
  */
 export async function renderBudgetStatus(s, work, memoryUsage, sealedFacts = null) {
     await renderMemoryBudget(s, memoryUsage);
@@ -286,7 +287,7 @@ export async function renderBudgetStatus(s, work, memoryUsage, sealedFacts = nul
 /**
  * @param {ReturnType<typeof getEffectiveSettings>} s
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work
- * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts
+ * @param {{ microficheRaw?: import('../core/microfiche-engine.js').MicroficheRawPlan | null } | null} sealedFacts
  */
 function renderBudgetNarrative(s, work, sealedFacts) {
     const reason = buildMicroficheReasonModel(work, sealedFacts, s);

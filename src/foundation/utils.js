@@ -1,14 +1,5 @@
 /**
  * @param {unknown} value
- * @param {number} fallback
- */
-function coerceFiniteNumber(value, fallback) {
-    const number = Number(value);
-    return Number.isFinite(number) ? number : fallback;
-}
-
-/**
- * @param {unknown} value
  * @param {number} min
  * @param {number} max
  */
@@ -29,25 +20,6 @@ export function clampInteger(value, min, max) {
 export function clampToStep(value, min, max, step) {
     const clamped = clampInteger(value, min, max);
     return Math.min(max, Math.max(min, Math.round(clamped / step) * step));
-}
-
-/**
- * @param {unknown} value
- * @param {object} options
- * @param {number} options.fallback Value used when input is not a finite number.
- * @param {number} [options.min] Lower bound (defaults to -Infinity).
- * @param {number} [options.max] Upper bound (defaults to Infinity).
- * @param {boolean} [options.round] Round to the nearest integer before clamping.
- */
-export function clampNumericSetting(
-    value,
-    { fallback, min = -Infinity, max = Infinity, round = false },
-) {
-    let number = coerceFiniteNumber(value, fallback);
-    if (round) {
-        number = Math.round(number);
-    }
-    return Math.min(max, Math.max(min, number));
 }
 
 /**

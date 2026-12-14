@@ -307,9 +307,9 @@ function warnPreservation(message) {
  * @returns {Promise<{ approved: boolean, options: import('../core/preserved-messages.js').PreservedMessageRenderOptions }>}
  */
 /**
- * Build the Popup adapter for the core revision contract. The adapter
- * serializes cleanup changes, awaits the latest rerender, displays its
- * preview, and returns the displayed revision on approval.
+ * Build the Popup adapter for the approval contract. The adapter serializes
+ * cleanup changes, awaits the latest rerender, displays its preview, and
+ * returns a truthy approval after the latest preview is shown.
  */
 function createPreserveConfirm() {
     return { show: showPreserveDialog };
@@ -317,7 +317,7 @@ function createPreserveConfirm() {
 
 /**
  * Show the cleanup dialog for one approval. Each change awaits its rerender
- * and displays the latest revision; approval names that revision.
+ * and displays the latest revision; approval commits the current candidate.
  * @param {{ preview: string, revision: number, rerender: (options: object) => Promise<{ revision: number, preview: string }> }} input
  * @returns {Promise<number | null>} Displayed revision on approval, else null.
  */

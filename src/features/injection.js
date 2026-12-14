@@ -11,7 +11,7 @@ import { getEffectiveSettings } from '../foundation/settings.js';
 import { debug, isDebugEnabled, warn } from '../foundation/logger.js';
 import { buildInjection } from '../core/memory-injection.js';
 import { countTextTokens, formatTokenCount } from '../core/token-count.js';
-import { createMicrofichePageSource } from '../core/microfiche-pages.js';
+import { createMicrofichePageSource } from '../core/microfiche-engine.js';
 
 // ─── Injection via setExtensionPrompt ────────────────────────────────
 
@@ -23,7 +23,7 @@ const MEMORY_MACRO_NAME = 'summaryception_memory';
  * @property {string | null} activeInjectionSnapshot - Last committed slot text.
  * @property {{ position: number, depth: number, scan: boolean, role: number } | null} activeInjectionOptions - Options committed with that text.
  * @property {boolean} memoryMacroRegistered - Whether ST accepted the macro registration.
- * @property {import('../core/microfiche-pages.js').MicrofichePageSource} pageSource - Sealed Microfiche page source, which owns the Raw Seal.
+ * @property {import('../core/microfiche-engine.js').MicrofichePageSource} pageSource - Sealed Microfiche page source, which owns the Raw Seal.
  */
 
 /**
@@ -44,7 +44,7 @@ const MEMORY_MACRO_NAME = 'summaryception_memory';
  *   options: (settings?: ExtensionSettings) => { position: number, depth: number, scan: boolean, role: number },
  *   resolveMicrofichePage: (pageIndex: number, region?: 'memory' | 'raw') => { dataUrl: string, text: string } | undefined,
  *   resetMicrofichePages: () => void,
- *   getSealedPlans: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null,
+ *   getSealedPlans: () => import('../core/microfiche-engine.js').MicroficheSealedPlans | null,
  *   getSlotFacts: () => { text: string, options: { position: number, depth: number, scan: boolean, role: number }, hasSlot: boolean, lastInjectionKey: string },
  * }}
  */
@@ -127,7 +127,7 @@ function updateMemoryInjection(state, { logMemoryStatus = false } = {}, host = n
  * @param {MemoryInjectionWriterState} state - Writer state.
  * @param {number} pageIndex - Page index within the sealed region plan.
  * @param {'memory' | 'raw'} [region] - Page region; memory by default.
- * @returns {import('../core/microfiche-pages.js').MicrofichePage | undefined} Rendered page or undefined.
+ * @returns {import('../core/microfiche-engine.js').MicrofichePage | undefined} Rendered page or undefined.
  */
 function resolveMemoryMicrofichePage(state, pageIndex, region = 'memory') {
     try {

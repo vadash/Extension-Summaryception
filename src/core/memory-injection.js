@@ -3,11 +3,11 @@ import { getChat } from '../foundation/context.js';
 import { normalizePreservedMessages } from '../foundation/chat-store.js';
 import { getMessageIndexByScId } from '../foundation/message-identity.js';
 import { getEffectiveSettings } from '../foundation/settings.js';
-import { buildMicrofichePlan, buildMicroficheRawPlan } from './microfiche-policy.js';
+import { buildMicrofichePlan, buildMicroficheRawPlan } from './microfiche-engine.js';
 import { formatAnchoredSnippetNarrative, formatCompactAnchor } from './snippet-metadata.js';
 import { isGuardMaskEnabled, maskGuardText } from './guard-mask.js';
 import { countTextTokens } from './token-count.js';
-import { formatMicroficheMemory, formatMicroficheRaw } from './microfiche-policy.js';
+import { formatMicroficheMemory, formatMicroficheRaw } from './microfiche-engine.js';
 
 /**
  * @typedef {object} MemorySnippetEntry
@@ -47,8 +47,8 @@ import { formatMicroficheMemory, formatMicroficheRaw } from './microfiche-policy
  * @property {string} text - Prompt-slot text; empty when there are no memories.
  * @property {Array<{ layerIndex: number, text: string }>} parts - Chronology sections, deepest first.
  * @property {Array<{ text: string }>} preservedParts - Exact preserved text counted separately from layers.
- * @property {import('./microfiche-policy.js').MicrofichePlan | null} microfiche - Built memory plan for Microfiche mode, else null.
- * @property {import('./microfiche-policy.js').MicroficheRawPlan | null} microficheRaw - Frozen raw-chat plan for the raw image region, else null.
+ * @property {import('./microfiche-engine.js').MicrofichePlan | null} microfiche - Built memory plan for Microfiche mode, else null.
+ * @property {import('./microfiche-engine.js').MicroficheRawPlan | null} microficheRaw - Frozen raw-chat plan for the raw image region, else null.
  */
 
 /**
@@ -82,7 +82,7 @@ export function buildMemoryBody(layers) {
  * @param {Array<Array<{ text: string }>>} layers
  * @param {ExtensionSettings} [settings]
  * @param {{ imageBudget?: unknown } | null} [host] - Injected host adapter budget, if any.
- * @param {{ rawTexts?: string[] | null, chat?: ChatMessage[] | null, preservedMessages?: SummaryceptionPreservedMessage[] | null, sealedPlans?: import('./microfiche-pages.js').MicroficheSealedPlans | null, sealPlans?: (plans: import('./microfiche-pages.js').MicroficheSealedPlans) => import('./microfiche-pages.js').MicroficheSealedPlans }} [options] - Raw slice, source identity, approved records, or existing sealed plans.
+ * @param {{ rawTexts?: string[] | null, chat?: ChatMessage[] | null, preservedMessages?: SummaryceptionPreservedMessage[] | null, sealedPlans?: import('./microfiche-engine.js').MicroficheSealedPlans | null, sealPlans?: (plans: import('./microfiche-engine.js').MicroficheSealedPlans) => import('./microfiche-engine.js').MicroficheSealedPlans }} [options] - Raw slice, source identity, approved records, or existing sealed plans.
  * @returns {MemoryInjection}
  */
 export function buildInjection(
@@ -127,7 +127,7 @@ export function buildInjection(
  * @param {{ memoryText: string, snippetText: string }} body
  * @param {ExtensionSettings} settings
  * @param {boolean} masked
- * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} plans
+ * @param {import('./microfiche-engine.js').MicroficheSealedPlans | null} plans
  */
 function renderMemoryText(body, settings, masked, plans) {
     const mask = (text) => (masked ? maskGuardText(text) : text);
@@ -150,7 +150,7 @@ function renderMemoryText(body, settings, masked, plans) {
 }
 
 /**
- * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null | undefined} sealedPlans
+ * @param {import('./microfiche-engine.js').MicroficheSealedPlans | null | undefined} sealedPlans
  * @param {ExtensionSettings} settings
  * @param {{ imageBudget?: unknown } | null} host
  * @param {{ entries?: Array<{ kind: 'snippet' | 'preserved', text: string }>, maskMemory?: boolean, rawTexts?: unknown }} options
@@ -192,7 +192,7 @@ function buildMicroficheSplit(
  * @param {Record<string, unknown>} settings
  * @param {{ imageBudget?: unknown } | null} host
  * @param {boolean} maskMemory
- * @returns {import('./microfiche-policy.js').MicrofichePlan | null}
+ * @returns {import('./microfiche-engine.js').MicrofichePlan | null}
  */
 function buildMemoryPlanEntry(entries, settings, host, maskMemory) {
     const planEntries = entries.map((entry) => {

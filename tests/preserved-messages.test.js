@@ -102,7 +102,7 @@ describe('preserved-message-approval', () => {
 
     function approvedConfirm() {
         return {
-            show: vi.fn(async ({ revision }) => ({ approved: true, revision })),
+            show: vi.fn(async () => true),
         };
     }
 
@@ -129,7 +129,7 @@ describe('preserved-message-approval', () => {
             expect(shown.preview).toContain('Assistant: approved body');
         });
 
-        it('commits the latest rerendered revision', async () => {
+        it('commits the current rerendered candidate', async () => {
             const chat = [makeMessage({ scId: 'm0', mes: 'raw' })];
             installSummaryContext({ chat, metadata: { summaryception: makeSummaryStore() } });
             regexMocks.applyRegexToMessage.mockResolvedValue('A <b>B</b>');
@@ -138,7 +138,7 @@ describe('preserved-message-approval', () => {
                 show: vi.fn(async ({ rerender }) => {
                     const next = await rerender({ stripTags: true });
                     expect(next.preview).toContain('Assistant: A B');
-                    return { approved: true, revision: next.revision };
+                    return true;
                 }),
             };
 
@@ -153,9 +153,9 @@ describe('preserved-message-approval', () => {
             installSummaryContext({ chat, metadata: { summaryception: makeSummaryStore() } });
             const approval = createPreservedMessageApproval(makeDeps());
             const confirm = {
-                show: vi.fn(async ({ revision }) => {
+                show: vi.fn(async () => {
                     chat[0].mes = 'edited';
-                    return { approved: true, revision };
+                    return true;
                 }),
             };
 
@@ -282,9 +282,9 @@ describe('preserved-message-approval', () => {
                 makeDeps({ gate: { isFrozen: () => frozen } }),
             );
             const confirm = {
-                show: vi.fn(async ({ revision }) => {
+                show: vi.fn(async () => {
                     frozen = true;
-                    return { approved: true, revision };
+                    return true;
                 }),
             };
 
@@ -302,10 +302,10 @@ describe('preserved-message-approval', () => {
             regexMocks.applyRegexToMessage.mockResolvedValue('stable');
             const approval = createPreservedMessageApproval(makeDeps());
             const confirm = {
-                show: vi.fn(async ({ revision }) => {
+                show: vi.fn(async () => {
                     ctx.extensionSettings.summaryception.maxSummaryTurns = 99;
                     getChatStore().mutationEpoch = 5;
-                    return { approved: true, revision };
+                    return true;
                 }),
             };
 
@@ -328,11 +328,11 @@ describe('preserved-message-approval', () => {
 
             const first = approval.approve({
                 messageId: 'm0',
-                confirm: { show: async ({ revision }) => ({ approved: true, revision }) },
+                confirm: { show: async () => true },
             });
             const second = approval.approve({
                 messageId: 'm1',
-                confirm: { show: async ({ revision }) => ({ approved: true, revision }) },
+                confirm: { show: async () => true },
             });
             const [firstOutcome, secondOutcome] = await Promise.all([first, second]);
 
@@ -355,7 +355,7 @@ describe('preserved-message-approval', () => {
             const chat = [makeMessage({ scId: 'm0', mes: 'target' })];
             installSummaryContext({ chat, metadata: { summaryception: makeSummaryStore() } });
             const approval = createPreservedMessageApproval(makeDeps());
-            const confirm = { show: vi.fn(async () => ({ approved: false })) };
+            const confirm = { show: vi.fn(async () => false) };
 
             const outcome = await approval.approve({ messageId: 'm0', confirm });
 
@@ -403,15 +403,39 @@ describe('preserved-message-approval', () => {
             expect(getChatStore().preservedMessages).toEqual([]);
         });
 
-        it('rejects a superseded revision as stale', async () => {
+        it('commits the current candidate after rerenders replace earlier previews', async () => {
             const chat = [makeMessage({ scId: 'm0', mes: 'raw' })];
             installSummaryContext({ chat, metadata: { summaryception: makeSummaryStore() } });
-            regexMocks.applyRegexToMessage.mockResolvedValue('body');
+            let calls = 0;
+            regexMocks.applyRegexToMessage.mockImplementation(async () => {
+                calls += 1;
+                return calls === 1 ? 'first' : calls === 2 ? 'second' : 'third';
+            });
             const approval = createPreservedMessageApproval(makeDeps());
             const confirm = {
-                show: vi.fn(async ({ revision, rerender }) => {
+                show: vi.fn(async ({ rerender }) => {
                     await rerender({ stripTags: true });
-                    return { approved: true, revision };
+                    await rerender({ stripTags: false });
+                    return true;
+                }),
+            };
+
+            const outcome = await approval.approve({ messageId: 'm0', confirm });
+
+            expect(outcome.status).toBe('committed');
+            expect(getChatStore().preservedMessages).toEqual([
+                expect.objectContaining({ id: 'm0', text: 'Assistant: third' }),
+            ]);
+        });
+
+        it('rejects a pending rerender as stale', async () => {
+            const chat = [makeMessage({ scId: 'm0', mes: 'raw' })];
+            installSummaryContext({ chat, metadata: { summaryception: makeSummaryStore() } });
+            const approval = createPreservedMessageApproval(makeDeps());
+            const confirm = {
+                show: vi.fn(async ({ rerender }) => {
+                    void rerender({ stripTags: true });
+                    return true;
                 }),
             };
 
@@ -421,21 +445,53 @@ describe('preserved-message-approval', () => {
             expect(getChatStore().preservedMessages).toEqual([]);
         });
 
-        it('rejects a pending rerender as stale', async () => {
+        it('keeps an empty rerender from committing the last good snapshot', async () => {
             const chat = [makeMessage({ scId: 'm0', mes: 'raw' })];
             installSummaryContext({ chat, metadata: { summaryception: makeSummaryStore() } });
+            let calls = 0;
+            regexMocks.applyRegexToMessage.mockImplementation(async () => {
+                calls += 1;
+                return calls === 1 ? 'approved' : '   ';
+            });
             const approval = createPreservedMessageApproval(makeDeps());
             const confirm = {
-                show: vi.fn(async ({ revision, rerender }) => {
-                    void rerender({ stripTags: true });
-                    return { approved: true, revision };
+                show: vi.fn(async ({ rerender }) => {
+                    await rerender({ stripTags: true });
+                    return true;
                 }),
             };
 
             const outcome = await approval.approve({ messageId: 'm0', confirm });
 
-            expect(outcome).toEqual({ status: 'stale' });
+            expect(outcome).toEqual({ status: 'skipped', reason: 'empty' });
             expect(getChatStore().preservedMessages).toEqual([]);
+            expect(getChatStore().mutationEpoch).toBe(0);
+        });
+
+        it('keeps a thrown rerender from committing the last good snapshot', async () => {
+            const chat = [makeMessage({ scId: 'm0', mes: 'raw' })];
+            installSummaryContext({ chat, metadata: { summaryception: makeSummaryStore() } });
+            let calls = 0;
+            regexMocks.applyRegexToMessage.mockImplementation(async () => {
+                calls += 1;
+                if (calls === 1) {
+                    return 'approved';
+                }
+                throw new Error('regex boom');
+            });
+            const approval = createPreservedMessageApproval(makeDeps());
+            const confirm = {
+                show: vi.fn(async ({ rerender }) => {
+                    await rerender({ stripTags: true }).catch(() => {});
+                    return true;
+                }),
+            };
+
+            const outcome = await approval.approve({ messageId: 'm0', confirm });
+
+            expect(outcome.status).toBe('skipped');
+            expect(getChatStore().preservedMessages).toEqual([]);
+            expect(getChatStore().mutationEpoch).toBe(0);
         });
 
         it('restores records and epoch and throws when persistence fails', async () => {

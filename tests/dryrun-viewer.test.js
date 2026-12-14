@@ -71,12 +71,11 @@ function makeSettings(overrides = {}) {
  * @returns {object} Foundation context mocks.
  */
 function installPromptHost({ eventSource }) {
-    const ctx = installSummaryContext({ promptManager: { serviceSettings: {} } });
+    installSummaryContext();
     const mocks = /** @type {any} */ (globalThis).summaryceptionFoundationMocks.context;
     mocks.getMainApi.mockReturnValue('openai');
     mocks.getEventSource.mockReturnValue(eventSource);
     mocks.getEventTypes.mockReturnValue({ CHAT_COMPLETION_PROMPT_READY: EVENT_NAME });
-    mocks.getPromptManager.mockImplementation(() => ctx.promptManager ?? null);
     return mocks;
 }
 

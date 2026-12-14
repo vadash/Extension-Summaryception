@@ -18,7 +18,7 @@ import {
 } from './test-helpers.js';
 import { buildLayer0Partitions, countSourceRangeTokens } from '../src/core/partition-planner.js';
 import { buildPromotionPlan } from '../src/core/promotion-planner.js';
-import { buildMicroficheRawSlice } from '../src/core/microfiche-policy.js';
+import { buildMicroficheRawSlice } from '../src/core/microfiche-engine.js';
 import { getSlopBreakerPlan } from '../src/core/slop-breaker.js';
 import {
     buildForceSummaryRoutePlan,

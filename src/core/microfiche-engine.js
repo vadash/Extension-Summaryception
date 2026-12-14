@@ -1,25 +1,40 @@
-// Microfiche policy: mode readiness, the one owner of cap reconciliation and
-// oldest-first pagination, the Raw Seal slice, the raw region's whole-message
-// keep-text tail, and the slot markers readers consume. Readers build one plan,
-// so the preview count and the injected split always agree.
+// Microfiche engine: mode readiness, plan and cap reconciliation, the Raw
+// Seal slice, the plan formats readers consume, and the page source that owns
+// page pixels behind one seam.
 
 import {
     MEMORY_MODES,
     MICROFICHE_GEOMETRY_PRESETS,
     NOTIFY_EVENTS,
 } from '../foundation/constants.js';
+import { fetchTextAsset } from '../foundation/context.js';
 import { formatMessageSpeakerLine, isSummarizerConversationMessage } from './chatutils.js';
-import { buildMicrofichePageTexts, resolveMicroficheShape } from './microfiche-layout.js';
-import { formatMicroficheMarker, formatMicroficheRawMarker } from './microfiche-transport.js';
+import {
+    MICROFICHE_FONT_FILES,
+    buildMicrofichePageTexts,
+    drawMicrofichePage,
+    installMicroficheFonts,
+    parseMicroficheFont,
+    resolveMicroficheShape,
+} from './microfiche-raster.js';
+import {
+    formatMicroficheMarker,
+    formatMicroficheRawMarker,
+    resolveMicroficheRegion,
+} from './microfiche-transport.js';
 import { getCurrentSummarizedBoundary } from './snippet-provenance.js';
 import { resolveRawChatBucketTokens } from './token-budget.js';
 import { estimateTextTokens } from './token-count.js';
 
+// Microfiche policy: mode readiness, the one owner of cap reconciliation and
+// oldest-first pagination, the Raw Seal slice, the raw region's whole-message
+// keep-text tail, and the slot markers readers consume. Readers build one plan,
+// so the preview count and the injected split always agree.
 /**
  * The sealed region plan fields memory and raw pages share. Each region keeps
  * its own list so the same page index never crosses regions (ADR-0045).
  * @typedef {object} MicroficheRegionPlan
- * @property {import('./microfiche-layout.js').MicroficheShape} shape - Resolved render shape.
+ * @property {import('./microfiche-raster.js').MicroficheShape} shape - Resolved render shape.
  * @property {number} effectiveCap - Cap input before the bucket fit; kept images are `imageTexts.length`.
  * @property {string[]} imageTexts - Page texts bound for image frames.
  * @property {string[]} rawTexts - Page and whole-message texts that stay text, oldest first.
@@ -466,4 +481,395 @@ export function formatMicroficheRaw(plan) {
     return (
         plan?.imageTexts.map((_text, index) => formatMicroficheRawMarker(index)).join('\n') ?? ''
     );
+}
+
+// Microfiche page source: the one page-owning module. Consumers bind the plan,
+// then read page N by index; the Raw Seal, the per-page cache, its per-epoch
+// clear, and canvas capture stay behind this seam.
+// Geometry keys only: a key change always means new pixels. Billing or
+// provider hints never land here.
+const SHAPE_HASH_KEYS = [
+    'font',
+    'cellWidth',
+    'cellHeight',
+    'variant',
+    'stopwordDim',
+    'columns',
+    'lineRepeat',
+    'frameSize',
+];
+
+/**
+ * @typedef {object} MicrofichePage
+ * @property {string} dataUrl - PNG data URL for the rendered page.
+ * @property {string} text - Page text identifying the sealed page (never shipped beside the image).
+ */
+
+/**
+ * @typedef {object} MicrofichePageSourceInput
+ * @property {import('./microfiche-engine.js').MicrofichePlan | null} plan - Memory plan owning its page list and render shape.
+ * @property {import('./microfiche-engine.js').MicroficheRawPlan | null} [rawPlan] - Frozen raw-chat plan owning its own page list and index namespace.
+ * @property {number} epoch - Mutation Epoch the sealed pages belong to.
+ */
+
+/**
+ * @typedef {object} MicroficheSealedPlans
+ * @property {import('./microfiche-engine.js').MicrofichePlan | null} microfiche - Sealed memory plan.
+ * @property {import('./microfiche-engine.js').MicroficheRawPlan | null} microficheRaw - Sealed frozen raw-chat plan.
+ */
+
+/**
+ * @typedef {object} MicroficheRawSealInput
+ * @property {ChatMessage[]} chat - Live chat array carrying the candidate span.
+ * @property {SummaryceptionStore} store - Store owning the summarized boundary and mutation epoch.
+ * @property {object | null} settings - Settings carrying the frozen-raw toggle and budgets.
+ * @property {number} epoch - Mutation Epoch being sealed.
+ */
+
+/**
+ * @typedef {object} MicroficheRawSeal
+ * @property {number} epoch - Epoch this slice was sealed for.
+ * @property {string[]} texts - Oldest-first raw slice.
+ * @property {number} chatLength - Chat length the slice sealed.
+ */
+
+/**
+ * @typedef {object} MicrofichePageSource
+ * @property {(input: MicrofichePageSourceInput) => MicroficheSealedPlans} update - Seal both region plans for the epoch, then warm every sealed page.
+ * @property {(input: MicroficheRawSealInput) => string[] | null} sealRaw - Seal or reuse the Raw Seal slice for the epoch; null when the region is off.
+ * @property {(pageIndex: number, region?: 'memory' | 'raw') => MicrofichePage | undefined} readPage - Read one page by region and index.
+ * @property {() => MicroficheSealedPlans | null} getSealedPlans - Read the plans the last update sealed, or null before the first update.
+ * @property {() => number} size - Cached page count.
+ * @property {() => void} reset - Drop the sealed plans, every cached page, and the Raw Seal, for a chat switch where the epoch can repeat.
+ */
+
+/**
+ * Pick the sealed regions to bill and place. Microfiche always images memory,
+ * so the memory plan ships whenever the writer sealed one; the Old Chat Photos
+ * toggle alone can drop the raw region.
+ * @param {MicroficheSealedPlans | null} sealed - Writer-sealed plans, if any.
+ * @param {{ microficheFrozenRawImages?: unknown } | null | undefined} settings - Effective settings carrying the raw region toggle.
+ */
+export function selectSealedRegions(sealed, settings) {
+    if (sealed === null || sealed === undefined) {
+        return { microfiche: null, microficheRaw: null };
+    }
+    return {
+        microfiche: sealed.microfiche,
+        microficheRaw: settings?.microficheFrozenRawImages === true ? sealed.microficheRaw : null,
+    };
+}
+
+/**
+ * Canonical string over geometry keys only, so equal reading geometry
+ * hashes equal even when billing extras ride along.
+ * @param {import('./microfiche-raster.js').MicroficheShape & Record<string, unknown>} shape - Render shape.
+ */
+export function hashMicroficheShape(shape) {
+    return SHAPE_HASH_KEYS.map((key) => `${key}=${String(shape?.[key])}`).join('|');
+}
+/**
+ * @param {import('./microfiche-engine.js').MicroficheRegionPlan | null | undefined} plan - Region plan, if any.
+ */
+function hashRegionShape(plan) {
+    return plan === null || plan === undefined ? '' : hashMicroficheShape(plan.shape);
+}
+
+/**
+ * @template {import('./microfiche-engine.js').MicroficheRegionPlan} T
+ * @param {T | null | undefined} plan - Region plan to copy; the copy owns its page list.
+ * @returns {T | null} Copy, or null.
+ */
+function sealPlan(plan) {
+    if (plan === null || plan === undefined) {
+        return null;
+    }
+    return {
+        ...plan,
+        imageTexts: Array.isArray(plan.imageTexts) ? [...plan.imageTexts] : [],
+    };
+}
+
+// Bundled font URLs follow the installed extension folder because each one
+// resolves from this module's own location.
+const FONT_ASSET_URLS = Object.freeze(
+    Object.fromEntries(
+        Object.entries(MICROFICHE_FONT_FILES).map(([name, file]) => [
+            name,
+            new URL(`../../fonts/${file}`, import.meta.url).href,
+        ]),
+    ),
+);
+
+/**
+ * Fetch and parse every bundled bitmap font, then install the set for the
+ * synchronous draw and normalize paths. Entry init awaits this once before it
+ * builds the Microfiche page source.
+ */
+export async function loadMicroficheFonts() {
+    const entries = await Promise.all(
+        Object.entries(FONT_ASSET_URLS).map(async ([name, url]) => {
+            const text = await fetchTextAsset(url);
+            return /** @type {[string, import('./microfiche-raster.js').MicroficheFont]} */ ([
+                name,
+                parseMicroficheFont(name, text),
+            ]);
+        }),
+    );
+    installMicroficheFonts(Object.fromEntries(entries));
+}
+
+/**
+ * Render ordered page strings into transport pages. The draw runs on one
+ * injected canvas per page, and toDataURL runs on that same canvas, so the
+ * image matches the laid-out text. Input order in, page order out.
+ * @param {string[]} imageTexts - Page strings in chronological order.
+ * @param {import('./microfiche-raster.js').MicroficheShape} shape - Render shape.
+ * @param {(width: number, height: number) => { canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void } }} canvasFactory - Injected canvas source.
+ */
+export function renderMicrofichePages(imageTexts, shape, canvasFactory) {
+    const texts = Array.isArray(imageTexts) ? imageTexts : [];
+    return texts.map((text) => {
+        /** @type {{ canvas: { toDataURL: (mime?: string) => string }, ctx: object } | undefined} */
+        let drawn;
+        const captureFactory = (width, height) => {
+            const made = canvasFactory(width, height);
+            drawn = made;
+            return made;
+        };
+        drawMicrofichePage(String(text), shape, captureFactory);
+        const dataUrl =
+            drawn && typeof drawn.canvas.toDataURL === 'function'
+                ? drawn.canvas.toDataURL('image/png')
+                : 'data:image/png;base64,';
+        return { dataUrl, text: String(text) };
+    });
+}
+
+/**
+ * Build the one page source: readers bind a plan with update, then ask for a
+ * page index. The cache is tab memory only. Epoch and geometry drift clear it,
+ * and a chat switch calls reset because each chat's mutation epoch starts at
+ * zero and can repeat the epoch this chat sealed.
+ * @param {{
+ *   canvasFactory?: ((width: number, height: number) => { canvas: { width: number, height: number, toDataURL: (mime?: string) => string }, ctx: { fillStyle: string, fillRect: (x: number, y: number, w: number, h: number) => void } }) | null,
+ *   renderPage?: ((text: string, shape: import('./microfiche-raster.js').MicroficheShape) => MicrofichePage) | null,
+ * }} [deps] - Injected canvas source or per-page renderer.
+ * @returns {MicrofichePageSource} Page source.
+ */
+export function createMicrofichePageSource({ canvasFactory = null, renderPage = null } = {}) {
+    const renderer =
+        typeof renderPage === 'function'
+            ? renderPage
+            : canvasFactory !== null && canvasFactory !== undefined
+              ? (text, shape) => renderMicrofichePages([text], shape, canvasFactory)[0]
+              : null;
+    /** @type {{ epoch: number, shapeHash: string, plans: { memory: import('./microfiche-engine.js').MicrofichePlan | null, raw: import('./microfiche-engine.js').MicroficheRawPlan | null } } | null} */
+    let sealed = null;
+    /** @type {Map<string, MicrofichePage>} */
+    const pages = new Map();
+    const rawSeal = createRawSealSource(clearSealedPlans);
+
+    /**
+     * Seal both region plans on the first update of an epoch or a geometry
+     * change. Raw-chat growth does not bump the epoch, so a later update inside
+     * the same epoch reuses the sealed page lists and their pixels; the raw
+     * list is the Raw Seal (ADR-0040). Memory and raw indexes stay in their own
+     * lists, so the same number names a different page per region (ADR-0045).
+     * @param {MicrofichePageSourceInput} input - Plans and epoch.
+     * @returns {MicroficheSealedPlans} The plans this call sealed or reused.
+     */
+    function update({ plan, rawPlan = null, epoch }) {
+        const shapeHash = `${hashRegionShape(plan)}|${hashRegionShape(rawPlan)}`;
+        if (sealed === null || sealed.epoch !== epoch || sealed.shapeHash !== shapeHash) {
+            pages.clear();
+            sealed = {
+                epoch,
+                shapeHash,
+                plans: { memory: sealPlan(plan), raw: sealPlan(rawPlan) },
+            };
+        }
+        warmPages(sealed.plans.memory, 'memory');
+        warmPages(sealed.plans.raw, 'raw');
+        return { microfiche: sealed.plans.memory, microficheRaw: sealed.plans.raw };
+    }
+
+    /**
+     * @param {import('./microfiche-engine.js').MicroficheRegionPlan | null | undefined} plan - Sealed region plan, if any.
+     * @param {'memory' | 'raw'} region - Page region to warm.
+     */
+    function warmPages(plan, region) {
+        const imageTexts = plan?.imageTexts;
+        const pageCount = Array.isArray(imageTexts) ? imageTexts.length : 0;
+        for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+            readPage(pageIndex, region);
+        }
+    }
+
+    /**
+     * @param {number} pageIndex - Page index within the sealed region plan.
+     * @param {'memory' | 'raw'} [region] - Page region; memory by default.
+     * @returns {MicrofichePage | undefined} Cached page or undefined.
+     */
+    function readPage(pageIndex, region = 'memory') {
+        if (sealed === null || renderer === null) {
+            return undefined;
+        }
+        const spec = resolveMicroficheRegion(region);
+        const plan = sealed.plans[spec.key];
+        if (plan === null || plan === undefined || !Array.isArray(plan.imageTexts)) {
+            return undefined;
+        }
+        if (!Number.isSafeInteger(pageIndex) || pageIndex < 0) {
+            return undefined;
+        }
+        // The sealed page list is the cap: a reader never slices it itself.
+        if (pageIndex >= plan.imageTexts.length) {
+            return undefined;
+        }
+        const cacheKey = `${spec.key}:${pageIndex}`;
+        const hit = pages.get(cacheKey);
+        if (hit !== undefined) {
+            return hit;
+        }
+        const page = renderer(plan.imageTexts[pageIndex], plan.shape);
+        pages.set(cacheKey, page);
+        return page;
+    }
+
+    /**
+     * @returns {MicroficheSealedPlans | null}
+     */
+    function getSealedPlans() {
+        if (sealed === null) {
+            return null;
+        }
+        return { microfiche: sealed.plans.memory, microficheRaw: sealed.plans.raw };
+    }
+
+    function size() {
+        return pages.size;
+    }
+
+    /**
+     * Drop the sealed plans and every cached page. A chat switch calls this
+     * because the next chat's epoch can equal the sealed one, so epoch
+     * equality alone cannot prove the pixels belong to the loaded chat.
+     */
+    function reset() {
+        clearSealedPlans();
+        rawSeal.reset();
+    }
+
+    function clearSealedPlans() {
+        sealed = null;
+        pages.clear();
+    }
+
+    return { update, sealRaw: rawSeal.sealRaw, readPage, getSealedPlans, size, reset };
+}
+
+/**
+ * Build the Raw Seal state machine. It owns the sealed slice and its epoch, so
+ * the page source only asks for the slice and drops pixels when a memory-less
+ * chat re-seals inside the same epoch.
+ * @param {() => void} clearPages - Drops the sealed plans and their cached pixels.
+ */
+function createRawSealSource(clearPages) {
+    /** @type {MicroficheRawSeal | null} */
+    let seal = null;
+
+    /**
+     * Seal the Raw Seal slice for the epoch, or reuse the current seal verbatim
+     * (ADR-0040). A memory-less chat follows growth: a same-epoch rebuild drops
+     * the sealed plans and pixels so the next update renders the new slice.
+     * @param {MicroficheRawSealInput} input - Chat, store, settings, and epoch.
+     * @returns {string[] | null} Oldest-first raw slice, or null when the region is off.
+     */
+    function sealRaw({ chat, store, settings, epoch }) {
+        if (!isFrozenRawEnabled(settings)) {
+            return null;
+        }
+        const chatLength = Array.isArray(chat) ? chat.length : 0;
+        const memoryless = !hasStoredMemory(store);
+        if (needsRawReseal(seal, epoch, memoryless, chatLength)) {
+            rebuild({ chat, store, settings, epoch, chatLength, memoryless });
+        }
+        return seal?.texts ?? null;
+    }
+
+    /**
+     * @param {MicroficheRawSealInput & { chatLength: number, memoryless: boolean }} input - Rebuild inputs.
+     */
+    function rebuild({ chat, store, settings, epoch, chatLength, memoryless }) {
+        const epochDrift = seal === null || seal.epoch !== epoch;
+        const texts = buildMicroficheRawSlice(chat, store, settings);
+        if (!shouldReplaceRawSeal(epochDrift, texts, seal)) {
+            return;
+        }
+        if (!epochDrift && memoryless) {
+            clearPages();
+        }
+        seal = { epoch, texts, chatLength };
+    }
+
+    function reset() {
+        seal = null;
+    }
+
+    return { sealRaw, reset };
+}
+
+/**
+ * @param {object | null} settings - Settings carrying the frozen-raw toggle.
+ */
+function isFrozenRawEnabled(settings) {
+    return Boolean(
+        settings?.enabled &&
+        settings.memoryMode === MEMORY_MODES.MICROFICHE &&
+        settings.microficheFrozenRawImages === true,
+    );
+}
+
+/**
+ * @param {SummaryceptionStore} store - Store owning the memory layers.
+ */
+function hasStoredMemory(store) {
+    return (
+        Array.isArray(store?.layers) &&
+        store.layers.some((layer) => Array.isArray(layer) && layer.length > 0)
+    );
+}
+
+/**
+ * A seal survives an epoch unless it is empty or the chat grew while no
+ * memory exists; only the first snippet gives the epoch something to freeze.
+ * @param {MicroficheRawSeal | null} seal - Current seal.
+ * @param {number} epoch - Mutation Epoch being sealed.
+ * @param {boolean} memoryless - Whether the store holds no snippets.
+ * @param {number} chatLength - Current chat length.
+ */
+function needsRawReseal(seal, epoch, memoryless, chatLength) {
+    if (seal === null || seal.epoch !== epoch) {
+        return true;
+    }
+    if (!memoryless) {
+        return false;
+    }
+    return seal.chatLength !== chatLength || seal.texts.length === 0;
+}
+
+/**
+ * @param {boolean} epochDrift - Whether the epoch changed.
+ * @param {string[]} texts - Freshly built raw slice.
+ * @param {MicroficheRawSeal | null} seal - Current seal.
+ */
+function shouldReplaceRawSeal(epochDrift, texts, seal) {
+    if (epochDrift) {
+        return true;
+    }
+    if (texts.length > 0) {
+        return true;
+    }
+    return (seal?.texts.length ?? 0) === 0;
 }

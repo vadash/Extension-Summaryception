@@ -148,7 +148,7 @@ function extractContentProperty(value) {
  * Default SillyTavern active connection adapter.
  * @type {ConnectionProvider}
  */
-export const DefaultProvider = {
+const DefaultProvider = {
     // Cancellable is false because host generateRaw() takes no AbortSignal
     // parameter. Timeout and Stop can only abandon the orphaned HTTP request.
     // Forward the signal when SillyTavern's GenerateRawParams gains one.
@@ -225,7 +225,7 @@ function buildRequestMessages(userPrompt, recall) {
  * SillyTavern Connection Profile adapter.
  * @type {ConnectionProvider}
  */
-export const ProfileProvider = {
+const ProfileProvider = {
     cancellable: true,
     async generate({ settings, systemPrompt, userPrompt, recall, signal }) {
         return await sendViaProfile({

@@ -307,12 +307,12 @@ _Avoid_: wipe, purge
 
 **Frozen Page**:
 A rendered microfiche image, from memory or the Raw Seal, whose pixels stay fixed until the next Mutation Epoch bump; per-generation deltas ship as a text tail, never as a re-render. A page ships image-only — its text does not also travel — and every sealed page images on seal; re-rendering every generation would break provider prefix-cache stability, and uncached input is expensive.
-Code: `readPage` / `update` (src/core/microfiche-pages.js)
+Code: `readPage` / `update` (src/core/microfiche-engine.js)
 _Avoid_: cached image, snapshot
 
 **Page Split**:
 Microfiche page boundaries are chosen inside assistant and user messages at `.` or newline boundaries, so a message may span pages. No message ever forces page alignment.
-Code: `buildMicrofichePageTexts` (src/core/microfiche-layout.js)
+Code: `buildMicrofichePageTexts` (src/core/microfiche-raster.js)
 _Avoid_: message-aligned pages, message boundary
 
 **Keep Raw**:
@@ -322,17 +322,17 @@ _Avoid_: snippet count, text lines
 
 **Raw Seal**:
 The frozen raw-chat slice a Frozen Page renders from, taken from the Verbatim Window plus the queued span and reused verbatim until the next Mutation Epoch bump; full pages seal incrementally and only the growing tail ships as text. Sealing a new full page may break part of the provider prefix cache, a break the engine accepts when the saving warrants it; while no snippet exists there is no epoch bump, so the slice re-seals as the chat grows until the first snippet starts the per-epoch freeze.
-Code: `update` / `readPage` (src/core/microfiche-pages.js)
+Code: `update` / `readPage` (src/core/microfiche-engine.js)
 _Avoid_: frozen tail, raw snapshot
 
 **Old Chat Photos**:
 The opt-in Microfiche region that pages the Raw Seal into images to save context; off keeps old chat as text. Its pages ship image-only, so the raw text they cover no longer travels as text.
-Code: `microficheFrozenRawImages` (src/foundation/constants.js); `update` / `readPage` (src/core/microfiche-pages.js)
+Code: `microficheFrozenRawImages` (src/foundation/constants.js); `update` / `readPage` (src/core/microfiche-engine.js)
 _Avoid_: Frozen Raw Images, frozen raw slice
 
 **Bitmap Glyph**:
 Microfiche page pixels blitted from the snapcompact bitmap fonts through the page-source canvas seam.
-Code: `readPage` (src/core/microfiche-pages.js)
+Code: `readPage` (src/core/microfiche-engine.js)
 _Avoid_: system monospace, embedded font
 
 **Dry-Run Preview**:

@@ -55,68 +55,6 @@ import { buildLayer0RetryTighteningLine, resolveL0RetryBaseCap } from './repair-
  */
 
 /**
- * A hop either settles the whole call or hands the walk to the next route.
- * @typedef {import('./summarizer-engine.js').RunOutcome | HopAdvance} HopSettlement
- */
-
-/**
- * One hop attempt finished the whole call.
- *
- * @typedef {object} HopAttemptOutcomeSettlement
- * @property {'outcome'} kind - Settlement discriminant.
- * @property {import('./summarizer-engine.js').RunOutcome} outcome - The settled Run Outcome.
- */
-
-/**
- * One hop attempt ended the hop; the walk advances to the next route.
- *
- * @typedef {object} HopAttemptAdvanceSettlement
- * @property {'advance'} kind - Settlement discriminant.
- * @property {HopAdvance} advance - The advance signal the walk consumes.
- */
-
-/**
- * One hop attempt failed retryably; the hop retries it.
- *
- * @typedef {object} HopAttemptRetrySettlement
- * @property {'retry'} kind - Settlement discriminant.
- * @property {Error} lastError - The attempt's error.
- * @property {AttemptResult} attemptResult - The settled attempt, for retry bookkeeping.
- */
-
-/**
- * How `runHopAttempt` settles for the hop's retry loop.
- *
- * @typedef {HopAttemptOutcomeSettlement | HopAttemptAdvanceSettlement | HopAttemptRetrySettlement} HopAttemptSettlement
- */
-
-/**
- * The Run Outcome of one summarizer request. Completed outcomes carry the
- * accepted text and the profile it was accepted under, so callers never
- * re-validate the text.
- */
-
-function buildCompletedOutcome(text, profile) {
-    return {
-        status: /** @type {'completed'} */ ('completed'),
-        text,
-        profile,
-    };
-}
-
-function buildAbortedOutcome() {
-    return { status: /** @type {'aborted'} */ ('aborted') };
-}
-
-function buildBlockedOutcome() {
-    return { status: /** @type {'blocked'} */ ('blocked') };
-}
-
-function buildFailedOutcome(attempts) {
-    return { status: /** @type {'failed'} */ ('failed'), attempts };
-}
-
-/**
  * Retryable exhaustion is the only advance reason that marks the health
  * bucket: the primary route used its whole budget, so the next call probes it
  * once. A hard failover leaves the bucket alone.
@@ -149,39 +87,6 @@ function logFallbackRoute(lastAdvance, connection) {
                 : ' after retryable errors'
         }; trying fallback ` + `(${connection.connectionSource}).`,
     );
-}
-
-/**
- * The repair retry keeps the payload and changes the recall body.
- * The attempt feedback lands inside the recall block, above
- * its limits, so the execution trigger stays the final line.
- * @param {object} p
- * @param {string} p.prompt - Base payload message
- * @param {string} p.recall - Base recall message
- * @param {string} p.repairRecall - Repair recall message
- * @param {boolean} p.useRepairRecall - Whether the repair retry is active
- * @param {string} p.repairFeedback - Attempt-local feedback from the rejected draft
- * @param {string} [p.tighteningLine] - Layer 0 retry cap line; empty omits it
- */
-function buildAttemptMessages({
-    prompt,
-    recall,
-    repairRecall,
-    useRepairRecall,
-    repairFeedback,
-    tighteningLine = '',
-}) {
-    const feedback = [String(repairFeedback ?? ''), String(tighteningLine ?? '')]
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .join('\n');
-    if (useRepairRecall) {
-        return {
-            prompt,
-            recall: appendRecallFeedback(repairRecall, feedback),
-        };
-    }
-    return { prompt, recall };
 }
 
 /**
@@ -303,7 +208,7 @@ export class RequestRunner {
  * @param {string} p.routeLabel - Route label for structured logs
  * @param {number} p.maxRetries - Retry budget for this hop
  * @param {number} p.priorAttempts - Attempts already spent in earlier hops
- * @returns {Promise<HopSettlement>}
+ * @returns {Promise<import('./summarizer-engine.js').RunOutcome | HopAdvance>}
  */
 async function runHop({
     prompt,
@@ -335,39 +240,55 @@ async function runHop({
             debug(`${routeLabel} retry attempt ${attempt}/${maxRetries}`);
         }
 
-        const settlement = await runHopAttempt({
+        const attemptResult = await executeAttempt({
             prompt,
-            recall,
-            repairRecall,
+            recall: buildAttemptRecall({
+                attempt,
+                profile,
+                rejectedDraft,
+                repairFeedback,
+                useRepairRecall,
+                repairRecall,
+                recall,
+            }),
             signal,
+            attempt,
             profile,
+            connection: route.connection,
+            timeoutMs: route.timeoutMs,
+            routeLabel,
             notify,
             usage,
-            route,
-            routeLabel,
-            maxRetries,
-            attempt,
-            priorAttempts,
-            attempts,
-            useRepairRecall,
-            repairFeedback,
-            rejectedDraft,
         });
 
-        if (settlement.kind === 'outcome') {
-            return settlement.outcome;
-        }
-        if (settlement.kind === 'advance') {
-            return settlement.advance;
+        const outcome = settleHopOutcome(attemptResult, profile, notify);
+        if (outcome) {
+            return outcome;
         }
 
-        const attemptResult = settlement.attemptResult;
-        lastError = settlement.lastError;
+        lastError = /** @type {Error} */ (attemptResult.error);
+
+        const settled = settleHopStop({
+            stopReason: getRetryStopReason(
+                /** @type {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean }} */ (
+                    attemptResult
+                ),
+                attempt,
+                maxRetries,
+            ),
+            lastError,
+            attempts,
+            priorAttempts,
+            maxRetries,
+            notify,
+        });
+        if (settled) {
+            return settled;
+        }
 
         if (attemptResult.status === 'rejected') {
             rejectedDraft = attemptResult.text || '';
         }
-
         if (shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries })) {
             useRepairRecall = true;
             repairFeedback = attemptResult.repairFeedback || '';
@@ -380,128 +301,105 @@ async function runHop({
 }
 
 /**
- * Run one hop attempt and settle it for the retry loop: the whole-call
- * outcome, an advance to the next route, or the settled attempt the loop
- * retries with.
- * @param {object} p
- * @param {string} p.prompt - Base payload message
- * @param {string} p.recall - Base recall message
- * @param {string} p.repairRecall - Repair recall message
- * @param {AbortSignal} p.signal - Abort signal
- * @param {import('./call-profile.js').CallProfile} p.profile - Call profile resolved at dispatch
- * @param {import('./notify.js').NotifyAdapter} p.notify - Notify adapter for mid-run notices
- * @param {import('./summarizer-usage.js').UsageLedger} p.usage - Usage Ledger this hop records token usage into
- * @param {import('./call-profile.js').CallProfileRoute} p.route - Resolved connection and timeout for this hop
- * @param {string} p.routeLabel - Route label for structured logs
- * @param {number} p.maxRetries - Retry budget for this hop
- * @param {number} p.attempt - Zero-based attempt index
- * @param {number} p.priorAttempts - Attempts already spent in earlier hops
- * @param {number} p.attempts - Attempts started in this hop, including this one
- * @param {boolean} p.useRepairRecall - Whether this attempt uses the repair recall
- * @param {string} p.repairFeedback - Attempt-local feedback for the repair recall
- * @param {string} p.rejectedDraft - Cleaned output of the last rejected attempt
- * @returns {Promise<HopAttemptSettlement>}
+ * Map a completed or aborted attempt onto the final run outcome.
+ * @param {AttemptResult} attemptResult - Settled attempt.
+ * @param {import('./call-profile.js').CallProfile} profile - Frozen call profile.
+ * @param {import('./notify.js').NotifyAdapter} notify - Notify adapter threaded from the walk.
+ * @returns {import('./summarizer-engine.js').RunOutcome | null} Outcome, or null when the hop must retry or advance.
  */
-async function runHopAttempt({
-    prompt,
-    recall,
-    repairRecall,
-    signal,
-    profile,
-    notify,
-    usage,
-    route,
-    routeLabel,
-    maxRetries,
-    attempt,
-    priorAttempts,
-    attempts,
-    useRepairRecall,
-    repairFeedback,
-    rejectedDraft,
-}) {
-    const messages = buildAttemptMessages({
-        prompt,
-        recall,
-        repairRecall,
-        useRepairRecall,
-        repairFeedback,
-        tighteningLine: buildLayer0RetryTighteningLine({
-            attempt,
-            baseCap: resolveL0RetryBaseCap(profile),
-            rejectedDraft,
-        }),
-    });
-    const attemptResult = await runLoggedAttempt({
-        prompt: messages.prompt,
-        recall: messages.recall,
-        signal,
-        attempt,
-        profile,
-        connection: route.connection,
-        timeoutMs: route.timeoutMs,
-        routeLabel,
-        notify,
-        usage,
-    });
-
+function settleHopOutcome(attemptResult, profile, notify) {
     if (attemptResult.status === 'completed') {
-        return { kind: 'outcome', outcome: buildCompletedOutcome(attemptResult.text, profile) };
-    }
-
-    const lastError = /** @type {Error} */ (attemptResult.error);
-
-    if (attemptResult.status === 'aborted') {
-        return { kind: 'outcome', outcome: abortRun(notify) };
-    }
-
-    const stopReason = getRetryStopReason(
-        /** @type {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean }} */ (
-            attemptResult
-        ),
-        attempt,
-        maxRetries,
-    );
-    if (stopReason) {
-        logRetryStopReason(stopReason, maxRetries);
-        if (stopReason === 'non-retryable') {
-            return {
-                kind: 'outcome',
-                outcome: failSummarization(
-                    lastError,
-                    { retriesExhausted: false, attempts: priorAttempts + attempts },
-                    notify,
-                ),
-            };
-        }
         return {
-            kind: 'advance',
-            advance: { advance: true, reason: stopReason, error: lastError, attempts },
+            status: /** @type {'completed'} */ ('completed'),
+            text: /** @type {string} */ (attemptResult.text),
+            profile,
         };
     }
-
-    return { kind: 'retry', lastError, attemptResult };
+    if (attemptResult.status === 'aborted') {
+        return abortRun(notify);
+    }
+    return null;
 }
 
-function logRetryStopReason(reason, maxRetries) {
-    if (reason === 'hard-failover') {
+/**
+ * Map a terminal retry-stop reason onto the hop settlement.
+ * @param {object} p
+ * @param {string} p.stopReason - Verdict from getRetryStopReason; '' means retry.
+ * @param {Error} p.lastError - The terminal attempt's error.
+ * @param {number} p.attempts - Attempts started in this hop.
+ * @param {number} p.priorAttempts - Attempts already spent in earlier hops.
+ * @param {number} p.maxRetries - Retry budget for this hop.
+ * @param {import('./notify.js').NotifyAdapter} p.notify - Notify adapter threaded from the walk.
+ * @returns {import('./summarizer-engine.js').RunOutcome | HopAdvance | null} Settlement, or null to retry.
+ */
+function settleHopStop({ stopReason, lastError, attempts, priorAttempts, maxRetries, notify }) {
+    if (!stopReason) {
+        return null;
+    }
+    if (stopReason === 'hard-failover') {
         trace('  HARD NETWORK FAILURE, SKIPPING RETRIES FOR THIS ROUTE');
-        return;
-    }
-
-    if (reason === 'non-retryable') {
+    } else if (stopReason === 'non-retryable') {
         trace('  ERROR IS NON-RETRYABLE, BREAKING');
-        return;
-    }
-
-    if (reason === 'primary-probe-failed' || reason === 'retries-exhausted') {
+        return failSummarization(
+            lastError,
+            { retriesExhausted: false, attempts: priorAttempts + attempts },
+            notify,
+        );
+    } else {
         trace('  MAX RETRIES EXHAUSTED');
-        if (reason === 'primary-probe-failed') {
+        if (stopReason === 'primary-probe-failed') {
             debug('Primary probe failed; trying fallback without additional retries.');
         } else {
             logError(`All ${maxRetries} retries exhausted.`);
         }
     }
+    return {
+        advance: true,
+        reason: /** @type {HopAdvance['reason']} */ (stopReason),
+        error: lastError,
+        attempts,
+    };
+}
+
+/**
+ * Build the recall message for one attempt: the repair copy with feedback
+ * appended once the hop switched, else the base recall untouched.
+ * @param {object} p
+ * @param {number} p.attempt - Zero-based attempt index.
+ * @param {import('./call-profile.js').CallProfile} p.profile - Frozen call profile.
+ * @param {string} p.rejectedDraft - Prior cleaned rejected output.
+ * @param {string} p.repairFeedback - Feedback from the last rejection.
+ * @param {boolean} p.useRepairRecall - Whether the hop switched to repair recall.
+ * @param {string} p.repairRecall - The repair recall message.
+ * @param {string} p.recall - The base recall message.
+ * @returns {string} Recall message for this attempt.
+ */
+function buildAttemptRecall({
+    attempt,
+    profile,
+    rejectedDraft,
+    repairFeedback,
+    useRepairRecall,
+    repairRecall,
+    recall,
+}) {
+    if (!useRepairRecall) {
+        return recall;
+    }
+    const feedback = [
+        String(repairFeedback ?? ''),
+        String(
+            buildLayer0RetryTighteningLine({
+                attempt,
+                baseCap: resolveL0RetryBaseCap(profile),
+                rejectedDraft,
+            }) ?? '',
+        ),
+    ]
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join('\n');
+    return appendRecallFeedback(repairRecall, feedback);
 }
 
 /**
@@ -535,7 +433,7 @@ async function notifyRouteCycleFailedAndWait({ healthBucket, signal, notify }) {
 function abortRun(notify) {
     debug('Summarization aborted by user.');
     notify.transient({ kind: NOTIFY_EVENTS.RUN_ABORTED });
-    return buildAbortedOutcome();
+    return { status: /** @type {'aborted'} */ ('aborted') };
 }
 
 /**
@@ -562,7 +460,7 @@ function failSummarization(
     if (lastError?.easyContextGuard) {
         logError('Summarization blocked by Easy context guard:', lastError);
         trace('<<< EXITING callSummarizer WITH EASY CONTEXT GUARD');
-        return buildBlockedOutcome();
+        return { status: /** @type {'blocked'} */ ('blocked') };
     }
 
     const status = lastError?.status || lastError?.response?.status || '';
@@ -575,12 +473,13 @@ function failSummarization(
         status: status || null,
     });
     trace('<<< EXITING callSummarizer WITH FAILURE');
-    return buildFailedOutcome(attempts);
+    return { status: /** @type {'failed'} */ ('failed'), attempts };
 }
 
 /**
- * Run one attempt and record its per-attempt transaction log; never throws.
- * Provider throws are classified onto the attempt vocabulary.
+ * Run one attempt end to end and record its per-attempt transaction log.
+ * Guard, trace, cancellable send, and result processing live here; provider
+ * throws are classified onto the attempt vocabulary, so this never throws.
  * @param {object} p
  * @param {string} p.prompt - Fully substituted user prompt for this attempt.
  * @param {string} p.recall - The recall message closing the request.
@@ -594,7 +493,7 @@ function failSummarization(
  * @param {import('./summarizer-usage.js').UsageLedger} p.usage - Usage Ledger this attempt records token usage into.
  * @returns {Promise<AttemptResult>}
  */
-async function runLoggedAttempt({
+async function executeAttempt({
     prompt,
     recall,
     signal,
@@ -611,16 +510,19 @@ async function runLoggedAttempt({
     /** @type {AttemptResult} */
     let attemptResult;
     try {
-        attemptResult = await runAttempt({
-            prompt,
-            recall,
-            signal,
-            profile,
-            connection,
-            timeoutMs,
-            notify,
-            usage,
-        });
+        const guardFailure = await getEasyContextGuardFailure(profile, prompt, notify);
+        attemptResult =
+            guardFailure ??
+            (await sendAttempt({
+                prompt,
+                recall,
+                signal,
+                profile,
+                connection,
+                timeoutMs,
+                notify,
+                usage,
+            }));
         updateAttemptLogState(logState, attemptResult);
     } catch (err) {
         attemptResult = classifyAttemptError(err, signal);
@@ -643,10 +545,9 @@ async function runLoggedAttempt({
 }
 
 /**
- * Run one summarizer request attempt through guard, send, and result
- * processing. Throws on provider errors; the walk classifies them.
+ * Send one request and map the response onto the attempt vocabulary.
  * @param {object} p
- * @param {string} p.prompt - Fully substituted user prompt.
+ * @param {string} p.prompt - Fully substituted user prompt for this attempt.
  * @param {string} p.recall - The recall message closing the request.
  * @param {AbortSignal} p.signal - Abort signal for the request.
  * @param {import('./call-profile.js').CallProfile} p.profile - Call profile resolved at dispatch.
@@ -656,7 +557,7 @@ async function runLoggedAttempt({
  * @param {import('./summarizer-usage.js').UsageLedger} p.usage - Usage Ledger this attempt records token usage into.
  * @returns {Promise<AttemptResult>}
  */
-async function runAttempt({
+async function sendAttempt({
     prompt,
     recall,
     signal,
@@ -666,67 +567,25 @@ async function runAttempt({
     notify,
     usage,
 }) {
-    // One read-through: the frozen Call Profile is the only source of the
-    // system prompt; no helper receives it as a second, parallel fact.
     const systemPrompt = profile.policy.systemPrompt;
-    const guardFailure = await getEasyContextGuardFailure({ prompt, profile, notify });
-    if (guardFailure) {
-        return guardFailure;
+    if (isTraceEnabled()) {
+        const promptTokens = await countTextTokens(`${prompt}\n\n${recall}`);
+        trace('  About to call sendSummarizerRequest with:', {
+            connectionSource: connection.connectionSource,
+            summarizerSystemPrompt: systemPrompt?.substring(0, 50),
+            promptTokens: formatTokenCount(promptTokens),
+        });
     }
 
-    await traceSummarizerRequest({ connection, systemPrompt, prompt, recall });
-    const rawResult = await sendAttemptRequest({
-        connection,
-        systemPrompt,
-        prompt,
-        recall,
+    const abortContext = createAttemptAbortContext(
         signal,
         timeoutMs,
-    });
-    trace('  sendSummarizerRequest returned:', rawResult?.substring?.(0, 50));
-    return await processAttemptResult({ rawResult, prompt, recall, profile, notify, usage });
-}
-
-/**
- * @param {object} p
- * @param {string} p.prompt - Fully substituted user prompt
- * @param {import('./call-profile.js').CallProfile} p.profile - Call profile resolved at dispatch
- * @param {import('./notify.js').NotifyAdapter} p.notify
- * @returns {Promise<AttemptResult | null>} `guard-stopped` when the guard blocks, else null
- */
-async function getEasyContextGuardFailure({ prompt, profile, notify }) {
-    const guard = await checkEasyContextGuard(profile, prompt);
-    if (guard.ok) {
-        return null;
-    }
-
-    const guardError = buildEasyContextGuardError(guard);
-    warn(guardError.message);
-    notify.transient({
-        kind: NOTIFY_EVENTS.EASY_GUARD_BLOCKED,
-        label: guard.label,
-        tokens: guard.tokens.count,
-        estimated: guard.tokens.estimated,
-        limit: guard.limit,
-    });
-    return { status: 'guard-stopped', error: guardError };
-}
-
-/**
- * @param {object} p
- * @param {ExtensionSettings} p.connection - Resolved connection settings for this route
- * @param {string} p.systemPrompt - System prompt sent to the summarizer
- * @param {string} p.prompt - Fully substituted user prompt
- * @param {string} p.recall - The recall message closing the request
- * @param {AbortSignal} p.signal - Abort signal for the request
- * @param {number} p.timeoutMs - Attempt timeout in milliseconds
- */
-async function sendAttemptRequest({ connection, systemPrompt, prompt, recall, signal, timeoutMs }) {
-    const timeoutRetryable = isCancellableConnection(connection);
-    const abortContext = createAttemptAbortContext(signal, timeoutMs, timeoutRetryable);
-
+        isCancellableConnection(connection),
+    );
+    /** @type {string} */
+    let rawResult;
     try {
-        return await Promise.race([
+        rawResult = await Promise.race([
             sendSummarizerRequest({
                 settings: connection,
                 systemPrompt,
@@ -739,40 +598,64 @@ async function sendAttemptRequest({ connection, systemPrompt, prompt, recall, si
     } finally {
         abortContext.cleanup();
     }
+    trace('  sendSummarizerRequest returned:', rawResult?.substring?.(0, 50));
+
+    const processed = await processSummarizerResponse(rawResult, profile, notify);
+    if (processed.status === 'success') {
+        await usage.record({
+            systemPrompt: profile.policy.systemPrompt,
+            prompt,
+            recall,
+            summary: processed.text,
+            profile,
+        });
+        trace('<<< EXITING callSummarizer WITH SUCCESS');
+        return { status: 'completed', text: processed.text };
+    }
+    logProcessedAttemptFailure(processed.status);
+    return {
+        status: 'rejected',
+        reason: processed.status,
+        text: processed.text,
+        repairFeedback: processed.repairFeedback,
+        error: processed.error,
+    };
 }
 
 /**
- * @param {object} p
- * @param {string} p.rawResult - Raw provider output
- * @param {string} p.prompt - Fully substituted payload message
- * @param {string} p.recall - The recall message closing the request
- * @param {import('./call-profile.js').CallProfile} p.profile - Call profile resolved at dispatch
- * @param {import('./notify.js').NotifyAdapter} p.notify
- * @param {import('./summarizer-usage.js').UsageLedger} p.usage - Usage Ledger this attempt records token usage into
- * @returns {Promise<AttemptResult>}
+ * Block a prompt over the Easy context cap before any request: warn, notify,
+ * and settle the attempt as `guard-stopped`.
+ * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
+ * @param {string} prompt - Fully substituted user prompt
+ * @param {import('./notify.js').NotifyAdapter} notify - Notify adapter for the guard notice
+ * @returns {Promise<AttemptResult | null>} `guard-stopped` when the guard blocks, else null
  */
-async function processAttemptResult({ rawResult, prompt, recall, profile, notify, usage }) {
-    const processed = await processSummarizerResponse(rawResult, profile, notify);
-    if (processed.status !== 'success') {
-        logProcessedAttemptFailure(processed.status);
-        return {
-            status: 'rejected',
-            reason: processed.status,
-            text: processed.text,
-            repairFeedback: processed.repairFeedback,
-            error: processed.error,
-        };
+async function getEasyContextGuardFailure(profile, prompt, notify) {
+    const limit = profile.policy.easyContextLimit;
+    if (limit === null) {
+        return null;
     }
 
-    await usage.record({
-        systemPrompt: profile.policy.systemPrompt,
-        prompt,
-        recall,
-        summary: processed.text,
-        profile,
+    const requestText = `${profile.policy.systemPrompt || ''}\n\n${prompt || ''}`;
+    const tokens = await countTextTokens(requestText);
+    if (tokens.count <= limit) {
+        return null;
+    }
+
+    const message = `Easy context cap exceeded (${profile.policy.label}: ${tokens.count} > ${limit} tokens)`;
+    const guardError = /** @type {ConnectionError & { easyContextGuard?: boolean }} */ (
+        new ConnectionError(message, { retryable: false })
+    );
+    guardError.easyContextGuard = true;
+    warn(message);
+    notify.transient({
+        kind: NOTIFY_EVENTS.EASY_GUARD_BLOCKED,
+        label: profile.policy.label,
+        tokens: tokens.count,
+        estimated: tokens.estimated,
+        limit,
     });
-    trace('<<< EXITING callSummarizer WITH SUCCESS');
-    return { status: 'completed', text: processed.text };
+    return { status: 'guard-stopped', error: guardError };
 }
 
 function logProcessedAttemptFailure(status) {
@@ -786,29 +669,9 @@ function logProcessedAttemptFailure(status) {
 }
 
 /**
- * @param {object} p
- * @param {ExtensionSettings} p.connection - Resolved connection settings for this route
- * @param {string} p.systemPrompt - System prompt sent to the summarizer
- * @param {string} p.prompt - Fully substituted payload message
- * @param {string} p.recall - The recall message closing the request
- */
-async function traceSummarizerRequest({ connection, systemPrompt, prompt, recall }) {
-    if (!isTraceEnabled()) {
-        return;
-    }
-
-    const promptTokens = await countTextTokens(`${prompt}\n\n${recall}`);
-    trace('  About to call sendSummarizerRequest with:', {
-        connectionSource: connection.connectionSource,
-        summarizerSystemPrompt: systemPrompt?.substring(0, 50),
-        promptTokens: formatTokenCount(promptTokens),
-    });
-}
-
-/**
- * @param {unknown} err - Thrown error
- * @param {AbortSignal} signal - Abort signal
- * @returns {AttemptResult}
+ * @param {unknown} err - Provider error thrown by the send.
+ * @param {AbortSignal} signal - Request signal; an aborted signal wins.
+ * @returns {AttemptResult} Classified attempt outcome.
  */
 function classifyAttemptError(err, signal) {
     const error =
@@ -882,48 +745,14 @@ function createAttemptAbortContext(userSignal, timeoutMs, timeoutRetryable) {
     };
 }
 
-/**
- * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @param {string} prompt - Fully substituted user prompt
- * @returns {Promise<{ ok: true } | { ok: false, limit: number, tokens: { count: number, estimated: boolean }, label: string }>}
- */
-async function checkEasyContextGuard(profile, prompt) {
-    const limit = profile.policy.easyContextLimit;
-    if (limit === null) {
-        return { ok: true };
-    }
-
-    const requestText = `${profile.policy.systemPrompt || ''}\n\n${prompt || ''}`;
-    const tokens = await countTextTokens(requestText);
-    if (tokens.count <= limit) {
-        return { ok: true };
-    }
-
-    return {
-        ok: false,
-        limit,
-        tokens,
-        label: profile.policy.label,
-    };
-}
-
-function buildEasyContextGuardError(guard) {
-    const message = `Easy context cap exceeded (${guard.label}: ${guard.tokens.count} > ${guard.limit} tokens)`;
-    const error = /** @type {ConnectionError & { easyContextGuard?: boolean }} */ (
-        new ConnectionError(message, { retryable: false })
-    );
-    error.easyContextGuard = true;
-    return error;
-}
-
-export const ROUTE_CYCLE_RETRY_ATTEMPT = RETRY_CONFIG.maxRetries;
+const ROUTE_CYCLE_RETRY_ATTEMPT = RETRY_CONFIG.maxRetries;
 
 /**
  * Compute the retry delay for a given attempt, honoring Retry-After headers.
  * @param {Error|object} err - The error from the failed attempt
  * @param {number} attempt - Zero-based attempt index
  */
-export function computeRetryDelay(err, attempt) {
+function computeRetryDelay(err, attempt) {
     const retryAfterMs = parseRetryAfter(err);
     if (retryAfterMs) {
         return Math.min(retryAfterMs, RETRY_CONFIG.maxDelay);
@@ -944,7 +773,7 @@ export function computeRetryDelay(err, attempt) {
  * @param {number} p.maxRetries - Maximum retry count for this route.
  * @param {import('./notify.js').NotifyAdapter} p.notify - Notify adapter for the retry notice.
  */
-export async function notifyRetryAndWait({ lastError, attempt, signal, maxRetries, notify }) {
+async function notifyRetryAndWait({ lastError, attempt, signal, maxRetries, notify }) {
     const delay = computeRetryDelay(lastError, attempt);
     const delaySec = (delay / 1000).toFixed(1);
     const status = lastError?.status || lastError?.response?.status || '?';
@@ -1020,7 +849,7 @@ export function getRetryStopReason(attemptResult, attempt, maxRetries) {
     return '';
 }
 
-export function createAttemptLogState() {
+function createAttemptLogState() {
     return {
         status: 'failed',
         cleanedResult: '',
@@ -1032,7 +861,7 @@ export function createAttemptLogState() {
  * @param {{ status: string, cleanedResult: string, error: Error | null }} logState - Mutable log state
  * @param {AttemptResult} result - Attempt outcome
  */
-export function updateAttemptLogState(logState, result) {
+function updateAttemptLogState(logState, result) {
     logState.status = getAttemptLogStatus(result);
     logState.cleanedResult = result.text || '';
     logState.error = result.status === 'completed' ? null : result.error || null;
@@ -1176,14 +1005,6 @@ function buildLlmOutputLog({ label, routeLabel, attempt, status, cleanedResult, 
         attempt: attempt + 1,
         status,
         cleanedSummary: cleanedResult || '',
-        error: serializeAttemptError(attemptError),
+        error: attemptError ? serializeError(attemptError) : null,
     };
-}
-
-/**
- * @param {Error | null} error
- * @returns {object|null}
- */
-function serializeAttemptError(error) {
-    return error ? serializeError(error) : null;
 }

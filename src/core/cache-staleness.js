@@ -27,7 +27,7 @@ export function isProviderCacheMode(settings) {
  * carry `gen_started` / `gen_finished`. Returns null when no candidate parses.
  * @param {ChatMessage | undefined} message
  */
-export function getMessageTimestampMs(message) {
+function getMessageTimestampMs(message) {
     const candidates = [message?.send_date, message?.gen_finished, message?.gen_started];
     for (const candidate of candidates) {
         const ms = coerceTimestampMs(candidate);

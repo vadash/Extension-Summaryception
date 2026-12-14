@@ -12,7 +12,7 @@ import {
 } from '../src/foundation/constants.js';
 import * as constants from '../src/foundation/constants.js';
 import { buildInjection } from '../src/core/memory-injection.js';
-import { buildMicroficheRawSlice } from '../src/core/microfiche-policy.js';
+import { buildMicroficheRawSlice } from '../src/core/microfiche-engine.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../src/core/token-budget.js';
 import { getChatStore } from '../src/foundation/chat-store.js';
 import {

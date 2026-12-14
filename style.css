@@ -151,48 +151,6 @@
 }
 .sc-guard-model-status.sc-model-supported { color: #2ecc71; }
 .sc-guard-model-status.sc-model-unsupported { color: var(--sc-danger); }
-.sc-help-target { position: relative; }
-.sc-help-icon {
-    display: inline-block;
-    margin-left: 4px;
-    color: color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 58%, transparent);
-    cursor: help;
-    font-size: 0.78em;
-    line-height: 1;
-    opacity: 0.72;
-    vertical-align: baseline;
-}
-.sc-help-icon:hover {
-    color: var(--sc-accent);
-    opacity: 1;
-}
-.sc-help-tooltip {
-    --sc-tooltip-border: var(--sc-border, var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16)));
-    --sc-tooltip-field: var(--sc-field, var(--SmartThemeBlurTintColor, rgba(18, 18, 24, 0.94)));
-    box-sizing: border-box;
-    position: fixed;
-    z-index: 10001;
-    display: none;
-    width: min(320px, calc(100vw - 16px));
-    max-width: calc(100vw - 16px);
-    padding: 8px 9px;
-    border: 1px solid var(--sc-tooltip-border);
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--sc-tooltip-field) 94%, black);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
-    color: var(--SmartThemeBodyColor, #ddd);
-    font-size: 0.8em;
-    line-height: 1.34;
-    pointer-events: none;
-}
-.sc-help-tooltip-title {
-    margin-bottom: 3px;
-    color: var(--SmartThemeBodyColor, #fff);
-    font-weight: 700;
-}
-.sc-help-tooltip-body {
-    color: color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 86%, transparent);
-}
 .sc-sr-only {
     position: absolute;
     overflow: hidden;

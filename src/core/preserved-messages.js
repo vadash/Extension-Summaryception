@@ -327,25 +327,6 @@ function normalizeApprovalOptions(value) {
     return { ...PRESERVED_APPROVAL_DEFAULT_OPTIONS, ...(value || {}) };
 }
 
-function parseApprovedRevision(result) {
-    if (typeof result === 'number' || typeof result === 'string') {
-        return result;
-    }
-    if (!result || typeof result !== 'object') {
-        return null;
-    }
-    if (result.approved === true && result.revision !== undefined) {
-        return result.revision;
-    }
-    if (result.status === 'approved' && result.revision !== undefined) {
-        return result.revision;
-    }
-    if (result.decision === 'approved' && result.revision !== undefined) {
-        return result.revision;
-    }
-    return null;
-}
-
 function readApprovalGuard(deps) {
     if (!deps.getEffectiveSettings().enabled) {
         return 'disabled';
@@ -424,23 +405,25 @@ async function buildApprovalCandidate(deps, messageId, normalized) {
 }
 
 function createApprovalState(initialOptions, initial) {
-    const candidates = new Map();
-    candidates.set(1, {
-        snapshot: initial.snapshot,
-        preview: initial.preview,
-        options: initialOptions,
-        chatId: initial.chatId,
-        index: initial.index,
-        rawMes: initial.rawMes,
-        isUser: initial.isUser,
-        reason: null,
-    });
-    return { candidates, nextRevision: 1, latestRevision: 1, pendingRerenders: 0 };
+    return {
+        candidate: {
+            snapshot: initial.snapshot,
+            preview: initial.preview,
+            options: initialOptions,
+            chatId: initial.chatId,
+            index: initial.index,
+            rawMes: initial.rawMes,
+            isUser: initial.isUser,
+            reason: null,
+        },
+        displayRevision: 1,
+        pendingRerenders: 0,
+    };
 }
 
-function storeRerenderedCandidate(state, revision, built, normalized) {
+function storeRerenderedCandidate(state, built, normalized) {
     if (built.ok) {
-        state.candidates.set(revision, {
+        state.candidate = {
             snapshot: built.snapshot,
             preview: built.preview,
             options: normalized,
@@ -449,10 +432,10 @@ function storeRerenderedCandidate(state, revision, built, normalized) {
             rawMes: built.rawMes,
             isUser: built.isUser,
             reason: null,
-        });
+        };
         return built.preview;
     }
-    state.candidates.set(revision, {
+    state.candidate = {
         snapshot: null,
         preview: '',
         options: normalized,
@@ -461,7 +444,7 @@ function storeRerenderedCandidate(state, revision, built, normalized) {
         rawMes: null,
         isUser: null,
         reason: built.reason,
-    });
+    };
     return '';
 }
 
@@ -469,11 +452,17 @@ async function rerenderApprovalCandidate(deps, state, messageId, nextOptions) {
     const normalized = normalizeApprovalOptions(nextOptions);
     state.pendingRerenders += 1;
     try {
-        const built = await buildApprovalCandidate(deps, messageId, normalized);
-        state.nextRevision += 1;
-        const revision = state.nextRevision;
-        const preview = storeRerenderedCandidate(state, revision, built, normalized);
-        state.latestRevision = revision;
+        let built;
+        try {
+            built = await buildApprovalCandidate(deps, messageId, normalized);
+        } catch (error) {
+            // Invalidate the candidate so a failed rerender cannot approve the last preview.
+            storeRerenderedCandidate(state, { ok: false, reason: 'failed' }, normalized);
+            throw error;
+        }
+        state.displayRevision += 1;
+        const revision = state.displayRevision;
+        const preview = storeRerenderedCandidate(state, built, normalized);
         return { revision, preview };
     } finally {
         state.pendingRerenders -= 1;
@@ -486,31 +475,27 @@ async function invokeApprovalConfirm(confirm, preview, revision, rerender) {
     }
     try {
         const decision = await confirm.show({ preview, revision, rerender });
-        const approvedRevision = parseApprovedRevision(decision);
-        if (approvedRevision === null) {
+        if (!decision) {
             return { status: 'skipped', reason: 'cancelled' };
         }
-        return { status: 'ok', revision: approvedRevision };
+        return { status: 'ok' };
     } catch {
         return { status: 'skipped', reason: 'unavailable' };
     }
 }
 
-function resolveApprovalRevision(state, approvedRevision) {
+function resolveApprovalCandidate(state) {
     if (state.pendingRerenders > 0) {
         return { status: 'stale' };
     }
-    if (approvedRevision !== state.latestRevision || !state.candidates.has(approvedRevision)) {
-        return { status: 'stale' };
-    }
-    const approved = state.candidates.get(approvedRevision);
-    if (!approved.snapshot) {
-        if (approved.reason === 'missing-identity' || approved.reason === 'ineligible') {
+    const candidate = state.candidate;
+    if (!candidate.snapshot) {
+        if (candidate.reason === 'missing-identity' || candidate.reason === 'ineligible') {
             return { status: 'stale' };
         }
-        return { status: 'skipped', reason: approved.reason || 'empty' };
+        return { status: 'skipped', reason: candidate.reason || 'empty' };
     }
-    return { status: 'ok', approved };
+    return { status: 'ok', approved: candidate };
 }
 
 function isIdentityFresh(current, messageId, approved) {
@@ -603,11 +588,16 @@ async function runApprovalTransaction(deps, request) {
     const state = createApprovalState(initialOptions, initial);
     const rerender = (nextOptions) =>
         rerenderApprovalCandidate(deps, state, messageId, nextOptions);
-    const confirmation = await invokeApprovalConfirm(confirm, initial.preview, 1, rerender);
+    const confirmation = await invokeApprovalConfirm(
+        confirm,
+        initial.preview,
+        state.displayRevision,
+        rerender,
+    );
     if (confirmation.status !== 'ok') {
         return { status: 'skipped', reason: confirmation.reason };
     }
-    const resolution = resolveApprovalRevision(state, confirmation.revision);
+    const resolution = resolveApprovalCandidate(state);
     if (resolution.status !== 'ok') {
         return resolution.status === 'stale'
             ? { status: 'stale' }

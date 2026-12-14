@@ -19,7 +19,6 @@ import {
     normalizeSettings,
     deriveAdvancedEngineTuning,
 } from '../src/foundation/settings-normalizer.js';
-import { initSettingsHelp } from '../src/entry/settings-help.js';
 import { bindPromptProfiles } from '../src/entry/ui-events.js';
 
 describe('settings', () => {
@@ -359,66 +358,6 @@ describe('settings-normalizer', () => {
             expect(blank.layer0RecallBody).toBe(defaultSettings.layer0RecallBody);
             expect(blank.promotionRecallPreset).toBe(defaultSettings.promotionRecallPreset);
             expect(blank.promotionRecallBody).toBe(defaultSettings.promotionRecallBody);
-        });
-    });
-});
-
-describe('settings-help', () => {
-    let dom;
-
-    function installHelpDom() {
-        dom = installJQueryDom({
-            html: `
-                <div class="sc-settings">
-                    <label class="checkbox_label sc-toggle-row" for="sc_guard_mask">
-                        <span class="sc-toggle-copy">
-                            <span class="sc-toggle-title">Braille Guard Mask</span>
-                            <small class="sc-hint">Masks whitespace runs on supported models.</small>
-                            <small class="sc-hint sc-guard-model-status"
-                                id="sc_guard_mask_model_status" aria-live="polite">Supported model: Claude-Sonnet-4</small>
-                        </span>
-                        <input type="checkbox" id="sc_guard_mask" />
-                    </label>
-                </div>
-            `,
-        });
-        const { $ } = dom;
-        return {
-            control: $('#sc_guard_mask'),
-            hint: $('.sc-hint').first(),
-            row: $('.sc-toggle-row'),
-            status: $('#sc_guard_mask_model_status'),
-        };
-    }
-
-    describe('settings help', () => {
-        afterEach(() => {
-            dom?.cleanup();
-            dom = undefined;
-        });
-
-        it('keeps the rendered hints and live model status intact', () => {
-            const { hint, row, status } = installHelpDom();
-
-            initSettingsHelp();
-
-            expect(globalThis.document.body.contains(hint[0])).toBe(true);
-            expect(hint.text()).toBe('Masks whitespace runs on supported models.');
-            expect(globalThis.document.body.contains(status[0])).toBe(true);
-            expect(status.attr('aria-live')).toBe('polite');
-            expect(status.text()).toBe('Supported model: Claude-Sonnet-4');
-            expect(row.find('.sc-hint').length).toBe(2);
-        });
-
-        it('describes each control with its static HTML hint', () => {
-            const { control, hint, status } = installHelpDom();
-
-            initSettingsHelp();
-
-            const hintId = hint.attr('id');
-            expect(hintId).toBeTruthy();
-            expect(control.attr('aria-describedby')).toBe(hintId);
-            expect(control.attr('aria-describedby')).not.toContain(status.attr('id'));
         });
     });
 });

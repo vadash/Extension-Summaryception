@@ -2,16 +2,16 @@ import { readFileSync } from 'node:fs';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { DIM_OFF, DIM_ON, normalize } from '../src/core/microfiche-normalize.js';
-import { DOC_GUTTER, charCells, frameGrid } from '../src/core/microfiche-layout.js';
-import { buildMicrofichePageTexts } from '../src/core/microfiche-layout.js';
+import { DIM_OFF, DIM_ON, normalize } from '../src/core/microfiche-raster.js';
+import { DOC_GUTTER, charCells, frameGrid } from '../src/core/microfiche-raster.js';
+import { buildMicrofichePageTexts } from '../src/core/microfiche-raster.js';
 import {
     MICROFICHE_FONT_FILES,
     MICROFICHE_FONT_NAMES,
     parseMicroficheFont,
-} from '../src/core/microfiche-fonts.js';
-import { renderMicrofichePages } from '../src/core/microfiche-pages.js';
-import { drawMicrofichePage } from '../src/core/microfiche-render.js';
+} from '../src/core/microfiche-raster.js';
+import { renderMicrofichePages } from '../src/core/microfiche-engine.js';
+import { drawMicrofichePage } from '../src/core/microfiche-raster.js';
 import { installTestMicroficheFonts } from './test-helpers.js';
 import { geminiShape, glyphPixels, makeFakeFactory } from './helpers/microfiche-fixtures.js';
 

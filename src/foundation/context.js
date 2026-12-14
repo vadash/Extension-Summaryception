@@ -26,13 +26,6 @@ export function getChatMetadata() {
 }
 
 /**
- * Active group chat id; empty in solo chats. Presence alone marks a group.
- */
-export function getGroupId() {
-    return getContext().groupId ?? undefined;
-}
-
-/**
  * Cross-chat settings root.
  */
 export function getExtensionSettings() {
@@ -139,13 +132,6 @@ export function isDryRunEvent(eventData, dryRunArg) {
             typeof eventData === 'object' &&
             /** @type {{ dryRun?: unknown }} */ (eventData).dryRun === true)
     );
-}
-
-/**
- * @returns {SillyTavernPromptManager | null}
- */
-export function getPromptManager() {
-    return getContext().promptManager || null;
 }
 
 /**

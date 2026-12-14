@@ -153,7 +153,7 @@ export async function buildSummarizerPipelineInput({
  * @param {string} storyTxt - Story text
  * @param {string} contextStr - Context text
  */
-export async function traceSummarizerInputTokens(storyTxt, contextStr) {
+async function traceSummarizerInputTokens(storyTxt, contextStr) {
     if (!isTraceEnabled()) {
         return;
     }

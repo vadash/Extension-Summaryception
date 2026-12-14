@@ -136,7 +136,7 @@ const runSerializedReconciliation = createSerializedTask(
     /**
      * @param {import('../core/foreground-gate.js').ForegroundGate} gate
      * @param {import('../core/summarizer-queue.js').SummarizerQueue} queue
-     * @param {() => import('../core/microfiche-pages.js').MicroficheSealedPlans | null} [getSealedPlans]
+     * @param {() => import('../core/microfiche-engine.js').MicroficheSealedPlans | null} [getSealedPlans]
      */
     async (gate, queue, getSealedPlans) => {
         await reconcileLoadedChatState(gate);
@@ -173,7 +173,7 @@ export function onMessageReceived(messageIndex, { queue }) {
  * Reconciles the loaded chat before any automatic cycle can read it. The
  * switch also clears the Microfiche page source, because mutation epochs are
  * per chat and the new chat can repeat the epoch the previous chat sealed.
- * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, resetMicrofichePages: () => void, getSealedPlans?: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null }} deps
+ * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, resetMicrofichePages: () => void, getSealedPlans?: () => import('../core/microfiche-engine.js').MicroficheSealedPlans | null }} deps
  */
 export function onChatChanged({ gate, queue, resetMicrofichePages, getSealedPlans }) {
     trace('Chat changed.');
@@ -183,7 +183,7 @@ export function onChatChanged({ gate, queue, resetMicrofichePages, getSealedPlan
 }
 
 /**
- * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, getSealedPlans?: () => import('../core/microfiche-pages.js').MicroficheSealedPlans | null }} deps
+ * @param {{ gate: import('../core/foreground-gate.js').ForegroundGate, queue: import('../core/summarizer-queue.js').SummarizerQueue, getSealedPlans?: () => import('../core/microfiche-engine.js').MicroficheSealedPlans | null }} deps
  */
 export async function onAppReady({ gate, queue, getSealedPlans }) {
     gate.reset();

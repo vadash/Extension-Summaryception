@@ -41,7 +41,7 @@ export function buildRepairDiagnostics({
  * @param {number} actualTokens
  * @param {number} targetTokens
  */
-export function getReductionGuidance(actualTokens, targetTokens) {
+function getReductionGuidance(actualTokens, targetTokens) {
     const actual = normalizeCount(actualTokens);
     const target = normalizeCount(targetTokens);
     if (actual <= 0 || target <= 0 || actual <= target) {

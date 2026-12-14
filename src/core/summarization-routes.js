@@ -47,7 +47,7 @@ export const SUMMARY_COMMIT_MODES = Object.freeze({
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {ExtensionSettings} settings
- * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
+ * @param {import('./microfiche-engine.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {Promise<SummaryRoutePlan>}
  */
 export async function buildAutoSummaryRoutePlan(chat, store, settings, sealedPlans = null) {
@@ -98,7 +98,7 @@ export async function buildAutoSummaryRoutePlan(chat, store, settings, sealedPla
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {ExtensionSettings} settings
- * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
+ * @param {import('./microfiche-engine.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  * @returns {Promise<AutoWorkReadModel>}
  */
 export async function describeAutoWork(chat, store, settings, sealedPlans = null) {

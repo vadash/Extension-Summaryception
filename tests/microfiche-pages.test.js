@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { DIM_OFF, DIM_ON, NEWLINE_GLYPH } from '../src/core/microfiche-normalize.js';
-import { buildMicrofichePageTexts } from '../src/core/microfiche-layout.js';
+import { DIM_OFF, DIM_ON, NEWLINE_GLYPH } from '../src/core/microfiche-raster.js';
+import { buildMicrofichePageTexts } from '../src/core/microfiche-raster.js';
 import {
     buildMicrofichePlan,
     buildMicroficheRawPlan,
     resolveMicroficheEffectiveCap,
     splitMicroficheTexts,
-} from '../src/core/microfiche-policy.js';
-import { hashMicroficheShape, selectSealedRegions } from '../src/core/microfiche-pages.js';
+} from '../src/core/microfiche-engine.js';
+import { hashMicroficheShape, selectSealedRegions } from '../src/core/microfiche-engine.js';
 import { buildInjection } from '../src/core/memory-injection.js';
 import { estimateTextTokens } from '../src/core/token-count.js';
 import { describeMicroficheBilling, estimateContextPreview } from '../src/core/token-budget.js';

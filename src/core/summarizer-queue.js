@@ -259,7 +259,7 @@ function isQueuePhase(phase) {
  * @param {import('./summarizer-request.js').SummarizerDispatch} p.dispatch - Summarizer Dispatch; its call runs the automatic cycle, its abort/isLive feed the queue.
  * @param {import('./summarizer-usage.js').UsageLedger} p.usage - Usage Ledger whose withRun scopes the worker drain.
  * @param {{ canInlineImages?: boolean, imageBudget?: unknown }} [p.microficheHost] - Injected image-inline capability probe.
- * @param {() => import('./microfiche-pages.js').MicroficheSealedPlans | null} [p.getSealedPlans] - Reads the current writer seal.
+ * @param {() => import('./microfiche-engine.js').MicroficheSealedPlans | null} [p.getSealedPlans] - Reads the current writer seal.
  * @returns {SummarizerQueue}
  */
 export function createSummarizerQueue({

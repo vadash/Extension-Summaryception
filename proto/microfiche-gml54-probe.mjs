@@ -25,10 +25,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
-import { MICROFICHE_FONT_FILES, parseMicroficheFont } from '../src/core/microfiche-fonts.js';
-import { installMicroficheFonts } from '../src/core/microfiche-fonts.js';
-import { buildMicrofichePageTexts } from '../src/core/microfiche-layout.js';
-import { drawMicrofichePage } from '../src/core/microfiche-render.js';
+import { MICROFICHE_FONT_FILES, parseMicroficheFont } from '../src/core/microfiche-raster.js';
+import { installMicroficheFonts } from '../src/core/microfiche-raster.js';
+import { buildMicrofichePageTexts } from '../src/core/microfiche-raster.js';
+import { drawMicrofichePage } from '../src/core/microfiche-raster.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');

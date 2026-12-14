@@ -144,7 +144,7 @@ function formatPageWaits(count) {
  * Keep Raw whole-message tail stays text by design, so it never waits. Every
  * other state stays neutral. `memoryNext` drives the red treatment.
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work - Work read model; a not-ready batch keeps the line neutral.
- * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts - Sealed plans from the injection writer.
+ * @param {{ microficheRaw?: import('../core/microfiche-engine.js').MicroficheRawPlan | null } | null} sealedFacts - Sealed plans from the injection writer.
  * @param {{ microficheImageCap?: number } | null | undefined} [settings] - Effective settings carrying the image cap.
  */
 export function buildMicroficheReasonModel(work, sealedFacts, settings = {}) {
@@ -173,7 +173,7 @@ export function buildMicroficheReasonModel(work, sealedFacts, settings = {}) {
  * and queued text. The frozen raw region owns the pages that cover the backlog,
  * so its sealed image count caps the image share and the rest stays text.
  * @param {import('../core/summarization-routes.js').AutoWorkReadModel | null} work - Work read model carrying the backlog.
- * @param {{ microficheRaw?: import('../core/microfiche-policy.js').MicroficheRawPlan | null } | null} sealedFacts - Sealed plans from the injection writer.
+ * @param {{ microficheRaw?: import('../core/microfiche-engine.js').MicroficheRawPlan | null } | null} sealedFacts - Sealed plans from the injection writer.
  */
 export function buildBacklogSplitModel(work, sealedFacts) {
     const backlog = work?.ready ? normalizeBudgetCount(work.backlog) : 0;

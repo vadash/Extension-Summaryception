@@ -7,8 +7,8 @@ import {
     MEMORY_MODE_PRESETS,
     SLIDER_LIMITS,
 } from '../src/foundation/constants.js';
-import { installMicroficheFonts } from '../src/core/microfiche-fonts.js';
-import { MICROFICHE_FONT_FILES, parseMicroficheFont } from '../src/core/microfiche-fonts.js';
+import { installMicroficheFonts } from '../src/core/microfiche-raster.js';
+import { MICROFICHE_FONT_FILES, parseMicroficheFont } from '../src/core/microfiche-raster.js';
 import { createForegroundGate } from '../src/core/foreground-gate.js';
 import { initChatPersistence } from '../src/core/persist-state.js';
 import { createMemoryInjectionWriter } from '../src/features/injection.js';
@@ -46,7 +46,7 @@ export {
  * Parse the bundled bitmap fonts from disk and install them for the
  * synchronous draw and normalize paths. Tests call this once per file because
  * vitest isolates each file's module graph.
- * @returns {Record<string, import('../src/core/microfiche-fonts.js').MicroficheFont>} Installed fonts.
+ * @returns {Record<string, import('../src/core/microfiche-raster.js').MicroficheFont>} Installed fonts.
  */
 export function installTestMicroficheFonts() {
     const fonts = Object.fromEntries(

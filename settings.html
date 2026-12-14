@@ -15,7 +15,7 @@
                         <span class="sc-toggle-icon fa-solid fa-power-off"></span>
                         <span class="sc-toggle-copy">
                             <span class="sc-toggle-title">Off</span>
-                            <small class="sc-hint">No memory is injected and nothing summarizes in the background. Your chat stays raw.</small>
+                            <small class="sc-hint">No memory is injected, nothing summarizes in the background, and chat stays raw.</small>
                         </span>
                         <input type="radio" id="sc_mode_off" name="sc_ui_mode" value="off" data-sc-setting="uiMode" />
                     </label>
@@ -381,7 +381,7 @@
                                 <span class="sc-toggle-icon fa-solid fa-film"></span>
                                 <span class="sc-toggle-copy">
                                     <span class="sc-toggle-title">Microfiche</span>
-                                    <small class="sc-hint">Renders retained context as images instead of text. Same budgets as Prefix Cache.</small>
+                                    <small class="sc-hint">Renders retained context as images using the same budgets as Prefix Cache.</small>
                                 </span>
                                 <input type="radio" id="sc_memory_mode_microfiche" name="sc_memory_mode" value="microfiche" data-sc-setting="memoryMode" />
                             </label>
@@ -432,7 +432,7 @@
                             <span class="sc-toggle-icon fa-solid fa-image"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Hide Non-Text Messages</span>
-                                <small class="sc-hint">Also hides images, tool calls, and other text-less messages in the summarized range so they stop costing context. On by default.</small>
+                                <small class="sc-hint">Hides images, tool calls, and other text-less messages in the summarized range; on by default.</small>
                             </span>
                             <input type="checkbox" id="sc_hide_non_text_messages" data-sc-setting="hideNonTextMessages" />
                         </label>
@@ -448,7 +448,7 @@
                             <span class="sc-toggle-icon fa-solid fa-mask"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Braille Guard Mask</span>
-                                <small class="sc-hint">Masks whitespace runs as one U+2800 braille blank on argon, opus, sonnet, haiku, gemini, claude, and carbon models, restores spaces for anything else. Legacy $$ and echoed U+2550 input also fold. Storage and the summarizer keep normal text.</small>
+                                <small class="sc-hint">Masks whitespace as one braille blank on supported models, restoring spaces elsewhere while storage and summarizer text stay normal.</small>
                                 <small class="sc-hint sc-guard-model-status" id="sc_guard_mask_model_status" aria-live="polite"></small>
                             </span>
                             <input type="checkbox" id="sc_guard_mask" data-sc-setting="guardMask" />
@@ -457,7 +457,7 @@
                             <span class="sc-toggle-icon fa-solid fa-box-archive"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Braille Guard Mask for memory</span>
-                                <small class="sc-hint">Sends stored memories with the braille mask on supported models. Needs the main toggle; preview shows the masked form.</small>
+                                <small class="sc-hint">Sends stored memories masked on supported models; requires the main toggle and previews the masked form.</small>
                             </span>
                             <input type="checkbox" id="sc_guard_mask_memory" data-sc-setting="guardMaskMemory" />
                         </label>
@@ -465,7 +465,7 @@
                             <div class="sc-setting-row">
                                 <label for="sc_guard_mask_cot_mode">
                                     <span>Preset CoT exemption</span>
-                                    <small class="sc-hint">Trailing Preset CoT messages after your last chat message stay unmasked. Auto covers the last two. Needs the main toggle on.</small>
+                                    <small class="sc-hint">Keeps trailing Preset CoT messages unmasked; Auto covers the last two and the main toggle is required.</small>
                                 </label>
                                 <select id="sc_guard_mask_cot_mode" class="text_pole" disabled data-sc-setting="guardMaskCotMode">
                                     <option value="off">Off: mask every message</option>
@@ -476,7 +476,7 @@
                             <div id="sc_guard_mask_cot_count_row" class="sc-setting-row" style="display: none;">
                                 <label for="sc_guard_mask_cot_count">
                                     <span>Preset CoT messages</span>
-                                    <small class="sc-hint">Trailing user messages kept unmasked in On mode. A trailing assistant message stays masked.</small>
+                                    <small class="sc-hint">In On mode, trailing user messages stay unmasked but a trailing assistant message stays masked.</small>
                                 </label>
                                 <div class="sc-slider-row">
                                     <input type="range" id="sc_guard_mask_cot_count" min="1" max="5" step="1" value="2" data-sc-slider-setting="guardMaskCotCount" data-sc-partner-input="#sc_guard_mask_cot_count_val" disabled />
@@ -488,7 +488,7 @@
                             <span class="sc-toggle-icon fa-solid fa-user-secret"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Mask User Role</span>
-                                <small class="sc-hint">Send your turns as the AI's own words so it stops protecting your character. Independent of Guard Mask.</small>
+                                <small class="sc-hint">Sends your turns as the AI's own words so it stops protecting your character, independent of Guard Mask.</small>
                             </span>
                             <input type="checkbox" id="sc_mask_user_role_as_assistant" data-sc-setting="maskUserRoleAsAssistant" />
                         </label>
@@ -533,7 +533,7 @@
                             <span class="sc-llm-context-value" id="sc_llm_context_l1">~1k tokens</span>
                         </div>
                     </div>
-                    <small class="sc-hint">Main call: memory plus live chat plus the ST prompt. L0 call: a raw chat batch plus the memory block plus prompt overhead. L1+ merge: stored summaries from deeper layers plus prompt overhead.</small>
+                    <small class="sc-hint">Main call: memory, live chat, and ST prompt; L0: raw batch, memory, and overhead; L1+: deeper summaries and overhead.</small>
                 </section>
                 <section class="sc-section">
                     <div class="sc-section-header">
@@ -552,7 +552,7 @@
                                 <div class="sc-row">
                                     <label for="sc_advanced_model_context">
                                         <span>Model context</span>
-                                        <small class="sc-hint">Context window your summary model sees. Batch sizes auto-tune from it.</small>
+                                        <small class="sc-hint">Context window your summary model sees; batch sizes auto-tune from it.</small>
                                     </label>
                                     <div class="sc-slider-row">
                                         <input type="range" id="sc_advanced_model_context" min="8000" max="64000" step="1000" data-sc-slider-setting="advancedModelContext" data-sc-partner-input="#sc_advanced_model_context_val" />
@@ -580,7 +580,7 @@
                                 <div class="sc-row">
                                     <label for="sc_queued_token_budget">
                                         <span>Queued Chat</span>
-                                        <small class="sc-hint">Older raw chat queued for summarization. Starts when Recent + Queued is full.</small>
+                                        <small class="sc-hint">Older raw chat queued for summarization; starts when Recent plus Queued is full.</small>
                                     </label>
                                     <div class="sc-slider-row">
                                         <input type="range" id="sc_queued_token_budget" min="4000" max="64000" step="1000" data-sc-slider-setting="queuedTokenBudget" data-sc-partner-input="#sc_queued_token_budget_val" />
@@ -612,11 +612,11 @@
                                         <span class="fa-solid fa-microchip"></span>
                                         <span>Summarizer Engine</span>
                                     </div>
-                                    <small class="sc-hint">These auto-set from Model context. Override any of them here.</small>
+                                    <small class="sc-hint">These auto-set from Model context and can be overridden here.</small>
                                     <div class="sc-row">
                                         <label for="sc_max_l0_source_tokens">
                                             <span>Max Source per Call</span>
-                                            <small class="sc-hint">Hard cap on raw chat sent to the LLM in one call. Lower it if your model has a small context window.</small>
+                                            <small class="sc-hint">Hard cap on raw chat sent per call; lower it for small context windows.</small>
                                         </label>
                                         <div class="sc-slider-row">
                                             <input type="range" id="sc_max_l0_source_tokens" min="8000" max="64000" step="1000" data-sc-slider-setting="maxL0SourceTokens" data-sc-partner-input="#sc_max_l0_source_tokens_val" />
@@ -654,7 +654,7 @@
                                     <div class="sc-row">
                                         <label for="sc_min_summary_turns">
                                             <span>Min Turns per Batch</span>
-                                            <small class="sc-hint">Minimum assistant replies before a batch can compress, so it won't summarize too eagerly.</small>
+                                            <small class="sc-hint">Minimum assistant replies before a batch can compress, preventing eager summaries.</small>
                                         </label>
                                         <div class="sc-slider-row">
                                             <input type="range" id="sc_min_summary_turns" min="2" max="10" step="1" data-sc-slider-setting="minSummaryTurns" data-sc-partner-input="#sc_min_summary_turns_val" />
@@ -664,7 +664,7 @@
                                     <div class="sc-row">
                                         <label for="sc_max_summary_turns">
                                             <span>Max Turns per Batch</span>
-                                            <small class="sc-hint">Most assistant replies packed into one batch, so batches don't grow too large.</small>
+                                            <small class="sc-hint">Maximum assistant replies packed into one batch to keep it from growing too large.</small>
                                         </label>
                                         <div class="sc-slider-row">
                                             <input type="range" id="sc_max_summary_turns" min="3" max="20" step="1" data-sc-slider-setting="maxSummaryTurns" data-sc-partner-input="#sc_max_summary_turns_val" />
@@ -680,7 +680,7 @@
                                     <div class="sc-row sc-cache-mode-row" style="display: none;">
                                         <label for="sc_cache_ttl">
                                             <span>Cache TTL</span>
-                                            <small class="sc-hint">Minutes your provider keeps a cached prompt prefix. Prefix Cache only: when the last turn is older than this, the cache is treated as expired and chat load suggests an early Force Summarize.</small>
+                                            <small class="sc-hint">Minutes your provider caches a prompt prefix; Prefix Cache suggests Force Summarize when the last turn is older.</small>
                                         </label>
                                         <div class="sc-slider-row">
                                             <input type="range" id="sc_cache_ttl" min="5" max="240" step="5" data-sc-slider-setting="cacheTtlMinutes" data-sc-partner-input="#sc_cache_ttl_val" />
@@ -698,7 +698,7 @@
                                         <input id="sc_microfiche_system_images" type="checkbox" disabled />
                                     </div>
                                     <div class="sc-row sc-microfiche-mode-row" style="display: none;">
-                                        <label for="sc_microfiche_geometry"><span>Geometry</span><small class="sc-hint">Family render preset. A preset stamps font, cell, variant, line repeat, and frame size. Custom unlocks hand-tuning.</small></label>
+                                        <label for="sc_microfiche_geometry"><span>Geometry</span><small class="sc-hint">Family render preset that stamps font, cell, variant, line repeat, and frame size; Custom unlocks hand-tuning.</small></label>
                                         <select id="sc_microfiche_geometry" class="text_pole" data-sc-setting="microficheGeometry">
                                             <option value="anthropic">Anthropic</option>
                                             <option value="google">Google</option>
@@ -907,7 +907,7 @@
                                 Variables: <code>{{player_name}}</code> <code>{{context_str}}</code> <code>{{story_txt}}</code>
                             </small>
                             <small class="sc-hint">
-                                Custom Layer 0 prompts must output a <code>&lt;narrative&gt;</code> envelope followed by a <code>current_date_time</code> line. Anything you leave out is gone, and newer verbatim chat overrides the compressed history. If the model cannot comply, it must answer only <code>&lt;declined&gt;reason&lt;/declined&gt;</code>; the answer is rejected and retried, never stored.
+                                Custom Layer 0 prompts must emit a <code>&lt;narrative&gt;</code> envelope plus a <code>current_date_time</code> line, or answer only <code>&lt;declined&gt;reason&lt;/declined&gt;</code>.
                             </small>
                         </label>
                         <textarea id="sc_summarizer_user_prompt" class="text_pole sc-textarea sc-textarea-tall" rows="10" data-sc-setting="summarizerUserPrompt"></textarea>
@@ -967,7 +967,7 @@
                                 <code>{{story_txt}}</code> is the lower-layer memory; <code>{{context_str}}</code> is the existing deeper memory.
                             </small>
                             <small class="sc-hint">
-                                Custom promotion prompts should give you one narrative paragraph only. State gets merged separately.
+                                Custom promotion prompts should produce one narrative paragraph; state gets merged separately.
                             </small>
                         </label>
                         <textarea id="sc_promotion_user_prompt" class="text_pole sc-textarea sc-textarea-tall" rows="10" data-sc-setting="promotionUserPrompt"></textarea>
@@ -1021,7 +1021,7 @@
                             <span class="sc-toggle-icon fa-solid fa-route"></span>
                             <span class="sc-toggle-copy">
                                 <span class="sc-toggle-title">Trace Mode</span>
-                                <small class="sc-hint">Detailed flow logs to the console. Needs Debug Mode on.</small>
+                                <small class="sc-hint">Detailed flow logs to the console; requires Debug Mode.</small>
                             </span>
                             <input type="checkbox" id="sc_trace_mode" data-sc-setting="traceMode" />
                         </label>

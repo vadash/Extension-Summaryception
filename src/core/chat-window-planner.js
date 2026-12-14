@@ -39,7 +39,7 @@ const toTokenBudget = (value) => Number(value) || 0;
  * @param {ChatMessage[]} chat
  * @param {SummaryceptionStore} store
  * @param {ExtensionSettings} settings
- * @param {{ ignoreReadiness?: boolean, sealedPlans?: import('./microfiche-pages.js').MicroficheSealedPlans | null }} [opts]
+ * @param {{ ignoreReadiness?: boolean, sealedPlans?: import('./microfiche-engine.js').MicroficheSealedPlans | null }} [opts]
  * @returns {Promise<ChatWindowPlan>}
  */
 export async function buildChatWindowPlan(
@@ -183,7 +183,7 @@ function exceedsTriggerBudget(liveTokens, rawBilling, bucketTokens) {
  * unknown and the raw text keeps billing at full price rather than inventing a
  * saving. Off or unsealed regions spend nothing.
  * @param {ExtensionSettings} settings - Settings carrying the frozen-raw toggle and budgets.
- * @param {import('./microfiche-pages.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
+ * @param {import('./microfiche-engine.js').MicroficheSealedPlans | null} [sealedPlans] - Writer-owned plans.
  */
 export function readSealedRawBilling(settings, sealedPlans = null) {
     const noSpend = { overCap: false, imageTokens: 0, heldTokens: 0 };
