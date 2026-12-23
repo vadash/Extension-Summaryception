@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { judge } from './judge.js';
+import { fold } from './recursive.js';
 import { join } from 'node:path';
 import { loadBatches } from './fixtures.js';
 import { loadPool } from './provider.js';
@@ -17,6 +18,10 @@ const { values: args, positionals } = parseArgs({
     options: {
         ...Object.fromEntries(strings.map((s) => [s, { type: 'string' }])),
         rolling: { type: 'boolean' },
+        span: { type: 'boolean' },
+        first: { type: 'boolean' },
+        source: { type: 'string' },
+        merge: { type: 'string' },
     },
 });
 const [command] = positionals;
@@ -32,6 +37,9 @@ async function main() {
             concurrency: number('concurrency', 4, 1, 8),
             model: args.model,
             offline: command === 'grades',
+            span: args.span,
+            first: args.first,
+            include: args.batches?.split(','),
         });
     }
     if (command === 'score' || command === 'compare') {
@@ -44,7 +52,7 @@ async function main() {
         return report(all);
     }
     if (!['inspect', 'run'].includes(command))
-        throw new Error('Use inspect, run, score or compare');
+        throw new Error('Use inspect, run, score, compare, judge or grades');
     const dataset = safe(args.dataset ?? 'external');
     const config = args.chat ? {} : (await readJson(join(local, 'datasets.json')))[dataset];
     if (!config) throw new Error('Unknown dataset');
@@ -71,7 +79,9 @@ async function main() {
     const suite = args.suite ?? 'smoke';
     const variants =
         args.variant?.split(',') ??
-        { smoke: ['A0', 'A5'], ablation: screen, fields: ablations }[suite];
+        { smoke: ['A0', 'A5'], ablation: screen, fields: ablations, recursive: ['A2', 'A5'] }[
+            suite
+        ];
     if (!variants || new Set(variants).size !== variants.length)
         throw new Error('Unknown suite or duplicate variants');
     variants.forEach(strategy);
@@ -97,6 +107,21 @@ async function main() {
         lastIndex: batches.at(-1).end,
         timeout: number('timeout', 240) * 1000,
     });
+    if (suite === 'recursive') {
+        const merges = (args.merge ?? 'A2,A5').split(',');
+        merges.forEach(strategy);
+        await fold(session, {
+            source: safe(args.source),
+            variants,
+            merges,
+            batches,
+            rolling: args.rolling,
+            target,
+            dataset,
+            mode,
+        });
+        return report(session.results);
+    }
     const frozen = args.prior ? await readJson(args.prior) : {};
     await runWindows(session, {
         variants,

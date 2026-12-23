@@ -110,7 +110,12 @@ export async function score(record) {
     const spans = grams(narrative),
         seen = new Set(grams(prior));
     const leaked = /<\/?(?:beats|grounded)>|"[ktcs]"\s*:|\[\d+\]/i.test(narrative);
-    const status = result.status === 'success' && leaked ? 'leak' : result.status;
+    const status =
+        record.promotionAccepted === false
+            ? 'promotion-rejected'
+            : result.status === 'success' && leaked
+              ? 'leak'
+              : result.status;
     return {
         status,
         narrative,

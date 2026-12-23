@@ -25,8 +25,38 @@ function parse(wire, n) {
     return { error: 'unscored' };
 }
 
-export async function judge({ runs, concurrency = 4, model, offline = false }) {
-    const records = (await Promise.all(runs.map(readRun))).flat();
+function combineSpan(group) {
+    group.sort((a, b) => a.start - b.start);
+    const seen = new Set();
+    const valid = group.filter((r) => r.score.status === 'success');
+    for (const r of group) {
+        if (r.level || seen.has(r.batch)) throw new Error('Span requires distinct L0 windows');
+        seen.add(r.batch);
+    }
+    return {
+        ...group[0],
+        end: group.at(-1).end,
+        prior: '',
+        score: {
+            status: valid.length ? 'success' : 'empty',
+            narrative: valid.map((r) => r.score.narrative).join('\n'),
+            currentDateTime: group.at(-1).score.currentDateTime,
+        },
+    };
+}
+
+export async function judge({
+    runs,
+    concurrency = 4,
+    model,
+    offline = false,
+    span = false,
+    first = false,
+    include,
+}) {
+    const records = (await Promise.all(runs.map(readRun)))
+        .flat()
+        .filter((r) => (!first || !r.attempt) && (!include || include.includes(r.batch)));
     const sample = records[0];
     if (!sample || records.some((r) => r.dataset !== sample.dataset || r.mode !== sample.mode))
         throw new Error('Judge one dataset and input mode at a time');
@@ -37,9 +67,36 @@ export async function judge({ runs, concurrency = 4, model, offline = false }) {
     const jobs = new Map();
     const rows = [];
     const attempts = Map.groupBy(records, (r) => [r.run, r.variant, r.batch, r.repeat].join(':'));
-    for (const group of attempts.values()) {
-        const r = group.sort((a, b) => b.attempt - a.attempt)[0];
+    const last = [...attempts.values()].map(
+        (group) => group.sort((a, b) => b.attempt - a.attempt)[0],
+    );
+    if (!span && last.some((r) => r.turns !== 8))
+        throw new Error('Use --span for nonstandard batch sizes');
+    const groups = Map.groupBy(last, (r) => [r.run, r.variant, r.repeat].join(':'));
+    const candidates = span ? [...groups.values()].map(combineSpan) : last;
+    if (
+        span &&
+        candidates.some((c) => c.start !== candidates[0].start || c.end !== candidates[0].end)
+    )
+        throw new Error('Mismatched source spans');
+    for (const r of candidates) {
         const inRange = batches.filter((b) => b.start >= r.start && b.end <= r.end);
+        if (!inRange.length || inRange[0].start !== r.start || inRange.at(-1).end !== r.end)
+            throw new Error('Source span must match complete reference windows');
+        if (span) {
+            const group = groups.get([r.run, r.variant, r.repeat].join(':'));
+            const source = inRange.flatMap((b) => b.lines);
+            if (
+                group.some(
+                    (g) =>
+                        hash(source.filter((l) => l.index >= g.start && l.index <= g.end)) !==
+                        g.sourceHash,
+                ) ||
+                group.reduce((n, g) => n + g.keys.length, 0) !== source.length
+            )
+                throw new Error('Incomplete span or changed source');
+        } else if (!r.level && hash(inRange[0].lines) !== r.sourceHash)
+            throw new Error('Fixture changed since capture');
         const references = inRange
             .flatMap((b) => golden[b.id]?.facts ?? [])
             .filter((f) => !r.level || f.weight === 3);
@@ -95,6 +152,7 @@ export async function judge({ runs, concurrency = 4, model, offline = false }) {
         }
         row.job = jobs.get(key);
     }
+    if (!rows.length) throw new Error('No reference facts in selected windows');
     await parallel(
         [...jobs.values()].map((j) => j.run),
         concurrency,
