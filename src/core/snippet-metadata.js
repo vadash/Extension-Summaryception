@@ -4,7 +4,6 @@ import { LEADING_NARRATIVE_HEADER_RE, parseNarrativeEnvelope } from './structura
 import { collectSnippetSourceIds } from './snippet-provenance.js';
 import { unmaskGuardText } from './guard-mask.js';
 
-const UNKNOWN_TIME = 'unknown';
 const COMPACT_CURRENT_DATE_TIME_RE = /^(\d{4}-\d{2}-\d{2})\s+(\d{2})(?:\s+[a-z]{3})?$/i;
 // The compact form is what the pipeline writes; the `msgs …; current …` form
 // is read-side compatibility only, so stored Snippets and model echoes written
@@ -13,7 +12,7 @@ const LEADING_SNIPPET_ANCHORS_RE =
     /^\s*(?:(?:[-*]\s*)?\[(?:\d+\s*-\s*\d+(?:@[^\]]*)?|msgs\s+(?:unknown|\d+\s*-\s*\d+)(?:\s*;[^\]]*)?)\]\s*)+/i;
 const WEEKDAY_NAMES = Object.freeze(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 const CURRENT_DATE_TIME_RE =
-    /^\s*(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2})(?::\d{2})?)?(?:\s+([A-Za-z]{3}))?\s*$/;
+    /^\s*(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2})(?::[0-5]\d)?)?(?:\s+([A-Za-z]{3}))?\s*$/;
 const SCENE_TIME_LINE_RE = /^[^\S\r\n]*current_date_time[^\S\r\n]*[:=][^\S\r\n]*(.+)$/i;
 const BARE_SCENE_TIME_LINE_RE =
     /^[^\S\r\n]*\d{4}-\d{2}-\d{2}[^\S\r\n]+\d{2}(?::\d{2})?(?:[^\S\r\n]+[A-Za-z]{3})?[^\S\r\n]*$/;
@@ -78,22 +77,30 @@ function readSceneTime(span) {
  * Derives the weekday from the ISO date in UTC, so the result never depends
  * on the host timezone, and rewrites the value's weekday token when it is
  * missing or wrong. Stored scene time keeps hour precision, so minutes are
- * dropped. Returns the input verbatim when no valid ISO date is present, so
- * malformed values stay untouched.
- * @param {string} value - raw current_date_time value from the model
+ * dropped. Returns `undefined` when no valid ISO calendar date and hour are
+ * present, so placeholders and malformed values never pollute anchors.
+ * @param {string | undefined | null} value - raw current_date_time value
  */
 export function normalizeCurrentDateTime(value) {
-    const text = String(value || '').trim();
+    const text = typeof value === 'string' ? value.trim() : '';
     const match = text.match(CURRENT_DATE_TIME_RE);
     if (!match) {
-        return text;
+        return undefined;
     }
-    const [, yStr, mStr, dStr] = match;
+    const [, yStr, mStr, dStr, hStr] = match;
     const year = Number(yStr);
     const month = Number(mStr);
     const day = Number(dStr);
-    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
-        return text;
+    const hour = hStr === undefined ? 0 : Number(hStr);
+    if (
+        !Number.isInteger(year) ||
+        !Number.isInteger(month) ||
+        !Number.isInteger(day) ||
+        !Number.isInteger(hour) ||
+        hour < 0 ||
+        hour > 23
+    ) {
+        return undefined;
     }
     const date = new Date(Date.UTC(year, month - 1, day));
     if (
@@ -102,10 +109,10 @@ export function normalizeCurrentDateTime(value) {
         date.getUTCMonth() !== month - 1 ||
         date.getUTCDate() !== day
     ) {
-        return text;
+        return undefined;
     }
     const correctWeekday = WEEKDAY_NAMES[date.getUTCDay()];
-    const normalizedHour = match[4] || '00';
+    const normalizedHour = hStr || '00';
     return `${yStr}-${mStr}-${dStr} ${normalizedHour} ${correctWeekday}`;
 }
 
@@ -242,7 +249,7 @@ function resolveSnippetRange(sourceMessageIds) {
 
 function knownStateValue(value) {
     const text = typeof value === 'string' ? value.trim() : '';
-    if (!text || text.toLowerCase() === UNKNOWN_TIME) {
+    if (!text || !normalizeCurrentDateTime(text)) {
         return undefined;
     }
     return text;

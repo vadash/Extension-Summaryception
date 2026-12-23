@@ -232,22 +232,15 @@ function findPrecedingSceneTime(chat, store, messageIndex) {
         for (const snippet of layer || []) {
             const indices = resolveScIdsToIndices(chat, snippet?.sourceMessageIds);
             const end = indices.at(-1);
-            const candidate =
-                typeof snippet?.currentDateTime === 'string' ? snippet.currentDateTime.trim() : '';
-            if (
-                end === undefined ||
-                end >= messageIndex ||
-                end < nearestEnd ||
-                !candidate ||
-                candidate.toLowerCase() === 'unknown'
-            ) {
+            const candidate = normalizeCurrentDateTime(snippet?.currentDateTime);
+            if (end === undefined || end >= messageIndex || end < nearestEnd || !candidate) {
                 continue;
             }
             nearestEnd = end;
             sceneTime = candidate;
         }
     }
-    return sceneTime ? normalizeCurrentDateTime(sceneTime) : undefined;
+    return sceneTime;
 }
 
 /**

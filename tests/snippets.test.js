@@ -252,14 +252,21 @@ describe('snippet-metadata', () => {
             ).toEqual({ sourceMessageIds: ['a', 'b'], currentDateTime: '2024-01-02 14' });
         });
 
-        it.each(['unknown', 'UNKNOWN', ''])(
-            'drops placeholder datetime (%s)',
-            (currentDateTime) => {
-                expect(
-                    extractSnippetMetadata({ sourceMessageIds: ['a'], currentDateTime }),
-                ).not.toHaveProperty('currentDateTime');
-            },
-        );
+        it.each([
+            'unknown',
+            'UNKNOWN',
+            'N/A',
+            'none',
+            '[omitted]',
+            'April 8',
+            '2024-02-30 06 Sat',
+            '2024-07-04 25 Thu',
+            '',
+        ])('drops placeholder or invalid datetime (%s)', (currentDateTime) => {
+            expect(
+                extractSnippetMetadata({ sourceMessageIds: ['a'], currentDateTime }),
+            ).not.toHaveProperty('currentDateTime');
+        });
     });
 
     describe('buildPromotedSnippetMetadata', () => {
@@ -392,13 +399,22 @@ describe('snippet-metadata', () => {
             expect(parsed.currentDateTime).toBe('2024-07-04 16 Thu');
         });
 
-        it.each(['someday soon', '2024-02-30 06 Sat', 'Feb 30, 2024 03 06'])(
-            'leaves malformed scene times untouched rather than fabricating (%s)',
-            (value) => {
-                const parsed = parseSnippet(`[NARRATIVE]\nScene.\n\ncurrent_date_time: ${value}`);
-                expect(parsed.currentDateTime).toBe(value);
-            },
-        );
+        it.each([
+            'unknown',
+            'N/A',
+            'none',
+            'someday soon',
+            '2024-02-30 06 Sat',
+            '2024-07-04 25 Thu',
+            '2024-07-04 16:75 Thu',
+            'Feb 30, 2024 03 06',
+        ])('drops placeholder or invalid scene times (%s)', (value) => {
+            const parsed = parseSnippet(
+                `<narrative>\nScene.\n</narrative>\ncurrent_date_time: ${value}`,
+            );
+            expect(parsed.narrative).toBe('Scene.');
+            expect(parsed.currentDateTime).toBeUndefined();
+        });
 
         it('keeps the whole text as narrative when no scene-time key line exists', () => {
             const parsed = parseSnippet('Plain prose without any headers.');
@@ -423,6 +439,19 @@ describe('snippet-metadata', () => {
 
         it('omits currentDateTime when the text carries no scene time', () => {
             expect(buildSnippetMetadataFromText('[NARRATIVE]\nScene.')).toEqual({});
+        });
+
+        it('omits currentDateTime when the trailer carries a placeholder or invalid date', () => {
+            expect(
+                buildSnippetMetadataFromText(
+                    '<narrative>\nScene.\n</narrative>\ncurrent_date_time: N/A',
+                ),
+            ).toEqual({});
+            expect(
+                buildSnippetMetadataFromText(
+                    '<narrative>\nScene.\n</narrative>\ncurrent_date_time: 2024-02-30 06',
+                ),
+            ).toEqual({});
         });
     });
 });
