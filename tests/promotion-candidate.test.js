@@ -3,13 +3,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const connectionMocks = vi.hoisted(() => ({
     sendSummarizerRequest: vi.fn(),
 }));
+const microficheMocks = vi.hoisted(() => ({
+    buildMicrofichePlan: vi.fn(),
+}));
 vi.mock('../src/core/connection.js', async (importOriginal) => {
     const actual = await importOriginal();
     return { ...actual, ...connectionMocks };
 });
+vi.mock('../src/core/microfiche-engine.js', async (importOriginal) => {
+    const actual = await importOriginal();
+    return {
+        ...actual,
+        buildMicrofichePlan: (...args) => {
+            microficheMocks.buildMicrofichePlan(...args);
+            return actual.buildMicrofichePlan(...args);
+        },
+    };
+});
 
 import { generateValidatedPromotion } from '../src/core/promotion-candidate.js';
-import { NOTIFY_EVENTS } from '../src/foundation/constants.js';
+import { MEMORY_MODES, NOTIFY_EVENTS } from '../src/foundation/constants.js';
 import {
     installSummaryContext,
     makeNotifyRecorder,
@@ -86,6 +99,7 @@ describe('generateValidatedPromotion', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         connectionMocks.sendSummarizerRequest.mockReset();
+        microficheMocks.buildMicrofichePlan.mockReset();
         delete globalThis.toastr;
     });
 
@@ -358,5 +372,23 @@ describe('generateValidatedPromotion', () => {
 
         expect(result).toEqual({ text: 'x'.repeat(40), sourceMessageIds: ['msg-0', 'msg-2'] });
         expect(dispatch).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips Microfiche planning when measuring promotion memory compression', async () => {
+        const microficheSettings = makeSummarySettings({
+            layer0SummaryTokenTarget: 100,
+            memoryMode: MEMORY_MODES.MICROFICHE,
+        });
+        installStore([overflowLayers()], microficheSettings);
+        connectionMocks.sendSummarizerRequest.mockResolvedValue(wrap(GOOD_NARRATIVE));
+        const dispatch = await makeDispatch();
+
+        const result = await generateValidatedPromotion(
+            makePrepared({ settings: microficheSettings }),
+            { notify: makeNotifyRecorder(), dispatch },
+        );
+
+        expect(result).toEqual({ text: GOOD_NARRATIVE, sourceMessageIds: ['msg-0', 'msg-2'] });
+        expect(microficheMocks.buildMicrofichePlan).not.toHaveBeenCalled();
     });
 });

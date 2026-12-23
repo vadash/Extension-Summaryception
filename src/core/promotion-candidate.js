@@ -217,14 +217,18 @@ async function validatePromotionCompressesMemory({
     settings,
 }) {
     const store = getChatStore();
-    const memoryTokensBefore = await measureInjection(buildInjection(store.layers, settings));
+    const memoryTokensBefore = await measureInjection(
+        buildInjection(store.layers, settings, null, { sealedPlans: null }),
+    );
     const nextLayers = buildHypotheticalLayersAfterPromotion(
         store.layers,
         layerIndex,
         mergeCount,
         promotedSnippet,
     );
-    const memoryTokensAfter = await measureInjection(buildInjection(nextLayers, settings));
+    const memoryTokensAfter = await measureInjection(
+        buildInjection(nextLayers, settings, null, { sealedPlans: null }),
+    );
     if (memoryTokensAfter.total.count < memoryTokensBefore.total.count) {
         return { valid: true };
     }

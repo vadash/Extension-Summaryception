@@ -51,7 +51,9 @@ async function buildLayerMemoryQuotas(store, settings) {
         return [];
     }
 
-    const usage = await measureInjection(buildInjection(store.layers, settings));
+    const usage = await measureInjection(
+        buildInjection(store.layers, settings, null, { sealedPlans: null }),
+    );
     const layerTokens = getTokenCountsByLayer(usage);
     const hasDeepLayers = active.some((layer) => layer.layerIndex >= 2);
     const deepLayerTokens = getDeepLayerTokenCount(active, layerTokens);
@@ -234,7 +236,9 @@ async function wouldViolateLayer0RetentionFloor({
     }
 
     const projectedLayers = buildHypotheticalLayersAfterPromotion(layers, 0, mergeCount);
-    const usage = await measureInjection(buildInjection(projectedLayers, settings));
+    const usage = await measureInjection(
+        buildInjection(projectedLayers, settings, null, { sealedPlans: null }),
+    );
     const projectedTokens = getTokenCountsByLayer(usage).get(0) || 0;
     const floor = Math.floor(quota * LAYER0_PROMOTION_RETENTION_FLOOR_RATIO);
     return projectedTokens < floor;

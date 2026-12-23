@@ -57,7 +57,11 @@ export function registerSlashCommands() {
             SlashCommand.fromProps({
                 name: 'sc-preview',
                 callback: () => {
-                    return buildInjection(getChatStore().layers).text || '(No summaries yet)';
+                    return (
+                        buildInjection(getChatStore().layers, undefined, null, {
+                            sealedPlans: null,
+                        }).text || '(No summaries yet)'
+                    );
                 },
                 helpString: 'Preview the summary block that would be injected',
             }),
