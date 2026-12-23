@@ -154,9 +154,8 @@ Older major versions are still available as branches. Open SillyTavern's extensi
 
 <img src="img/how_to_switch_branch.png" width="700" alt="Branch button beside Summaryception in SillyTavern's extension list" />
 
-- **v24:** Added the Continuity Auditor, since removed.
-- **v23:** Closed most github issues
-- **v22:** Big code refactor
+- **v28:** Refactored with experimental prompt engineering
+- **v24:** STABLE
 
 ## Troubleshooting
 
