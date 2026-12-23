@@ -42,24 +42,16 @@ for (const promotion of [false, true]) {
             const { messages, profile } = await prepare({ batch, id, metadata });
             const system = messages[0].content;
             const example = !['H0', 'H9', 'A1', 'A3'].includes(id);
-            const sections = [...system.matchAll(/^<\/?(?:inv|out|task|rules|example)>$/gm)].map(
+            const topLevel = system.split('\n<example>\n')[0];
+            const sections = [...topLevel.matchAll(/^<\/?(?:inv|out|task|rules)>$/gm)].map(
                 ([tag]) => tag,
             );
             assert.deepEqual(
                 sections,
-                [
-                    '<inv>',
-                    '</inv>',
-                    '<out>',
-                    '</out>',
-                    '<task>',
-                    '</task>',
-                    '<rules>',
-                    '</rules>',
-                    ...(example ? ['<example>', '</example>'] : []),
-                ],
+                ['<inv>', '</inv>', '<out>', '</out>', '<task>', '</task>', '<rules>', '</rules>'],
                 id,
             );
+            assert.equal(system.includes('\n<example>\n'), example, id);
             if (id === 'A0' || id === 'A9') {
                 assert.equal(
                     system,
@@ -69,19 +61,27 @@ for (const promotion of [false, true]) {
                 );
             }
             if (!example) continue;
-            const answer = system.split('\nanswer:\n')[1].split('\n</example>')[0];
-            assert.equal(answer.includes('current_date_time'), !promotion, id);
-            const result = await score({
-                id,
-                profile,
-                prior: '',
-                level: Number(promotion),
-                keys: promotion ? ['10-15', '16-23'] : ['10', '11'],
-                wire: { status: 'received', text: answer },
-            });
-            assert.equal(result.status, 'success', id);
-            assert.match(result.narrative, /Jo chose the ridge/, id);
-            if (result.rows) assert.equal(result.ordered, true, id);
+            const exampleBlock = system.split('\n<example>\n')[1].split('\n</example>')[0];
+            const outs = [...exampleBlock.matchAll(/<out>\n([\s\S]*?)\n<\/out>/g)].map((m) => m[1]);
+            const answers = outs.length ? outs : [exampleBlock.split('\nanswer:\n')[1]];
+            assert.equal(answers[0].includes('current_date_time'), !promotion, id);
+            if (!promotion && (id === 'A0' || id === 'A9')) {
+                assert.equal(answers.length, 2, id);
+                assert.equal(answers[1].includes('current_date_time'), false, id);
+            }
+            for (const [idx, answer] of answers.entries()) {
+                const result = await score({
+                    id,
+                    profile,
+                    prior: '',
+                    level: Number(promotion),
+                    keys: promotion ? ['10-15', '16-23'] : ['10', '11'],
+                    wire: { status: 'received', text: answer },
+                });
+                assert.equal(result.status, 'success', `${id}#${idx}`);
+                if (idx === 0) assert.match(result.narrative, /Jo chose the ridge/, id);
+                if (result.rows) assert.equal(result.ordered, true, id);
+            }
         }
     });
 }

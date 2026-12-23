@@ -7,6 +7,7 @@ import {
     buildRecallBlock,
     buildSystemPrompt,
     buildUserPrompt,
+    replaceRecallNarrativeCap,
 } from '../src/foundation/prompt-parts.js';
 import {
     normalizeStructuralHeaderLines,
@@ -203,6 +204,20 @@ describe('prompt-parts', () => {
 
         it('never throws on a null block and returns it as an empty string', () => {
             expect(appendRecallFeedback(null, 'X')).toBe('');
+        });
+    });
+
+    describe('replaceRecallNarrativeCap', () => {
+        it('updates the limits sentence cap in place without touching text above limits', () => {
+            const block = buildRecallBlock({
+                body: buildRecallBody(TASKS),
+                limits: ['<narrative>: write at most 10 sentences.'],
+                triggerLine: EXECUTION_TRIGGER_L0,
+            });
+            const updated = replaceRecallNarrativeCap(block, 8);
+            expect(updated).toContain('<narrative>: write at most 8 sentences.');
+            expect(updated).not.toContain('at most 10 sentences');
+            expect(lastLine(updated)).toBe(EXECUTION_TRIGGER_L0);
         });
     });
 });

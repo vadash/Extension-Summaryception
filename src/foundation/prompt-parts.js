@@ -102,7 +102,31 @@ export function appendRecallFeedback(recallBlock, feedback) {
     return `${block}\n${extra}`;
 }
 
-export const EXECUTION_TRIGGER_L0 = 'Return only the <out> format now.';
+/**
+ * Update the `<narrative>: write at most N sentences.` line inside a recall
+ * block's `limits:` section in place so a tightened retry never shows a stale
+ * higher cap below the tightening feedback.
+ * @param {string} recallBlock
+ * @param {number} cap
+ */
+export function replaceRecallNarrativeCap(recallBlock, cap) {
+    const block = String(recallBlock ?? '');
+    if (!block || !Number.isFinite(cap) || cap < 1) {
+        return block;
+    }
+    const limitsIndex = block.indexOf('\nlimits:');
+    if (limitsIndex === -1) {
+        return block;
+    }
+    const before = block.slice(0, limitsIndex);
+    const after = block
+        .slice(limitsIndex)
+        .replace(/(<narrative>:\s*write at most )\d+( sentences\.)/, `$1${Math.trunc(cap)}$2`);
+    return before + after;
+}
+
+export const EXECUTION_TRIGGER_L0 =
+    'Return only the <narrative> envelope now (plus current_date_time if known).';
 
 export const EXECUTION_TRIGGER_PROMO = 'Now write the <narrative> envelope.';
 

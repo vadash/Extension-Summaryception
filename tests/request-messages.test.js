@@ -32,7 +32,9 @@ describe('request-messages', () => {
             expect(request.systemPrompt).toContain('<out>');
             expect(request.systemPrompt).toContain('<task>');
             expect(request.systemPrompt).toContain('<rules>');
-            expect(request.systemPrompt).not.toContain('<in>');
+            expect(request.systemPrompt.split('<example>')[0]).not.toContain('<in>');
+            expect(request.systemPrompt).not.toContain('PASSAGE BODY');
+            expect(request.systemPrompt).not.toContain('PRIOR BODY');
 
             const promotion = await assemble({ metadata: { kind: 'promotion', layerIndex: 0 } });
             for (const prompt of [request.systemPrompt, promotion.systemPrompt]) {
@@ -45,6 +47,7 @@ describe('request-messages', () => {
             expect(request.prompt).toContain('PRIOR BODY');
             expect(request.prompt).not.toContain('<out>');
             expect(request.prompt).not.toContain('<task>');
+            expect(promotion.systemPrompt).not.toContain('Resolve you to <player>');
 
             expect(request.recall).toContain('<recall>');
             expect(lastLine(request.recall)).toBe(EXECUTION_TRIGGER_L0);
@@ -99,16 +102,14 @@ describe('request-messages', () => {
             expect(request.prompt).not.toMatch(/at most \d+ sentences/);
         });
 
-        it('keeps the source range and budget hint in the payload message', async () => {
+        it('keeps the optional scene-time reminder in the payload message without dead budget or range noise', async () => {
             const request = await assemble();
             const payload = request.prompt;
 
-            expect(payload).toContain('chat messages 12-34');
             expect(payload).toMatch(/omit if unknown/i);
+            expect(payload).not.toContain('chat messages 12-34');
             expect(payload).not.toContain('latest summarized message:');
-            expect(payload).toContain('<budget>');
-            expect(payload.indexOf('<budget>')).toBeLessThan(payload.indexOf('</budget>'));
-            expect(request.recall).not.toContain('chat messages 12-34');
+            expect(payload).not.toContain('<budget>');
             expect(request.recall).not.toContain('<budget>');
         });
 

@@ -147,7 +147,7 @@ export function buildLayer0RetryTighteningLine({ attempt, baseCap, rejectedDraft
     }
     const cut = rejected - newCap;
     return (
-        `tighten: attempt ${Math.trunc(attempt)}, prior caps superseded, ` +
+        `tighten: attempt ${Math.trunc(attempt)}, ` +
         `write at most ${newCap} sentences; ${rejected}-sentence draft -> ${newCap}-sentence rewrite, ` +
         `cut at least ${cut} weakest beats whole, survivor wording kept.`
     );

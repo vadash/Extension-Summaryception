@@ -165,17 +165,6 @@ export function buildSizeTargetLine({ label, cap, unit, verb = '', extra = '' })
 }
 
 /**
- * The Layer 0 source budget block. The sentence cap lives in the recall
- * limits, so the payload stays number-free and identical for every call of
- * the family.
- */
-export const LAYER0_BUDGET_HINT = [
-    '<budget>',
-    'source: compress the passage hard.',
-    '</budget>',
-].join('\n');
-
-/**
  * Resolve the source-side token count for a summarizer call.
  * @param {import('./call-profile.js').CallProvenance} [provenance]
  */

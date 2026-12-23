@@ -1382,35 +1382,17 @@ describe('layer0-compression', () => {
             ).toBe('');
         });
 
-        it('carries the budget hint and no sentence cap', () => {
-            const fragments = buildCompressionPayloadFragments(
-                settings,
-                resolveCallProfile(settings, { kind: 'layer0' }),
-            );
-
-            expect(fragments).toContain('<budget>');
-            expect(fragments).toContain('</budget>');
-            expect(fragments).not.toMatch(/at most \d+ sentences/);
-            expect(fragments).not.toContain('[STATE]');
-        });
-
-        it('references both source-range numbers when sourceRange is a [start, end] pair', () => {
+        it('carries the optional scene-time reminder without dead budget or range noise', () => {
             const fragments = buildCompressionPayloadFragments(
                 settings,
                 resolveCallProfile(settings, { kind: 'layer0', sourceRange: [12, 34] }),
             );
 
-            expect(fragments).toContain('12');
-            expect(fragments).toContain('34');
-        });
-
-        it('adds no source-range line for an absent or too-short range', () => {
-            const fragments = buildCompressionPayloadFragments(
-                settings,
-                resolveCallProfile(settings, { kind: 'layer0', sourceRange: [5] }),
-            );
-
+            expect(fragments).toMatch(/current_date_time.*omit if unknown/i);
+            expect(fragments).not.toContain('<budget>');
             expect(fragments).not.toContain('passage range:');
+            expect(fragments).not.toMatch(/at most \d+ sentences/);
+            expect(fragments).not.toContain('[STATE]');
         });
     });
 

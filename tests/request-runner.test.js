@@ -186,8 +186,12 @@ describe('RequestRunner.run', () => {
             const retryCap = Math.max(5, expectedCap - 1);
             const rejectedCount = countSentences(rejectedDraft);
             const expectedCut = Math.max(1, rejectedCount - retryCap);
-            const tightening = `tighten: attempt 1, prior caps superseded, write at most ${retryCap} sentences; ${rejectedCount}-sentence draft -> ${retryCap}-sentence rewrite, cut at least ${expectedCut} weakest beats whole, survivor wording kept.`;
+            const tightening = `tighten: attempt 1, write at most ${retryCap} sentences; ${rejectedCount}-sentence draft -> ${retryCap}-sentence rewrite, cut at least ${expectedCut} weakest beats whole, survivor wording kept.`;
             expect(retryRecall).toContain(tightening);
+            expect(retryRecall).toContain(`<narrative>: write at most ${retryCap} sentences.`);
+            expect(retryRecall).not.toContain(
+                `<narrative>: write at most ${expectedCap} sentences.`,
+            );
             expect(retryRecall.indexOf('tighten:')).toBeLessThan(retryRecall.indexOf('limits:'));
             expect(retryRecall.endsWith('Now write it.')).toBe(true);
         });

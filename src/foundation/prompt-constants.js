@@ -48,13 +48,14 @@ body: one dense chronological paragraph of events, actions, dialogue, outcomes, 
 trailer: if the final scene date and hour are known, follow the envelope with current_date_time: YYYY-MM-DD HH ddd. If unknown, omit the trailer.
 clock: 24-hour, hour-level precision; ddd derived from the ISO date; minutes -> dropped.`;
 
-const TASK_PRIORITY = `source: <passage> only. <prior> is background, omit repeated history. Resolve you to <player>.
-priority: accurate actors, causes and consequences before style. Retain firsts, durable shifts in trust and power, broken boundaries, obligations, outstanding amounts and deadlines. Distinguish intent from action.`;
+const SHARED_TASK_PRIORITY =
+    'priority: accurate actors, causes and consequences before style. Retain firsts, durable shifts in trust and power, broken boundaries, obligations, outstanding amounts and deadlines. Distinguish intent from action.';
 
 const TASK_COMPRESSION = `cut: greetings, routine movements, physical tallies, scenery and incidental props unless they change an outcome. Preserve consequential details in neutral terms.
 length: respect the sentence cap. Merge related beats rather than listing actions.`;
 
-const LAYER0_TASK_RULES = `${TASK_PRIORITY}
+const LAYER0_TASK_RULES = `source: <passage> only. <prior> is background, omit repeated history. Resolve you to <player>.
+${SHARED_TASK_PRIORITY}
 time: use the last scene clock, not a future plan or the example. Resolve relative dates only with evidence. Carry the last known prior time if the scene has not advanced. Never guess a date or hour.
 ${TASK_COMPRESSION}`;
 
@@ -63,30 +64,49 @@ ${STYLE_RULES}
 
 No commentary or markdown. If unable, output only <declined>reason</declined>.`;
 
-const LAYER0_EXAMPLE = `<player>Jo</player>
+const LAYER0_EXAMPLE = `<in>
+<player>Jo</player>
 <prior>Ivo owed Jo a map and promised it for April 8.</prior>
 <passage>
 Assistant: April 8, 2031, 09:00. Ivo poured tea, repeated his promise about the map, and handed it to Jo.
 Player: The ford is blocked, so we take the ridge. I still owe you 20 silver by Friday.
 </passage>
-answer:
+</in>
+<out>
 <narrative>Ivo delivered the promised map. Jo chose the ridge because the ford was blocked and confirmed owing Ivo 20 silver by Friday.</narrative>
-current_date_time: 2031-04-08 09 Tue`;
+current_date_time: 2031-04-08 09 Tue
+</out>
 
-const PROMOTION_TASK_RULES = `${TASK_PRIORITY}
+<in>
+<player>Jo</player>
+<prior>(none yet)</prior>
+<passage>
+Assistant: At 22:00, Mara locked the study and admitted hiding the ledger to protect her brother.
+Player: Give me the key until I verify the accounts.
+</passage>
+</in>
+<out>
+<narrative>Mara admitted hiding the ledger to protect her brother. Jo demanded the study key until the accounts are verified, straining their trust.</narrative>
+</out>`;
+
+const PROMOTION_TASK_RULES = `source: <passage> only. <prior> is background, omit repeated history.
+${SHARED_TASK_PRIORITY}
 merge: consolidate repetitions, update stale states, drop resolved threads without ongoing consequences. Keep why the current state changed.
 time: resolve relative dates against each source anchor. Keep consequential deadlines in prose, not the anchors.
 ${TASK_COMPRESSION}`;
 
-const PROMOTION_EXAMPLE = `<player>Jo</player>
+const PROMOTION_EXAMPLE = `<in>
+<player>Jo</player>
 <prior>Jo and Ivo left the valley for the northern pass.</prior>
 <passage>
-[10-15@2031-04-07T12] Ivo loaned Jo 50 silver due April 10 and planned to cross the ford.
-[16-23@2031-04-08T09] The ford was blocked, so Jo chose the ridge. Jo repaid 20 silver.
-[24-30@2031-04-09T14] Ivo extended the remaining debt until April 15.
+[10-15@2031-04-07T12] Ivo loaned Jo 50 silver due April 10 and planned to cross the ford. Mara hid her concern about the toll.
+[16-23@2031-04-08T09] The ford was blocked, so Jo chose the ridge. Jo repaid 20 silver, and Mara admitted destroying the toll pass, breaking Ivo's trust.
+[24-30@2031-04-09T14] Ivo extended the remaining debt until April 15 and insisted Mara walk ahead under watch.
 </passage>
-answer:
-<narrative>Jo chose the ridge because the ford was blocked. Jo repaid 20 of the 50 silver loaned by Ivo, leaving 30 silver due April 15.</narrative>`;
+</in>
+<out>
+<narrative>Jo chose the ridge because the ford was blocked. Jo repaid 20 of the 50 silver loaned by Ivo, leaving 30 silver due April 15. After Mara admitted destroying the toll pass, Ivo lost trust in her and kept her walking ahead under watch.</narrative>
+</out>`;
 
 export const DEFAULT_INJECTION_TEMPLATE =
     '<summaryception_memory>\n' +

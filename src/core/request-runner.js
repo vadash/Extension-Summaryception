@@ -18,7 +18,7 @@ import {
     parseRetryAfter,
     sleepOrAbort,
 } from '../foundation/retry.js';
-import { appendRecallFeedback } from '../foundation/prompt-parts.js';
+import { appendRecallFeedback, replaceRecallNarrativeCap } from '../foundation/prompt-parts.js';
 import { silentAdapter } from './notify.js';
 import {
     ConnectionError,
@@ -28,7 +28,11 @@ import {
 } from './connection.js';
 import { processSummarizerResponse } from './summarizer-output.js';
 import { countTextTokens, formatTokenCount } from './token-count.js';
-import { buildLayer0RetryTighteningLine, resolveL0RetryBaseCap } from './repair-diagnostics.js';
+import {
+    buildLayer0RetryTighteningLine,
+    resolveL0RetryBaseCap,
+    resolveLayer0RetryCap,
+} from './repair-diagnostics.js';
 
 /**
  * One attempt's settled outcome. `rejected` drops the repair payloads, which
@@ -385,20 +389,23 @@ function buildAttemptRecall({
     if (!useRepairRecall) {
         return recall;
     }
-    const feedback = [
-        String(repairFeedback ?? ''),
-        String(
-            buildLayer0RetryTighteningLine({
-                attempt,
-                baseCap: resolveL0RetryBaseCap(profile),
-                rejectedDraft,
-            }) ?? '',
-        ),
-    ]
+    const baseCap = resolveL0RetryBaseCap(profile);
+    const tightening = String(
+        buildLayer0RetryTighteningLine({
+            attempt,
+            baseCap,
+            rejectedDraft,
+        }) ?? '',
+    );
+    const updatedRecall =
+        tightening && typeof baseCap === 'number' && Number.isFinite(baseCap)
+            ? replaceRecallNarrativeCap(repairRecall, resolveLayer0RetryCap(baseCap, attempt))
+            : repairRecall;
+    const feedback = [String(repairFeedback ?? ''), tightening]
         .map((line) => line.trim())
         .filter(Boolean)
         .join('\n');
-    return appendRecallFeedback(repairRecall, feedback);
+    return appendRecallFeedback(updatedRecall, feedback);
 }
 
 /**

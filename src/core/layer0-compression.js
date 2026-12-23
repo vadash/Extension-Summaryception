@@ -8,7 +8,6 @@ import {
 } from './repair-diagnostics.js';
 import { parseNarrativeEnvelope } from './structural-headers.js';
 import {
-    LAYER0_BUDGET_HINT,
     buildSizeTargetLine,
     computeSentenceCap,
     getSourceTokenCount,
@@ -300,9 +299,9 @@ function rejectLayer0Size(diagnostics, sourceBudget = {}) {
 }
 
 /**
- * Build the payload-side provenance fragments for a compression call: the
- * budget hint and the source-range lines. Numbers stay out of these; the
- * sentence cap belongs to the recall limits.
+ * Build the payload-side provenance fragment for a Layer 0 compression call:
+ * the optional scene-time reminder. Numbers stay out of this; the sentence cap
+ * belongs to the recall limits.
  * @param {Partial<ExtensionSettings>} settings
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
  */
@@ -311,14 +310,11 @@ export function buildCompressionPayloadFragments(settings, profile) {
         return '';
     }
 
-    const sizeGuard = profile.policy.sizeGuard;
-    if (!sizeGuard) {
+    if (!profile.policy.sizeGuard) {
         return '';
     }
 
-    return [LAYER0_BUDGET_HINT, buildLayer0SourceRangeLine(profile.provenance)]
-        .filter(Boolean)
-        .join('\n\n');
+    return 'current_date_time: scene time at the end of the passage if known; omit if unknown.';
 }
 
 /**
@@ -377,17 +373,6 @@ function splitLimitLines(lines) {
         .flatMap((line) => String(line || '').split('\n'))
         .map((line) => line.trimEnd())
         .filter(Boolean);
-}
-
-function buildLayer0SourceRangeLine(metadata = {}) {
-    const range = metadata.sourceRange;
-    if (!Array.isArray(range) || range.length < 2) {
-        return '';
-    }
-    return (
-        `passage range: chat messages ${range[0]}-${range[1]}.\n` +
-        'current_date_time: scene time at the end of the passage if known; omit if unknown.\n'
-    );
 }
 
 /**
