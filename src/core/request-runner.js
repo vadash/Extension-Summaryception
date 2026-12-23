@@ -240,31 +240,18 @@ async function runHop({
     /** @type {Error} */
     let lastError = new Error('no error');
     let attempts = 0;
-    let useRepairRecall = false;
-    let repairFeedback = '';
-    let rejectedDraft = '';
+    const repair = { useRepairRecall: false, repairFeedback: '', rejectedDraft: '' };
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         if (signal.aborted) {
             return abortRun(notify);
         }
         attempts++;
-        trace(`  ${routeLabel} attempt ${attempt} starting...`);
-        if (attempt > 0) {
-            debug(`${routeLabel} retry attempt ${attempt}/${maxRetries}`);
-        }
+        logAttemptStart(routeLabel, attempt, maxRetries);
 
         const attemptResult = await executeAttempt({
             prompt,
-            recall: buildAttemptRecall({
-                attempt,
-                profile,
-                rejectedDraft,
-                repairFeedback,
-                useRepairRecall,
-                repairRecall,
-                recall,
-            }),
+            recall: buildAttemptRecall({ attempt, profile, ...repair, repairRecall, recall }),
             signal,
             attempt,
             profile,
@@ -281,7 +268,6 @@ async function runHop({
         }
 
         lastError = /** @type {Error} */ (attemptResult.error);
-
         const stopReason = getRetryStopReason(attemptResult, attempt, maxRetries, hasFallback);
         const settled = settleHopStop({
             stopReason,
@@ -295,12 +281,7 @@ async function runHop({
             return settled;
         }
 
-        if (shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries })) {
-            rejectedDraft = attemptResult.oversizedNarrative || '';
-            useRepairRecall = true;
-            repairFeedback = attemptResult.repairFeedback || '';
-        }
-
+        updateHopRepairState(repair, attemptResult, attempt, maxRetries);
         await waitForRetryIfNeeded({
             attemptResult,
             lastError,
@@ -312,6 +293,27 @@ async function runHop({
     }
 
     return { advance: true, reason: 'retries-exhausted', error: lastError, attempts };
+}
+
+function logAttemptStart(routeLabel, attempt, maxRetries) {
+    trace(`  ${routeLabel} attempt ${attempt} starting...`);
+    if (attempt > 0) {
+        debug(`${routeLabel} retry attempt ${attempt}/${maxRetries}`);
+    }
+}
+
+/**
+ * @param {{ useRepairRecall: boolean, repairFeedback: string, rejectedDraft: string }} repair
+ * @param {AttemptResult} attemptResult
+ * @param {number} attempt
+ * @param {number} maxRetries
+ */
+function updateHopRepairState(repair, attemptResult, attempt, maxRetries) {
+    if (shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries })) {
+        repair.rejectedDraft = attemptResult.oversizedNarrative || '';
+        repair.useRepairRecall = true;
+        repair.repairFeedback = attemptResult.repairFeedback || '';
+    }
 }
 
 /**
