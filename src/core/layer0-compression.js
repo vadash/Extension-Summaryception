@@ -314,7 +314,7 @@ export function buildCompressionPayloadFragments(settings, profile) {
         return '';
     }
 
-    return 'current_date_time: scene time at the end of the passage if known; omit if unknown.';
+    return 'current_date_time: include ONLY if both calendar date and hour appear in <passage> or <prior>; omit if either is missing.';
 }
 
 /**

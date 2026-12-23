@@ -1,6 +1,74 @@
 # Summary evaluation — handoff
 
-**The results in §§1–15 predate the current defaults. §§16–18+ are follow-up results.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs.
+**The results in §§1–15 predate the current defaults. §§16–21 are follow-up results.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs.
+
+## 21. Shipped promotion calibration (`0.62`) & strict partial-clock omission — completed
+
+Two cross-model / multi-replication winners from §§19–20 were promoted into production defaults:
+
+1. **Promotion sentence-cap multiplier (`src/core/token-budget.js`):** Raised `LAYER_SAFETY_MULTIPLIER` for `l1`/`l2` from `0.5` to `0.62` (at default `target = 280`: L1 cap `7 → 8` sentences, L2 cap `6 → 7` sentences; `l0 > l1 > l2` band ordering preserved, UI `estimateContextPreview` `l1Total` decoupled via `PREVIEW_L1_MEMORY_SHARE = 0.5`).
+2. **Strict date+hour clock omission (`src/foundation/prompt-constants.js`, `src/core/layer0-compression.js`):** `<out>` trailer rule, `<task>` time rule, and payload reminder now explicitly require **both** calendar date and hour in `<passage>` or `<prior>` and forbid reusing the example date when only an hour appears.
+    - **Cross-model proof (`mg-glm-clock-c1`, `mg-qwen-clock-c1`):** On `multi-genre` `B04` (explicit hour `23:00`, no calendar date, empty prior), pre-fix `A0` fabricated dates on both models (`2031-04-08 00 Tue` on GLM, `2025-01-01 23 Wed` on Qwen), while the strict wording cleanly omitted the trailer (`null`) on **both GLM and Qwen**, while preserving exact `B03` (`2029-10-13 10 Sat`) and clean `null` on `B09`.
+
+**Explicitly NOT shipped (disproven or failed gate):**
+
+- **`S1` plain-English style:** Competitive recall, ~130 fewer system tokens, but triggered voluntary GLM `<declined>` refusals on `slop` (`3/12` static first-pass declines vs `0/12` for `A0`; plus `3` rolling/L1 declines vs `0` for `A0`). Keep `A0` `STYLE_RULES` for adult-RP reliability.
+- **`N0` neutral fiction framing:** Failed to clear GLM `B02` (`declined ×2`, identical to `A0` off).
+- **`M1` (`0.75` promotion multiplier, caps 10/9):** Triggered `100%` L2 first-pass size rejections on `slop` (`0/3`) and failed `S1-M1` L2 twice (`611→445 > 420`). `0.62` (`M2`) captured the full L2 retention gain with far fewer retries.
+- **P2 Grounded L0 (`A5`) productionization:** **Gate failed.** Across 3 rolling GLM replications on `slop` (`27` L0 windows + `9→3→1` folds), `A5` had `5` L0 schema failures (`7/9`, `7/9`, `9/9`) at `1.9×` output tokens vs `A0` `27/27` (`0` failures), and `A0` with the `0.62` promotion cap outperformed `A5` on rolling L2 critical recall (`34.5%` vs `27.4%` `A5-M1` / `26.2%` `A5-A0`).
+
+**Operational note & remaining open items:**
+
+- **Judge fallback:** `tools/summary-eval/cli.js` and `judge.js` now support `--route z0|z1` and `--fallback-route z0|z1` so judging never stalls when the Qwen NVIDIA router is slow/laggy (observed `70–125s/call` with intermittent `network` timeouts during §20 Qwen probes).
+- **Still open for future user-supplied data:** Host-rendered SillyTavern passages (`--mode rendered` with real ST regex exports, verifying scene-clock survival after HUD stripping) and additional real multi-genre / non-erotic RP chat exports (`>=2` separate stories) beyond `slop` and the public `multi-genre` fixture.
+
+## 20. Rolling recursive retention (3 replications), promotion cap calibration & multi-genre fixture — completed
+
+Built a public, non-NSFW 9-window (`143`-message, 72 assistant turns) multi-genre adventure/mystery/romance RP fixture (`tools/summary-eval/fixtures/synthetic/multi-genre.jsonl` + `.golden.json`) covering evolving debts, broken/restored trust, injuries, abandoned plans vs actions, and missing/partial clocks (`B04` hour-only, `B09` clockless). Added built-in synthetic dataset resolution in `runner.js`/`cli.js`/`judge.js`.
+
+**Rolling 9→3→1 recursive folds on `slop` (3 fresh paired GLM `z0` replications: `glm-rolling-1/2/3`, `glm-rolling-a5-2`, graded blind by GLM `z0` judge, 0 unscored):**
+
+| L0 → Merge (cap mult)        | L0 first pass | L1 first pass / ok | L2 first pass / ok | Mean L1 recall / crit % | Mean L2 recall / crit % | L2 critical by rep (1 / 2 / 3)       |
+| ---------------------------- | ------------: | -----------------: | -----------------: | ----------------------: | ----------------------: | ------------------------------------ |
+| `A0 → A0` (`0.50`, 7/6)      |         27/27 |          9/9 · 9/9 |          3/3 · 3/3 |             60.7 / 28.6 |             44.6 / 14.3 | `21.4` / `17.9` / `3.6`              |
+| **`A0 → M2` (`0.62`, 8/7)**  |     **27/27** |      **8/9 · 9/9** |      **1/3 · 3/3** |         **64.3 / 36.9** |         **55.4 / 34.5** | **`28.6` / `35.7` / `39.3`**         |
+| `A0 → M1` (`0.75`, 10/9)     |         27/27 |          6/9 · 9/9 |          0/3 · 3/3 |             62.5 / 33.3 |             51.8 / 35.7 | `32.1` / `17.9` / `57.1`             |
+| `A5 → A0` (`0.50`, 7/6)      |         23/27 |          6/7 · 6/9 |          0/2 · 2/3 |             46.4 / 29.8 |             43.4 / 26.2 | `25.0` / `53.6` / stopped (declined) |
+| `A5 → M1` (`0.75`, 10/9)     |         23/27 |          7/9 · 9/9 |          0/3 · 3/3 |             72.6 / 47.6 |             55.3 / 27.4 | `35.7` / `28.6` / `17.9`             |
+| `S1 → A0` (`0.50`, 7/6, n=2) |         17/18 |          6/6 · 6/6 |          2/2 · 2/2 |             62.5 / 34.0 |             51.8 / 23.2 | `21.4` / `25.0` / —                  |
+| `S1 → M2` (`0.62`, 8/7, n=2) |         17/18 |          3/4 · 3/6 |          1/1 · 1/2 |             29.5 / 12.5 |             28.6 / 21.5 | stopped (declined) / `42.9` / —      |
+
+- **`M2` (`0.62`) beat `A0` (`0.50`) on L2 strict critical recall in 3/3 paired replications** (`+20.2 pp` mean, `14.3% → 34.5%`) and `+10.8 pp` L2 weighted recall (`44.6% → 55.4%`), with `100%` chain completion (`3/3`) and only `1/9` L1 size repair (vs `3/9` L1 + `3/3` L2 repairs for `M1`).
+- **Multi-genre RP cross-check (`mg-glm-rolling-1`, `mg-glm-folds-1`, `mg-glm-folds-m2`, GLM `z0` judge, 0 unscored):**
+
+| Arm                    | L0 first /9 | L0 recall / crit % | L0 clock % | L1 recall / crit % | L2 recall / crit % | Promo repairs |
+| ---------------------- | ----------: | -----------------: | ---------: | -----------------: | -----------------: | ------------: |
+| `H0 → A0` (`0.50`)     |           7 |      100.0 / 100.0 |       71.4 |        96.0 / 92.0 |        56.0 / 40.0 |             0 |
+| `A0 → A0` (`0.50`)     |           9 |        97.3 / 96.0 |      100.0 |        92.0 / 84.0 |        64.0 / 48.0 |             0 |
+| **`A0 → M2` (`0.62`)** |       **9** |    **97.3 / 96.0** |  **100.0** |    **94.0 / 88.0** |    **72.0 / 52.0** |         **0** |
+| `S1 → A0` (`0.50`)     |           9 |      100.0 / 100.0 |      100.0 |        84.0 / 72.0 |        74.0 / 60.0 |             0 |
+| `S1 → M2` (`0.62`)     |           9 |      100.0 / 100.0 |      100.0 |        94.0 / 92.0 |        60.0 / 40.0 |             0 |
+| `A5 → A0` (`0.50`)     |           9 |       98.9 / 100.0 |      100.0 |        88.0 / 84.0 |        78.0 / 64.0 |             0 |
+
+- On `multi-genre`, `A0 → M2` beat `A0 → A0` on both L1 (`94/88` vs `92/84`) and L2 (`72/52` vs `64/48`) with `0` promotion repairs, and `A0` beat historical `H0` on first-pass reliability (`9/9` vs `7/9`), clock accuracy (`100%` vs `71.4%`), and L2 retention (`64/48` vs `56/40`).
+- **Qwen router wall:** Attempted Qwen `multi-genre` rolling + fold check (`mg-qwen-rolling-1`, `mg-qwen-folds-check`); Qwen router was averaging `70–125s/call` with `network` timeouts, completing only `A0-A0 L1M1/L1M2` (`0` size errors) within 300s. Documented and pivoted to GLM judge (`--route z0`) rather than stalling.
+
+## 19. Unconfounded style ablation (`A0` vs `S1`) & neutral framing (`N0`) — completed
+
+Fixed the `variants.js` confound (`A3` lacked an example) by testing `S1` (live `A0` with `STYLE_RULES` replaced by 3 plain-English style lines, preserving `<example>` and identical payload/recall) and `N0` (live `A0` + neutral fiction line in `<inv>`).
+
+**Cross-model L0 style comparison (`slop`, all 12 windows, 280 target, empty prior, `--retries 1`, 0 unscored):**
+
+| Generator    | Variant                   | Judge | First pass /12 | Accepted /12 | Usable % | Critical % | O8 usable / crit % | Flags (all / O8) | Stored est | Output / acc | Failures      |
+| ------------ | ------------------------- | ----- | -------------: | -----------: | -------: | ---------: | -----------------: | ---------------- | ---------: | -----------: | ------------- |
+| Qwen off     | `A0` (`prod-check-2`)     | Qwen  |             11 |           12 |     71.9 |       47.2 |        73.9 / 54.2 | 2/1 · 0/1        |        329 |          340 | `integrity:1` |
+| Qwen off     | `S1` (`style-ablation-1`) | Qwen  |             10 |           12 |     67.0 |       47.2 |        72.2 / 54.2 | 0/3 · 0/2        |        306 |          287 | `network:2`   |
+| Qwen off     | `A0` (`prod-check-2`)     | GLM   |             11 |           12 |     77.2 |       61.1 |        79.6 / 70.8 | 2/2 · 1/1        |        329 |          340 | `integrity:1` |
+| Qwen off     | `S1` (`style-ablation-1`) | GLM   |             10 |           12 |     76.6 |       63.9 |        82.2 / 75.0 | 2/1 · 0/0        |        306 |          287 | `network:2`   |
+| GLM `z0` off | `A0` (`glm-style-all`)    | Qwen  |         **12** |           12 |     71.9 |       47.2 |        73.5 / 54.2 | 1/0 · 1/0        |        274 |          282 | **none**      |
+| GLM `z0` off | `S1` (`glm-style-all`)    | Qwen  |              9 |           12 | **80.7** |   **63.9** |    **80.4 / 70.8** | 0/0 · 0/0        |        282 |          319 | `declined:3`  |
+
+**GLM `z1` refusal-set follow-up (`glm-followups-off`, `B02,B06,B07,B11,B12,B04`):** `N0` passed `5/6` (`B02` declined ×2 — no improvement over `A0`), `S1` passed `5/6` first pass (`6/6` after `B02` retry), but on full-chat `z0` and rolling runs `S1` declined on `B01`, `B02`, `B07`, `B12`, and `L1M1` while `A0` had `0` declines across all `z0` static (`12/12`), rolling (`27/27`), and fold (`12/12`) calls. Kept `A0` `STYLE_RULES` as default.
 
 ## 18. Slice 1 prompt/retry fixes (`prod-check-2`) & GLM refusal replay — completed
 

@@ -45,7 +45,7 @@ const INPUT_BLOCKS = `<player>
 
 const LAYER0_SCHEMA_BLOCK = `envelope: exactly one <narrative> block.
 body: one dense chronological paragraph of events, actions, dialogue, outcomes, and the core emotional moments.
-trailer: if the final scene date and hour are known, follow the envelope with current_date_time: YYYY-MM-DD HH ddd. If unknown, omit the trailer.
+trailer: only if BOTH calendar date (year, month, day) AND hour appear in <passage> or <prior>, follow the envelope with current_date_time: YYYY-MM-DD HH ddd. If only an hour is given without a calendar date, omit the trailer completely.
 clock: 24-hour, hour-level precision; ddd derived from the ISO date; minutes -> dropped.`;
 
 const SHARED_TASK_PRIORITY =
@@ -56,7 +56,7 @@ length: respect the sentence cap. Merge related beats rather than listing action
 
 const LAYER0_TASK_RULES = `source: <passage> only. <prior> is background, omit repeated history. Resolve you to <player>.
 ${SHARED_TASK_PRIORITY}
-time: use the last scene clock, not a future plan or the example. Resolve relative dates only with evidence. Carry the last known prior time if the scene has not advanced. Never guess a date or hour.
+time: use the last scene clock, not a future plan or the example. Resolve relative dates only with evidence. Carry the last known prior time if the scene has not advanced. Never guess a date or hour, and never reuse the example date when <passage> and <prior> lack a calendar date.
 ${TASK_COMPRESSION}`;
 
 const COMPRESSION_CRITICAL_RULES = `${ANTI_RUN_ON_RULE}

@@ -1388,7 +1388,7 @@ describe('layer0-compression', () => {
                 resolveCallProfile(settings, { kind: 'layer0', sourceRange: [12, 34] }),
             );
 
-            expect(fragments).toMatch(/current_date_time.*omit if unknown/i);
+            expect(fragments).toMatch(/current_date_time.*omit if either is missing/i);
             expect(fragments).not.toContain('<budget>');
             expect(fragments).not.toContain('passage range:');
             expect(fragments).not.toMatch(/at most \d+ sentences/);

@@ -18,7 +18,7 @@ import {
 export const screen = Array.from({ length: 12 }, (_, i) => `A${i}`);
 export const fields = ['s', 'ks', 'ts', 'cs', 'kcs', 'ktcs', 'ktsc'];
 export const ablations = fields.map((_, i) => `G${i}`);
-export const followups = ['S1', 'N0', 'M1'];
+export const followups = ['S1', 'N0', 'M0', 'M1'];
 
 const PLAIN_STYLE_RULES =
     'style: plain, concrete prose with varied sentence openings and active verbs.\n' +
@@ -193,16 +193,16 @@ function patchProductionSystem(id, system) {
     return system;
 }
 
-function patchPromotionSentenceCap(recall, target, metadata) {
+function patchPromotionSentenceCap(recall, target, metadata, multiplier) {
     const ratio = Number(metadata?.layerIndex) >= 1 ? 1.5 : 1.75;
-    const cap = Math.max(1, Math.floor((ratio * target * 0.75) / 35));
+    const cap = Math.max(1, Math.floor((ratio * target * multiplier) / 35));
     return recall.replace(/(<narrative>:\s*merge into at most )\d+( sentences\.)/, `$1${cap}$2`);
 }
 
 export async function prepare({ batch, id, prior = '', target = 280, feedback = '', metadata }) {
     const mode = strategy(id);
     const promo = metadata?.kind === 'promotion';
-    if ((id === 'P1' || id === 'M1') && !promo)
+    if ((id === 'P1' || id === 'M0' || id === 'M1') && !promo)
         throw new Error(`${id} is a promotion-only experiment`);
     const storyTxt = batch.lines
         .map(({ index, text }) => (!promo && mode.format !== 'prose' ? `[${index}] ${text}` : text))
@@ -252,7 +252,8 @@ export async function prepare({ batch, id, prior = '', target = 280, feedback = 
             ? appendRecallFeedback(request.repairRecall, feedback)
             : request.recall
         : experimentRecall(mode, promo, family, settings, request.profile, feedback);
-    if (id === 'M1') recall = patchPromotionSentenceCap(recall, target, metadata);
+    if (id === 'M0') recall = patchPromotionSentenceCap(recall, target, metadata, 0.5);
+    if (id === 'M1') recall = patchPromotionSentenceCap(recall, target, metadata, 0.75);
     const user = { role: 'user', content: request.prompt };
     return {
         profile: request.profile,

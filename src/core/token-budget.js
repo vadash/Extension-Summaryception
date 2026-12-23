@@ -110,7 +110,7 @@ const TOKENS_PER_SENTENCE = 35;
 export const LAYER_MIN_RATIO = { l0: 0.4, l1: 0.4, l2: 0.3 };
 export const LAYER_HARD_MAX_RATIO = { l0: 1.5, l1: 1.75, l2: 1.5 };
 export const LAYER0_REPAIR_RATIO = 1.65;
-const LAYER_SAFETY_MULTIPLIER = { l0: 0.85, l1: 0.5, l2: 0.5 };
+const LAYER_SAFETY_MULTIPLIER = { l0: 0.85, l1: 0.62, l2: 0.62 };
 
 /**
  * Source token count above which a summarizer output must clear a minimum
@@ -187,6 +187,8 @@ export function getSourceTokenCount(provenance = {}) {
 const PREVIEW_BASE_PROMPT_OVERHEAD = 2000;
 /** Fixed allowance for deep-layer snippets in the L1 preview line. */
 const PREVIEW_DEEP_MEMORY_OVERHEAD = 1000;
+/** Assumed share of memoryTokenBudget held as prior context during an L1 preview estimate. */
+const PREVIEW_L1_MEMORY_SHARE = 0.5;
 
 /**
  * Estimate the injected-context sizes shown by the settings preview panel.
@@ -216,7 +218,7 @@ export function estimateContextPreview(settings, injection = null) {
         l0Max: maxL0Source + memoryBudget + PREVIEW_BASE_PROMPT_OVERHEAD,
         l1Total:
             snippetsPerPromotion * summaryTarget +
-            Math.round(memoryBudget * LAYER_SAFETY_MULTIPLIER.l1) +
+            Math.round(memoryBudget * PREVIEW_L1_MEMORY_SHARE) +
             PREVIEW_DEEP_MEMORY_OVERHEAD,
     };
 }

@@ -92,7 +92,7 @@ async function main() {
         ];
     if (!variants || new Set(variants).size !== variants.length)
         throw new Error('Unknown suite or duplicate variants');
-    for (const promoOnly of ['P1', 'M1'])
+    for (const promoOnly of ['P1', 'M0', 'M1'])
         if (variants.includes(promoOnly) || args.fallback === promoOnly)
             throw new Error(`Use ${promoOnly} only with --suite recursive --merge ${promoOnly}`);
     variants.forEach(strategy);

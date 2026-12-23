@@ -149,8 +149,8 @@ test('the retention experiment changes only promotion instructions, independentl
     assert.deepEqual(original.slice(1), retention.slice(1));
     assert.match(retention[0].content, /who owes what to whom/);
     assert.deepEqual(retention.slice(0, 2), larger.slice(0, 2));
-    assert.match(retention[2].content, /at most 6 sentences/);
-    assert.match(larger[2].content, /at most 9 sentences/);
+    assert.match(retention[2].content, /at most 7 sentences/);
+    assert.match(larger[2].content, /at most 11 sentences/);
 });
 
 test('grounded repairs retain limits and do not ask for a narrative envelope', async () => {

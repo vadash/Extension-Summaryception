@@ -87,7 +87,7 @@ describe('request-messages', () => {
                 if (promotion) {
                     expect(request.systemPrompt).not.toContain('current_date_time');
                 } else {
-                    expect(request.systemPrompt).toMatch(/unknown.*omit the trailer/i);
+                    expect(request.systemPrompt).toMatch(/omit the trailer/i);
                 }
             },
         );
@@ -106,7 +106,7 @@ describe('request-messages', () => {
             const request = await assemble();
             const payload = request.prompt;
 
-            expect(payload).toMatch(/omit if unknown/i);
+            expect(payload).toMatch(/current_date_time.*omit if either is missing/i);
             expect(payload).not.toContain('chat messages 12-34');
             expect(payload).not.toContain('latest summarized message:');
             expect(payload).not.toContain('<budget>');
