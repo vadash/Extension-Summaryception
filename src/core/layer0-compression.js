@@ -87,8 +87,15 @@ export function buildLayer0SizeRepairFeedback({ diagnostics, reason, outputToken
                 },
             ],
         });
+    const tooShort = resolvedDiagnostics.violations.some(
+        (section) => section.reason === 'below-minimum',
+    );
     return formatRepairDiagnostics(resolvedDiagnostics, {
-        instructions: ['target: stay under the <narrative> target and hard maximum.'],
+        instructions: [
+            tooShort
+                ? 'repair: restore omitted changes, causes and open obligations from the passage.'
+                : 'target: stay under the <narrative> target and hard maximum.',
+        ],
     });
 }
 
@@ -96,7 +103,7 @@ export function buildLayer0SizeRepairFeedback({ diagnostics, reason, outputToken
  * Validate exact Layer 0 output size after structural validation.
  * @param {string} text - Cleaned summarizer output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {Promise<{ valid: true, error: null, repairFeedback: '' } | { valid: false, error: Error & { retryable?: boolean }, repairFeedback: string, diagnostics: object }>}
+ * @returns {Promise<{ valid: true, error: null, repairFeedback: '' } | { valid: false, error: Error & { retryable?: boolean }, repairFeedback: string, diagnostics: object, oversizedNarrative?: string }>}
  */
 export async function validateLayer0OutputSize(text, profile) {
     const guard = profile?.policy?.sizeGuard;
@@ -174,8 +181,9 @@ function buildLayer0SizeDiagnostics({
                 hardMaxTokens: narrativeTooLong ? bounds.max : 0,
                 minimumTokens: sourceTokens > SUBSTANTIAL_SOURCE_TOKEN_THRESHOLD ? bounds.min : 0,
                 text: narrative,
-                repairInstruction:
-                    'remove scene replay, repeated dialogue, micro-actions, and transient detail while preserving durable chronology',
+                repairInstruction: narrativeTooLong
+                    ? 'remove scene replay, repeated dialogue, micro-actions, and transient detail while preserving durable chronology'
+                    : '',
                 preservationInstruction:
                     'keep the accepted event chronology and wording exactly as written',
             },
@@ -228,7 +236,7 @@ export function validateLayer0Structure(text) {
 /**
  * @param {object} diagnostics - From buildRepairDiagnostics
  * @param {{ targetTokens?: number, layer?: 'l0' | 'l1' | 'l2' }} [sourceBudget]
- * @returns {{ valid: false, error: Error & { retryable?: boolean }, repairFeedback: string, diagnostics: object }}
+ * @returns {{ valid: false, error: Error & { retryable?: boolean }, repairFeedback: string, diagnostics: object, oversizedNarrative?: string }}
  */
 function rejectLayer0Size(diagnostics, sourceBudget = {}) {
     const details = diagnostics.violations
@@ -255,6 +263,9 @@ function rejectLayer0Size(diagnostics, sourceBudget = {}) {
             ? `${tokenFeedback}\n${structuralFeedback}`
             : tokenFeedback,
         diagnostics,
+        oversizedNarrative: diagnostics.violations.find(
+            (section) => section.reason === 'above-hard-maximum',
+        )?.text,
     };
 }
 

@@ -118,7 +118,7 @@ const LAYER0_RETRY_CAP_FLOOR = 5;
 export function resolveLayer0RetryCap(baseCap, attempt) {
     const base = Number.isFinite(baseCap) ? Math.trunc(baseCap) : LAYER0_RETRY_CAP_FLOOR;
     const step = Number.isFinite(attempt) ? Math.trunc(attempt) : 0;
-    return Math.max(LAYER0_RETRY_CAP_FLOOR, base - step);
+    return Math.min(base, Math.max(LAYER0_RETRY_CAP_FLOOR, base - step));
 }
 
 /**
@@ -142,7 +142,10 @@ export function buildLayer0RetryTighteningLine({ attempt, baseCap, rejectedDraft
         return '';
     }
     const newCap = resolveLayer0RetryCap(base, attempt);
-    const cut = Math.max(1, rejected - newCap);
+    if (rejected <= newCap) {
+        return `tighten: shorten the wording within ${rejected} sentences. Keep the durable facts.`;
+    }
+    const cut = rejected - newCap;
     return (
         `tighten: attempt ${Math.trunc(attempt)}, prior caps superseded, ` +
         `write at most ${newCap} sentences; ${rejected}-sentence draft -> ${newCap}-sentence rewrite, ` +

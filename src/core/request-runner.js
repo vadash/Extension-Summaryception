@@ -41,6 +41,7 @@ import { buildLayer0RetryTighteningLine, resolveL0RetryBaseCap } from './repair-
  * @property {boolean} [retryable] - `failed` only.
  * @property {string} [reason] - `rejected` only: the Output Hygiene rejection status.
  * @property {string} [repairFeedback] - `rejected` only: feedback for the repair prompt.
+ * @property {string} [oversizedNarrative] - Only an over-budget draft should tighten the next sentence cap.
  */
 
 /**
@@ -286,10 +287,8 @@ async function runHop({
             return settled;
         }
 
-        if (attemptResult.status === 'rejected') {
-            rejectedDraft = attemptResult.text || '';
-        }
         if (shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries })) {
+            rejectedDraft = attemptResult.oversizedNarrative || '';
             useRepairRecall = true;
             repairFeedback = attemptResult.repairFeedback || '';
         }
@@ -618,6 +617,7 @@ async function sendAttempt({
         reason: processed.status,
         text: processed.text,
         repairFeedback: processed.repairFeedback,
+        oversizedNarrative: processed.oversizedNarrative,
         error: processed.error,
     };
 }

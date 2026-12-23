@@ -103,7 +103,7 @@ function applyChineseOutputPolicy(cleanedResult, profile) {
             percent,
             repairFeedback:
                 `CN ideographs were ${percent}% of visible characters, above the 5% limit. ` +
-                'Rewrite in the scene language with no Han characters.',
+                'Rewrite in English without Han characters. Convey facts from Han text without quoting it.',
         };
     }
 
@@ -121,7 +121,7 @@ function applyChineseOutputPolicy(cleanedResult, profile) {
  * passage-shape checks) and the minimum-output rule for substantial sources.
  * @param {string} text - Cleaned summarizer output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {{ valid: true, error: null } | { valid: false, error: Error & { retryable?: boolean } }}
+ * @returns {{ valid: true, error: null } | { valid: false, error: Error & { retryable?: boolean }, tooShort: boolean }}
  */
 function validateSummarizerOutputIntegrity(text, profile) {
     const output = String(text || '').trim();
@@ -141,7 +141,7 @@ function validateSummarizerOutputIntegrity(text, profile) {
     const sourceTokens = getSourceTokenCount(profile?.provenance);
     const tooShort = tooShortRejection(output, sourceTokens);
     if (tooShort) {
-        return rejectIntegrity(tooShort);
+        return rejectIntegrity(tooShort, true);
     }
 
     return { valid: true, error: null };
@@ -282,14 +282,14 @@ function getApproximateOutputStats(text) {
 
 /**
  * @param {string} reason
- * @returns {{ valid: false, error: Error & { retryable?: boolean } }}
+ * @param {boolean} [tooShort]
  */
-function rejectIntegrity(reason) {
+function rejectIntegrity(reason, tooShort = false) {
     const error = /** @type {Error & { retryable?: boolean }} */ (
         new Error(`Summarizer response failed integrity validation: ${reason}`)
     );
     error.retryable = true;
-    return { valid: false, error };
+    return { valid: /** @type {const} */ (false), error, tooShort };
 }
 
 // ─── Response Processing ──────────────────────────────────────────────
@@ -298,7 +298,7 @@ function rejectIntegrity(reason) {
  * @param {string} rawResult - Raw provider output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
  * @param {import('./notify.js').NotifyAdapter} [notify] - Notify adapter for the language-mix rejection; defaults to the silent adapter
- * @returns {Promise<{ status: 'success', text: string, error: null, repairFeedback: '' } | { status: 'empty' | 'cn-rejected' | 'integrity-rejected' | 'size-rejected', text: string, error: Error & { retryable?: boolean }, repairFeedback: string }>} Rejected attempts keep the cleaned LLM output in `text` for the attempt log; only `empty` has none.
+ * @returns {Promise<{ status: 'success', text: string, error: null, repairFeedback: '' } | { status: 'empty' | 'cn-rejected' | 'integrity-rejected' | 'size-rejected', text: string, error: Error & { retryable?: boolean }, repairFeedback: string, oversizedNarrative?: string }>} Rejected attempts keep the cleaned LLM output in `text` for the attempt log; only `empty` has none.
  */
 export async function processSummarizerResponse(rawResult, profile, notify = silentAdapter) {
     const cleanedResult = cleanSummarizerOutput((rawResult || '').trim(), profile?.policy);
@@ -326,12 +326,16 @@ export async function processSummarizerResponse(rawResult, profile, notify = sil
     const integrityResult = validateSummarizerOutputIntegrity(chinesePolicyResult.text, profile);
     if (!integrityResult.valid) {
         warn(integrityResult.error.message);
+        const contract = profile.policy.promotionConstraints
+            ? 'contract: output only one <narrative> envelope. No trailer or source anchors.'
+            : 'contract: output one <narrative> envelope. Only if the final scene date and hour are known, add current_date_time: YYYY-MM-DD HH ddd.';
         return {
             status: 'integrity-rejected',
             text: chinesePolicyResult.text,
             error: integrityResult.error,
-            repairFeedback:
-                'contract: output only one <narrative> envelope followed by one current_date_time line\ncurrent_date_time: YYYY-MM-DD HH ddd',
+            repairFeedback: integrityResult.tooShort
+                ? `repair: restore omitted changes, causes and open obligations from the passage.\n${contract}`
+                : contract,
         };
     }
 
@@ -343,6 +347,7 @@ export async function processSummarizerResponse(rawResult, profile, notify = sil
             text: chinesePolicyResult.text,
             error: sizeResult.error,
             repairFeedback: sizeResult.repairFeedback,
+            oversizedNarrative: sizeResult.oversizedNarrative,
         };
     }
 

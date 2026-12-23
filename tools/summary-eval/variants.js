@@ -1,23 +1,38 @@
 import { buildSummarizerPipelineInput } from '../../src/core/summarizer-request.js';
 import { buildPassageNameCensus } from '../../src/core/refusal-guard.js';
 import { defaultSettings } from '../../src/foundation/constants.js';
-import { appendRecallFeedback } from '../../src/foundation/prompt-parts.js';
+import { buildCompressionLimits } from '../../src/core/layer0-compression.js';
+import {
+    appendRecallFeedback,
+    buildRecallBlock,
+    buildSystemPrompt,
+} from '../../src/foundation/prompt-parts.js';
+import {
+    benchmarkLanguage,
+    benchmarkPayload,
+    benchmarkStyle,
+    historicalLayer0,
+    historicalPromotion,
+} from './benchmark-prompts.js';
 
 export const screen = Array.from({ length: 12 }, (_, i) => `A${i}`);
 export const fields = ['s', 'ks', 'ts', 'cs', 'kcs', 'ktcs', 'ktsc'];
 export const ablations = fields.map((_, i) => `G${i}`);
 
 export function strategy(id) {
-    if (![...screen, ...ablations].includes(id)) throw new Error('Unknown experiment ID');
+    const historical = id === 'H0' || id === 'H9';
+    if (!historical && id !== 'P1' && !screen.includes(id) && !ablations.includes(id))
+        throw new Error('Unknown experiment ID');
     const json = id.startsWith('G') || ['A5', 'A8', 'A11'].includes(id);
     const format = json ? 'json' : id === 'A4' ? 'ledger' : id === 'A6' ? 'lines' : 'prose';
     return {
         id,
         format,
         keys: fields[ablations.indexOf(id)] ?? 'ktcs',
-        thinking: ['A9', 'A10', 'A11'].includes(id),
-        production: ['A0', 'A9'].includes(id),
-        example: !['A0', 'A1', 'A3', 'A9'].includes(id),
+        thinking: ['A9', 'A10', 'A11', 'H9'].includes(id),
+        production: id === 'A0' || id === 'A9',
+        historical,
+        example: !historical && !['A1', 'A3'].includes(id),
         repeat: ['A7', 'A8'].includes(id),
     };
 }
@@ -54,7 +69,7 @@ function example(mode, promo) {
             beats: rows.map((r) => Object.fromEntries([...mode.keys].map((k) => [k, r[k]]))),
             ...(!promo && { current_date_time: time }),
         });
-    return `\n\n<example>\nplayer: Jo\n${promo || mode.format !== 'prose' ? source : source.replace(/\[\d+\] /g, '')}\nanswer:\n${answer}\n</example>`;
+    return `player: Jo\n${promo || mode.format !== 'prose' ? source : source.replace(/\[\d+\] /g, '')}\nanswer:\n${answer}`;
 }
 
 function outputRules(mode, promo) {
@@ -92,47 +107,85 @@ function outputRules(mode, promo) {
     ].join('\n');
 }
 
-function customize(req, mode, promo, feedback) {
-    const compact = mode.format === 'prose';
-    const task = `source: <passage> only. <prior> is background, omit repeated history. Resolve you to <player>.
+const RETENTION_TASK = `source: merge only <passage>. Use <prior> to avoid repetition.
+keep: latest state and its cause, who owes what to whom, remaining amounts, deadlines, boundaries and unresolved threats. Keep plans distinct from actions.
+merge: replace obsolete states. Omit resolved threads without consequences. Combine related facts before cutting independent changes. Respect the sentence cap.`;
+
+function compactTask(promo) {
+    return `source: <passage> only. <prior> is background, omit repeated history. Resolve you to <player>.
 priority: accurate actors, causes and consequences before style. Retain firsts, durable shifts in trust and power, broken boundaries, obligations, outstanding amounts and deadlines. Distinguish intent from action.
 ${promo ? 'merge: consolidate repetitions, update stale states, drop resolved threads without ongoing consequences. Keep why the current state changed.' : 'time: use the scene clock, resolve relative dates where supported, carry the prior time if absent.'}
 cut: greetings, routine movements, physical tallies, scenery and incidental props unless they change an outcome. Preserve consequential details in neutral terms.
 length: respect the sentence cap. Merge related beats rather than listing actions.`;
-    const style =
-        mode.id === 'A3'
-            ? 'Short direct sentences.'
-            : req.systemPrompt
-                  .split('<rules>\n')[1]
-                  .split('sentence shape:')[1]
-                  ?.split('preamble,')[0];
-    const rules = `${mode.id === 'A3' ? style : 'sentence shape:' + style}\nNo commentary or markdown. If unable, output only <declined>reason</declined>.`;
-    let system = req.systemPrompt
-        .replace(/<task>[\s\S]*?<\/task>/, `<task>\n${task}\n</task>`)
-        .replace(/<rules>[\s\S]*?<\/rules>/, `<rules>\n${rules}\n</rules>`);
-    if (!compact)
-        system = system
-            .replace(
-                /<role>[\s\S]*?<\/role>/,
-                '<role>Compress story events into lasting narrative memory.</role>',
-            )
-            .replace('output: prose only, third person.', 'narrative sentences: third person.')
-            .replace(/<out>[\s\S]*?<\/out>/, `<out>\n${outputRules(mode, promo)}\n</out>`);
-    if (mode.example) system += example(mode, promo);
-    const limits = req.recall
-        .slice(req.recall.indexOf('limits:'), req.recall.lastIndexOf('</recall>'))
-        .trim();
-    const recall = `<recall>\nCheck actors, lasting changes, unresolved threads, chronology and duplicates.\n${feedback ? feedback + '\n' : ''}${compact ? limits : limits.replaceAll('<narrative>', 'final prose')}\n</recall>\nReturn only the <out> format now.`;
-    return { system, recall };
+}
+
+function experimentSystem(mode, promo, family) {
+    const compact = mode.format === 'prose';
+    const role = compact ? family.role : 'Compress story events into lasting narrative memory.';
+    const voice = compact
+        ? 'output: prose only, third person.'
+        : 'narrative sentences: third person.';
+    const style = mode.id === 'A3' ? 'Short direct sentences.' : benchmarkStyle;
+    return buildSystemPrompt(role, `${voice}\n${benchmarkLanguage}`, {
+        output: compact ? family.output : outputRules(mode, promo),
+        taskRules: mode.id === 'P1' ? RETENTION_TASK : compactTask(promo),
+        criticalRules: `${style}\nNo commentary or markdown. If unable, output only <declined>reason</declined>.`,
+        example: mode.example ? example(mode, promo) : '',
+    });
+}
+
+function experimentRecall(mode, promo, family, settings, profile, feedback) {
+    const limits = buildCompressionLimits(settings, profile);
+    if (mode.historical) {
+        return buildRecallBlock({
+            body: feedback || profile.provenance.promotionRepair ? family.repair : family.body,
+            feedback,
+            limits,
+            triggerLine: family.triggerLine,
+        });
+    }
+    const structured = mode.format !== 'prose';
+    const adapt = (line) => line.replaceAll('<narrative>', 'final prose');
+    return buildRecallBlock({
+        body: 'Check actors, lasting changes, unresolved threads, chronology and duplicates.',
+        feedback: structured
+            ? feedback
+                  .split('\n')
+                  .map((line) =>
+                      line.startsWith('contract:') ? outputRules(mode, promo) : adapt(line),
+                  )
+                  .join('\n')
+            : feedback,
+        limits: structured ? limits.map(adapt) : limits,
+        triggerLine: 'Return only the <out> format now.',
+    });
 }
 
 export async function prepare({ batch, id, prior = '', target = 280, feedback = '', metadata }) {
     const mode = strategy(id);
     const promo = metadata?.kind === 'promotion';
+    if (id === 'P1' && !promo) throw new Error('P1 is a promotion-only experiment');
     const storyTxt = batch.lines
         .map(({ index, text }) => (!promo && mode.format !== 'prose' ? `[${index}] ${text}` : text))
         .join(promo ? '\n\n' : '\n');
     const settings = { ...defaultSettings, layer0SummaryTokenTarget: target };
+    const family = promo ? historicalPromotion : historicalLayer0;
+    if (!mode.production) {
+        const system = mode.historical
+            ? buildSystemPrompt(
+                  family.role,
+                  `output: prose only, third person.\n${benchmarkLanguage}`,
+                  family,
+              )
+            : experimentSystem(mode, promo, family);
+        if (promo) {
+            settings.promotionSystemPrompt = system;
+            settings.promotionUserPrompt = benchmarkPayload;
+        } else {
+            settings.summarizerSystemPrompt = system;
+            settings.summarizerUserPrompt = benchmarkPayload;
+        }
+    }
     const request = await buildSummarizerPipelineInput({
         storyTxt,
         contextStr: prior,
@@ -143,19 +196,16 @@ export async function prepare({ batch, id, prior = '', target = 280, feedback = 
             passageNames: buildPassageNameCensus(storyTxt).join(','),
         },
     });
-    const { system, recall } = mode.production
-        ? {
-              system: request.systemPrompt,
-              recall: feedback
-                  ? appendRecallFeedback(request.repairRecall, feedback)
-                  : request.recall,
-          }
-        : customize(request, mode, promo, feedback);
+    const recall = mode.production
+        ? feedback
+            ? appendRecallFeedback(request.repairRecall, feedback)
+            : request.recall
+        : experimentRecall(mode, promo, family, settings, request.profile, feedback);
     const user = { role: 'user', content: request.prompt };
     return {
         profile: request.profile,
         messages: [
-            { role: 'system', content: system },
+            { role: 'system', content: request.systemPrompt },
             user,
             ...(mode.repeat ? [user] : []),
             { role: 'user', content: recall },

@@ -118,8 +118,44 @@ describe('RequestRunner.run', () => {
             // block carries the feedback above its limits and keeps its trigger final.
             expect(repairCall.recall).toContain('<narrative>');
             expect(repairCall.recall).toContain('current_date_time:');
+            expect(repairCall.recall).not.toContain('tighten:');
             expect(repairCall.recall).toContain('limits:');
             expect(repairCall.recall.endsWith('Now write it.')).toBe(true);
+        });
+
+        it('repairs a promotion refusal without asking for a scene-time trailer', async () => {
+            vi.useFakeTimers();
+            const profile = resolveCallProfile(makeSummarySettings(), { kind: 'promotion' });
+            connectionMocks.sendSummarizerRequest
+                .mockResolvedValueOnce('<declined>Unable to summarize.</declined>')
+                .mockResolvedValueOnce('<narrative>The debt remained open.</narrative>');
+            const { outcome } = runRequest({ profile });
+            await vi.runAllTimersAsync();
+            expect((await outcome).status).toBe('completed');
+            const { recall } = connectionMocks.sendSummarizerRequest.mock.calls[1][0];
+            expect(recall).toContain('<narrative>');
+            expect(recall).not.toMatch(/current_date_time|tighten:/);
+        });
+
+        it('restores missing facts instead of tightening a short narrative', async () => {
+            vi.useFakeTimers();
+            const profile = resolveCallProfile(makeSummarySettings(), {
+                kind: 'regenerate',
+                sourceTokensBefore: 1000,
+            });
+            const draft = (n) => `<narrative>${'Mira kept the only key. '.repeat(n)}</narrative>`;
+            connectionMocks.sendSummarizerRequest
+                .mockResolvedValueOnce(draft(1))
+                .mockResolvedValueOnce(draft(14));
+            const { outcome } = runRequest({ profile });
+            await vi.runAllTimersAsync();
+            expect((await outcome).status).toBe('completed');
+            expect(connectionMocks.sendSummarizerRequest.mock.calls[1][0].recall).toMatch(
+                /restore/i,
+            );
+            expect(connectionMocks.sendSummarizerRequest.mock.calls[1][0].recall).not.toContain(
+                'tighten:',
+            );
         });
 
         it('tightens the L0 sentence cap on the retry above limits with the trigger last', async () => {
@@ -130,10 +166,10 @@ describe('RequestRunner.run', () => {
             // the retry writes at most 9 and cuts at least 3.
             const rejectedDraft = Array.from(
                 { length: 12 },
-                (_v, i) => `Beat ${i} holds the line.`,
+                (_v, i) => `Beat ${i} ${'holds the line '.repeat(16)}until dawn.`,
             ).join(' ');
             connectionMocks.sendSummarizerRequest
-                .mockResolvedValueOnce(rejectedDraft)
+                .mockResolvedValueOnce(`<narrative>${rejectedDraft}</narrative>`)
                 .mockResolvedValueOnce(VALID_SUMMARY);
 
             const { request, outcome } = runRequest({ repairRecall });

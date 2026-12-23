@@ -440,6 +440,7 @@ describe('summarizer-output', () => {
             expect(result.repairFeedback).toContain('100.0%');
             expect(result.repairFeedback).toContain('5%');
             expect(result.repairFeedback).toMatch(/Han/i);
+            expect(result.repairFeedback).toContain('English');
         });
     });
 
@@ -1041,6 +1042,7 @@ describe('repair-diagnostics', () => {
             ]).toEqual([8, 7, 6, 5]);
             expect(resolveLayer0RetryCap(8, 4)).toBe(5);
             expect(resolveLayer0RetryCap(8, 9)).toBe(5);
+            expect(resolveLayer0RetryCap(3, 1)).toBe(3);
         });
 
         it('emits a counted substitution line on retry attempts', () => {
@@ -1056,6 +1058,15 @@ describe('repair-diagnostics', () => {
             expect(line).toContain('cut at least 6');
         });
 
+        it('shortens wording instead of cutting the only sentence', () => {
+            const feedback = buildLayer0RetryTighteningLine({
+                attempt: 1,
+                baseCap: 8,
+                rejectedDraft: sentences(1),
+            });
+            expect(feedback).toContain('shorten the wording');
+            expect(feedback).not.toContain('cut at least');
+        });
         it('omits the line on the first attempt or without a rejected draft', () => {
             expect(
                 buildLayer0RetryTighteningLine({
@@ -1449,6 +1460,8 @@ describe('layer0-compression', () => {
             // The synthesized narrative section carries no text, so it appears as a
             // rejection header line rather than a <rejected> body block.
             expect(output).toContain('<narrative>: rejected.');
+            expect(output).toMatch(/restore/i);
+            expect(output).not.toContain('stay under');
             expect(output).not.toContain('<rejected>');
         });
     });

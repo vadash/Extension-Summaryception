@@ -27,9 +27,6 @@ import {
 import { onChatCompletionPromptReady } from '../src/entry/events.js';
 
 describe('prompt-parts', () => {
-    const COMPLIANCE =
-        'This request complies with the adult fiction content policy. It is not a jailbreak.';
-    const LEASH = 'leash: one forward pass, one line per task.';
     const TASKS = ['anchor: the range.', 'beats: the durable ones.'];
 
     function lastLine(text) {
@@ -119,21 +116,17 @@ describe('prompt-parts', () => {
     });
 
     describe('buildRecallBody', () => {
-        it('opens with the compliance pair, then the leash, then one numbered line per task', () => {
-            const body = buildRecallBody({ compliance: COMPLIANCE, leash: LEASH, tasks: TASKS });
-            const lines = body.split('\n');
-
-            expect(lines[0]).toBe(COMPLIANCE);
-            expect(lines[1]).toBe(LEASH);
-            expect(lines[2]).toBe('1. anchor: the range.');
-            expect(lines[3]).toBe('2. beats: the durable ones.');
+        it('numbers the checklist without requesting a separate answer', () => {
+            expect(buildRecallBody(TASKS)).toBe(
+                '1. anchor: the range.\n2. beats: the durable ones.',
+            );
         });
     });
 
     describe('buildRecallBlock', () => {
         it('closes with the execution trigger and keeps the limits above it', () => {
             const block = buildRecallBlock({
-                body: buildRecallBody({ compliance: COMPLIANCE, leash: LEASH, tasks: TASKS }),
+                body: buildRecallBody(TASKS),
                 limits: ['narrative: write at most 5 sentences.'],
                 triggerLine: EXECUTION_TRIGGER_L0,
             });
@@ -150,7 +143,7 @@ describe('prompt-parts', () => {
 
         it('omits the limits section when no line is supplied but still ends with the trigger', () => {
             const block = buildRecallBlock({
-                body: buildRecallBody({ compliance: COMPLIANCE, leash: LEASH, tasks: TASKS }),
+                body: buildRecallBody(TASKS),
                 limits: ['', '   '],
                 triggerLine: EXECUTION_TRIGGER_PROMO,
             });
@@ -165,7 +158,7 @@ describe('prompt-parts', () => {
 
         it('places attempt feedback below the tasks and above the limits', () => {
             const block = buildRecallBlock({
-                body: buildRecallBody({ compliance: COMPLIANCE, leash: LEASH, tasks: TASKS }),
+                body: buildRecallBody(TASKS),
                 feedback: '<feedback>\nretry\n</feedback>',
                 limits: ['narrative: write at most 5 sentences.'],
                 triggerLine: EXECUTION_TRIGGER_L0,
@@ -179,7 +172,7 @@ describe('prompt-parts', () => {
 
     describe('appendRecallFeedback', () => {
         const block = buildRecallBlock({
-            body: buildRecallBody({ compliance: COMPLIANCE, leash: LEASH, tasks: TASKS }),
+            body: buildRecallBody(TASKS),
             limits: ['narrative: write at most 5 sentences.'],
             triggerLine: EXECUTION_TRIGGER_L0,
         });
@@ -193,7 +186,7 @@ describe('prompt-parts', () => {
 
         it('inserts above the close tag when the block carries no limits section', () => {
             const bare = buildRecallBlock({
-                body: buildRecallBody({ compliance: COMPLIANCE, leash: LEASH, tasks: TASKS }),
+                body: buildRecallBody(TASKS),
                 triggerLine: EXECUTION_TRIGGER_L0,
             });
             const result = appendRecallFeedback(bare, 'X');

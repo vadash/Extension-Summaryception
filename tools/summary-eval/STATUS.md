@@ -1,8 +1,15 @@
 # Summary evaluation — handoff
 
-**Completed the five Qwen experiments and GLM replication.** No plugin changes. Start with A2 for a live prompt-only comparison (clean task + one generic example, thinking disabled request). A5 is a quality experiment, **not** paste-ready: it needs keyed inputs, JSON projection and validation. Sections 5–12 cover Qwen; 13–15 cover GLM, including the **refusal replay list in §14**. Critical-fact loss at the second promotion remains unresolved.
+**The results in §§1–15 predate the current defaults.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs. No new quality scores are implied by the prompt changes.
 
-Scope: one private ST export, isolated Node ESM tool only. No live plugin changes. One writer at a time, sequential verified slices; read-only scouts may run together. Update this one file after each slice. Keep raw chat, answers, annotations and secrets out of Git, agent reports and terminal logs. User will test in SillyTavern separately.
+## Next comparison: critical facts after promotion
+
+- Compare `--variant H0,A0,A2` on identical rendered windows. A0 now has the compact task, one example, silent checks, and an optional scene clock. Check missing clocks separately from wrong clocks. Replay the refusal cases in §14 with H0/H9 for the historical baseline, A0/A9 for current production.
+- Run `node tools/summary-eval/cli.js run --dataset slop --run retention280 --suite recursive --source full --variant A2,A5 --merge A2,P1 --target 280` and repeat with `--run retention420 --target 420`. Both runs reuse the same accepted Layer 0 Snippets. P1 changes only the promotion task, prioritizing current facts and outstanding obligations. The target changes promotion caps and validation bounds, not the stored Layer 0 inputs.
+- Compare strict and partial L1 and L2 recall against original critical facts, unsupported claims, rejected folds, realized size and generation cost. Repeat with `--source rolling --rolling` and new run IDs to measure accumulated errors. One story cannot establish a production winner.
+- The historical prompt sections are frozen from `66e6c8e`; runtime limits, passage provenance and validators are shared with production. Structured arms now use the assembler's multiline role tag. Use captured requests for byte-exact replays. `node --test tools/summary-eval/edge.test.js` checks both families offline. Live generation and judging send private text to the configured provider.
+
+Historical scope: one private ST export, isolated Node ESM tool only. Keep raw chat, answers, annotations and secrets out of Git, agent reports and terminal logs. User will test in SillyTavern separately.
 
 ## 1. Fixtures — verified
 

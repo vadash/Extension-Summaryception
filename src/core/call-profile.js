@@ -39,7 +39,7 @@ const ROUTE_IDENTITY_KEYS = Object.freeze({
  * @typedef {object} CallProfilePolicy
  * @property {string} systemPrompt - System prompt sent to the summarizer
  * @property {string} userPromptTemplate - Payload template before substitution
- * @property {string} recallBody - Static recall body: compliance, leash, numbered tasks
+ * @property {string} recallBody - Static checklist before the attempt-specific limits.
  * @property {string} repairRecallBody - Recall body of the in-series repair retry; '' when the family has none
  * @property {string} triggerLine - Execution trigger closing the recall message
  * @property {string} label - Human-readable call label for usage and prompt logs

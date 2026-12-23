@@ -5,8 +5,7 @@
  * - system: the static declarative tags `<role>`, `<inv>`, `<out>`, `<task>`,
  *   `<rules>`, optional `<example>`; identical for every call of a family.
  * - payload: the `<in>` block plus the runtime provenance fragments.
- * - recall: the compliance pair, the one-forward-pass leash, the family's
- *   numbered tasks, the attempt feedback, the volatile limits, then the bare
+ * - recall: the family's silent checks, the attempt feedback, the volatile limits, then the bare
  *   execution trigger as its final line. Recall is what keeps the constraints
  *   inside a long passage's attention.
  *
@@ -43,16 +42,10 @@ export function buildUserPrompt({ inputBlocks, fragments = '' }) {
 }
 
 /**
- * Render a recall body: the compliance pair, the leash, then one numbered line
- * per task. The limits and the trigger stay out; they are per-attempt.
- * @param {object} args
- * @param {string} args.compliance - The verbatim compliance pair.
- * @param {string} args.leash - The one-forward-pass leash header.
- * @param {ReadonlyArray<string>} args.tasks - One-line tasks, numbered in order.
+ * @param {ReadonlyArray<string>} tasks - Silent checks, not extra output fields.
  */
-export function buildRecallBody({ compliance, leash, tasks }) {
-    const numbered = (tasks || []).map((task, index) => `${index + 1}. ${task}`);
-    return [compliance, leash, ...numbered].join('\n');
+export function buildRecallBody(tasks) {
+    return tasks.map((task, index) => `${index + 1}. ${task}`).join('\n');
 }
 
 /**

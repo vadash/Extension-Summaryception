@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildSummarizerPipelineInput } from '../src/core/summarizer-request.js';
 import { EXECUTION_TRIGGER_L0, EXECUTION_TRIGGER_PROMO } from '../src/foundation/prompt-parts.js';
-import {
-    LAYER0_RECALL_TASKS,
-    PROMOTION_RECALL_TASKS,
-    RECALL_COMPLIANCE,
-} from '../src/foundation/prompt-constants.js';
 import { installSummaryContext, makeSummarySettings } from './test-helpers.js';
 import { logLlmAttemptTransaction } from '../src/core/request-runner.js';
 import { sendViaDefault, sendViaProfile } from '../src/core/connection.js';
@@ -74,37 +69,25 @@ describe('request-messages', () => {
             expect(large.recall).not.toBe(small.recall);
         });
 
-        it('places the compliance pair verbatim at the head of the recall block inside its tag', async () => {
-            const request = await assemble();
-            const openIndex = request.recall.indexOf('<recall>');
-            const complianceIndex = request.recall.indexOf(RECALL_COMPLIANCE);
-
-            expect(openIndex).toBeGreaterThan(-1);
-            expect(complianceIndex).toBeGreaterThan(openIndex);
-            expect(request.recall.indexOf('</recall>')).toBeGreaterThan(complianceIndex);
-        });
-
-        it('renders one compact numbered recall task for each family', async () => {
-            const layer0 = await assemble();
-            const promotion = await assemble({ metadata: { kind: 'promotion', layerIndex: 0 } });
-
-            const numbered = (text) =>
-                text
-                    .split('\n')
-                    .map((line) => line.trim())
-                    .filter((line) => /^\d+\.\s/.test(line));
-
-            const layer0Lines = numbered(layer0.recall);
-            const promotionLines = numbered(promotion.recall);
-            expect(layer0Lines).toHaveLength(LAYER0_RECALL_TASKS.length);
-            expect(promotionLines).toHaveLength(PROMOTION_RECALL_TASKS.length);
-            expect(layer0Lines).toHaveLength(1);
-            expect(promotionLines).toHaveLength(1);
-            for (const [index, line] of layer0Lines.entries()) {
-                expect(line.startsWith(`${index + 1}.`)).toBe(true);
-            }
-            expect(lastLine(promotion.recall)).toBe(EXECUTION_TRIGGER_PROMO);
-        });
+        it.each(['layer0', 'regenerate', 'promotion'])(
+            'keeps %s checks silent on the first attempt and repair',
+            async (kind) => {
+                const request = await assemble({ metadata: { kind, layerIndex: 0 } });
+                const promotion = kind === 'promotion';
+                for (const block of [request.recall, request.repairRecall]) {
+                    expect(block).toMatch(/\d+\. Check silently:/);
+                    expect(block).not.toMatch(/answers only|leash:|jailbreak/i);
+                    expect(lastLine(block)).toBe(
+                        promotion ? EXECUTION_TRIGGER_PROMO : EXECUTION_TRIGGER_L0,
+                    );
+                }
+                if (promotion) {
+                    expect(request.systemPrompt).not.toContain('current_date_time');
+                } else {
+                    expect(request.systemPrompt).toMatch(/unknown.*omit the trailer/i);
+                }
+            },
+        );
 
         it('renders the sentence cap in the recall limits and leaves the payload number-free', async () => {
             const request = await assemble({

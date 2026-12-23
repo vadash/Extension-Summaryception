@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { loadBatches } from './fixtures.js';
 import { parseMessages, parseResponse } from './provider.js';
-import { prepare } from './variants.js';
+import { ablations, prepare, screen } from './variants.js';
+import { defaultSettings } from '../../src/foundation/constants.js';
 import { score } from './scoring.js';
 
 const batch = {
@@ -30,6 +31,88 @@ async function evaluate(text, id = 'A0') {
         wire: { status: 'received', text },
     });
 }
+
+for (const promotion of [false, true]) {
+    const metadata = promotion ? { kind: 'promotion', layerIndex: 1 } : undefined;
+    test(`${promotion ? 'promotion' : 'Layer 0'} controls isolate examples and every example matches its output schema`, async () => {
+        globalThis.SillyTavern = { getContext: () => ({ name1: 'Ira' }) };
+        const ids = [...screen, ...ablations, 'H0', 'H9'];
+        if (promotion) ids.push('P1');
+        for (const id of ids) {
+            const { messages, profile } = await prepare({ batch, id, metadata });
+            const system = messages[0].content;
+            const example = !['H0', 'H9', 'A1', 'A3'].includes(id);
+            const sections = [...system.matchAll(/^<\/?(?:inv|out|task|rules|example)>$/gm)].map(
+                ([tag]) => tag,
+            );
+            assert.deepEqual(
+                sections,
+                [
+                    '<inv>',
+                    '</inv>',
+                    '<out>',
+                    '</out>',
+                    '<task>',
+                    '</task>',
+                    '<rules>',
+                    '</rules>',
+                    ...(example ? ['<example>', '</example>'] : []),
+                ],
+                id,
+            );
+            if (id === 'A0' || id === 'A9') {
+                assert.equal(
+                    system,
+                    promotion
+                        ? defaultSettings.promotionSystemPrompt
+                        : defaultSettings.summarizerSystemPrompt,
+                );
+            }
+            if (!example) continue;
+            const answer = system.split('\nanswer:\n')[1].split('\n</example>')[0];
+            assert.equal(answer.includes('current_date_time'), !promotion, id);
+            const result = await score({
+                id,
+                profile,
+                prior: '',
+                level: Number(promotion),
+                keys: promotion ? ['10-15', '16-23'] : ['10', '11'],
+                wire: { status: 'received', text: answer },
+            });
+            assert.equal(result.status, 'success', id);
+            assert.match(result.narrative, /Jo chose the ridge/, id);
+            if (result.rows) assert.equal(result.ordered, true, id);
+        }
+    });
+}
+
+test('the retention experiment changes only promotion instructions, independently of the budget', async () => {
+    globalThis.SillyTavern = { getContext: () => ({ name1: 'Ira' }) };
+    await assert.rejects(prepare({ id: 'P1', batch }), /promotion/i);
+    const metadata = { kind: 'promotion', layerIndex: 1 };
+    const render = async (id, target) => (await prepare({ id, batch, metadata, target })).messages;
+    const original = await render('A2', 280);
+    const retention = await render('P1', 280);
+    const larger = await render('P1', 420);
+    assert.deepEqual(original.slice(1), retention.slice(1));
+    assert.match(retention[0].content, /who owes what to whom/);
+    assert.deepEqual(retention.slice(0, 2), larger.slice(0, 2));
+    assert.match(retention[2].content, /at most 6 sentences/);
+    assert.match(larger[2].content, /at most 9 sentences/);
+});
+
+test('grounded repairs retain limits and do not ask for a narrative envelope', async () => {
+    globalThis.SillyTavern = { getContext: () => ({ name1: 'Ira' }) };
+    const { messages } = await prepare({
+        batch,
+        id: 'A5',
+        feedback: 'contract: output one <narrative> envelope.',
+    });
+    const recall = messages.at(-1).content;
+    assert.doesNotMatch(recall, /<narrative>|envelope/);
+    assert.match(recall, /JSON/);
+    assert.match(recall, /at most 10 sentences/);
+});
 
 test('chat indices survive hidden messages and cleanup; player lines do not consume assistant turns', async (t) => {
     const dir = await mkdtemp(join(tmpdir(), 'summary-eval-'));

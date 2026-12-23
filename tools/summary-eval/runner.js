@@ -63,9 +63,15 @@ export async function runner({
     globalThis.SillyTavern = { getContext: () => context };
     const version = hash(
         await Promise.all(
-            ['runner', 'provider', 'variants', 'scoring', 'fixtures'].map((name) =>
-                readFile(new URL(`./${name}.js`, import.meta.url), 'utf8'),
-            ),
+            [
+                'runner',
+                'provider',
+                'variants',
+                'benchmark-prompts',
+                'scoring',
+                'fixtures',
+                'recursive',
+            ].map((name) => readFile(new URL(`./${name}.js`, import.meta.url), 'utf8')),
         ),
     );
     const config = {

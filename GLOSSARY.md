@@ -99,7 +99,7 @@ A user or assistant message selected before summarization whose approved, regex-
 _Avoid_: grandfathered message, exempt message, pinned message
 
 **Output Envelope**:
-The `<narrative>…</narrative>` tag pair a Layer 0 or promotion response must wrap its prose in, followed only by the scene-time line. The close tag is the document-level contract: prose after it is rejectable, whatever the prose claims to be.
+The `<narrative>…</narrative>` tag pair a Layer 0 or promotion response must wrap its prose in. Layer 0 adds a Scene Time line when the date and hour are known. Promotion requests no trailer because it inherits Scene Time from the source Snippets.
 Code: `validateLayer0Structure` (src/core/layer0-compression.js)
 _Avoid_: narrative header, [NARRATIVE] header
 
@@ -286,7 +286,7 @@ Code: task rules in `src/foundation/prompt-constants.js`
 _Avoid_: parroting, slop
 
 **Recall Block**:
-The last message of a summarizer request: a per-family checklist of numbered one-line tasks the model answers before writing, then the volatile limits, then the execution trigger as its final line. It states almost no new rules; it makes the model visit the rules the system message already holds. The body is an editable Prompt Profile per family; the limits and the trigger stay automatic.
+The last message of a summarizer request: a per-family checklist of silent checks, then any repair feedback, the volatile limits and a final execution trigger. Checklist answers are not output. The body is an editable Prompt Profile per family; the limits and the trigger stay automatic.
 Code: `src/foundation/prompt-parts.js`; settings `layer0RecallBody` / `promotionRecallBody`
 _Avoid_: chain of thought, reasoning prompt, CoT block
 
