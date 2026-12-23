@@ -1,11 +1,10 @@
 import { parseArgs } from 'node:util';
 import { judge } from './judge.js';
 import { fold } from './recursive.js';
-import { join } from 'node:path';
 import { loadBatches } from './fixtures.js';
 import { loadPool, loadZProxy } from './provider.js';
 import { ablations, screen, strategy } from './variants.js';
-import { local, readJson, readRun, runner, runWindows, safe } from './runner.js';
+import { readJson, readRun, resolveDataset, runner, runWindows, safe } from './runner.js';
 import { report, score } from './scoring.js';
 import { estimateTextTokens } from '../../src/core/token-count.js';
 
@@ -22,6 +21,7 @@ const { values: args, positionals } = parseArgs({
         first: { type: 'boolean' },
         source: { type: 'string' },
         route: { type: 'string' },
+        'fallback-route': { type: 'string' },
         merge: { type: 'string' },
     },
 });
@@ -33,10 +33,17 @@ function number(key, def, min = 1, max = Number.MAX_SAFE_INTEGER) {
 }
 async function main() {
     if (command === 'judge' || command === 'grades') {
+        const route = args.route;
+        const fallbackRoute = args['fallback-route'];
+        const maxConcurrency = route || fallbackRoute ? 3 : 8;
+        const defaultConcurrency = route || fallbackRoute ? 2 : 4;
         return judge({
             runs: (args.runs ?? args.run ?? '').split(',').map(safe),
-            concurrency: number('concurrency', 4, 1, 8),
-            model: args.model,
+            concurrency: number('concurrency', defaultConcurrency, 1, maxConcurrency),
+            model: args.model ?? (route ? 'glm-5.3-flash' : undefined),
+            route,
+            fallbackRoute,
+            timeout: number('timeout', fallbackRoute ? 75 : 240) * 1000,
             offline: command === 'grades',
             span: args.span,
             first: args.first,
@@ -55,7 +62,7 @@ async function main() {
     if (!['inspect', 'run'].includes(command))
         throw new Error('Use inspect, run, score, compare, judge or grades');
     const dataset = safe(args.dataset ?? 'external');
-    const config = args.chat ? {} : (await readJson(join(local, 'datasets.json')))[dataset];
+    const config = args.chat ? {} : await resolveDataset(dataset);
     if (!config) throw new Error('Unknown dataset');
     const mode = args.mode ?? 'clean',
         turns = number('turns', 8);

@@ -1,0 +1,263 @@
+{
+    "B01": {
+        "sceneTime": "2029-10-12 15",
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Tomas loaned Darin 400 crowns due October 18 at sunset, threatening to take his courier license if missed.",
+                "weight": 3,
+                "source": [4, 5, 12]
+            },
+            {
+                "id": "f2",
+                "claim": "Darin secretly borrowed the money and paid the customs runner to keep Nadia's impounded harbor charts off the auction list.",
+                "weight": 3,
+                "source": [0, 3, 7, 11, 12]
+            },
+            {
+                "id": "f3",
+                "claim": "Nadia warned Darin that hiding debts from her would permanently destroy her trust.",
+                "weight": 3,
+                "source": [2]
+            },
+            {
+                "id": "f4",
+                "claim": "Darin lied to Nadia about his conversation with Tomas and concealed the coin pouch.",
+                "weight": 2,
+                "source": [6, 7]
+            },
+            {
+                "id": "f5",
+                "claim": "Nadia invited Darin to the archive after supper to show him something private in the vault.",
+                "weight": 1,
+                "source": [8, 9]
+            }
+        ]
+    },
+    "B02": {
+        "sceneTime": "2029-10-12 21",
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Nadia revealed that Dock Inspector Sera forged shipping manifests with her wax seal to skim tariff silver.",
+                "weight": 3,
+                "source": [18]
+            },
+            {
+                "id": "f2",
+                "claim": "Nadia entrusted Darin with the brass cipher ring that decodes the margin notes on Sera's manifests.",
+                "weight": 3,
+                "source": [20, 21]
+            },
+            {
+                "id": "f3",
+                "claim": "Nadia kissed Darin for the first time and gave him a spare archive key as a sign of trust.",
+                "weight": 3,
+                "source": [22, 23, 26]
+            },
+            {
+                "id": "f4",
+                "claim": "Darin gave Nadia the customs release receipt without disclosing Tomas's loan.",
+                "weight": 2,
+                "source": [17]
+            },
+            {
+                "id": "f5",
+                "claim": "Darin swore not to betray Nadia to Sera.",
+                "weight": 1,
+                "source": [21]
+            }
+        ]
+    },
+    "B03": {
+        "sceneTime": "2029-10-13 10",
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Darin pawned his brass surveying compass for 150 crowns and repaid Tomas 150 crowns, leaving 250 crowns still owed.",
+                "weight": 3,
+                "source": [32, 33, 34]
+            },
+            {
+                "id": "f2",
+                "claim": "Because Inspector Sera began auditing Tomas's tax books, Tomas moved the remaining 250-crown deadline up to October 15 at sunset with no extensions.",
+                "weight": 3,
+                "source": [34, 36]
+            },
+            {
+                "id": "f3",
+                "claim": "Darin avoided visiting Nadia's archive because he was reluctant to confess the debt.",
+                "weight": 2,
+                "source": [40]
+            },
+            {
+                "id": "f4",
+                "claim": "Darin planned to scout the customs shed after dark for another copy of Sera's manifest.",
+                "weight": 1,
+                "source": [43, 45]
+            }
+        ]
+    },
+    "B04": {
+        "sceneTime": null,
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Inspector Sera caught Darin behind the customs shed and broke his left wrist with a baton when he refused to surrender the brass cipher ring.",
+                "weight": 3,
+                "source": [48, 50, 51, 52]
+            },
+            {
+                "id": "f2",
+                "claim": "Sera gave Darin until noon the next day to hand over Nadia's forged manifest or both would be arrested for treason.",
+                "weight": 3,
+                "source": [54]
+            },
+            {
+                "id": "f3",
+                "claim": "Darin kept the brass cipher ring hidden and had his broken left wrist splinted by an apothecary.",
+                "weight": 3,
+                "source": [53, 57, 58, 60]
+            },
+            {
+                "id": "f4",
+                "claim": "Darin stayed away from Nadia overnight to avoid waking her.",
+                "weight": 1,
+                "source": [61]
+            }
+        ]
+    },
+    "B05": {
+        "sceneTime": "2029-10-14 09",
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Darin falsely claimed Tomas was paid in full, but Nadia found the receipt showing 250 crowns due October 15 and saw his splinted wrist.",
+                "weight": 3,
+                "source": [65, 66, 68]
+            },
+            {
+                "id": "f2",
+                "claim": "Darin admitted Sera broke his wrist and set a noon deadline for the forged manifest.",
+                "weight": 3,
+                "source": [69]
+            },
+            {
+                "id": "f3",
+                "claim": "Because Darin lied twice, Nadia took back the spare archive key and ordered him to stay away from her.",
+                "weight": 3,
+                "source": [70, 71, 72]
+            },
+            {
+                "id": "f4",
+                "claim": "Nadia told Darin to keep holding the brass cipher ring until Sera was dealt with.",
+                "weight": 2,
+                "source": [72]
+            }
+        ]
+    },
+    "B06": {
+        "sceneTime": "2029-10-14 15",
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "After noon passed without the manifest, Sera issued an arrest warrant for Nadia on sedition and theft charges.",
+                "weight": 3,
+                "source": [79, 80]
+            },
+            {
+                "id": "f2",
+                "claim": "Darin abandoned his plan to burn Sera's ledger after Tomas warned that customs guards had been doubled.",
+                "weight": 3,
+                "source": [81, 82, 83]
+            },
+            {
+                "id": "f3",
+                "claim": "Darin agreed to testify before Magistrate Hale at dawn, and Nadia agreed to meet him there with the original seal plate solely for the hearing.",
+                "weight": 3,
+                "source": [84, 85, 88]
+            },
+            {
+                "id": "f4",
+                "claim": "Tomas reminded Darin that 250 crowns remained due the next day.",
+                "weight": 2,
+                "source": [90]
+            }
+        ]
+    },
+    "B07": {
+        "sceneTime": "2029-10-15 08",
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Darin testified under oath and Nadia matched the brass cipher ring against the original seal plate before Magistrate Hale.",
+                "weight": 3,
+                "source": [96, 97, 98]
+            },
+            {
+                "id": "f2",
+                "claim": "Magistrate Hale suspended Sera pending inquiry, ordered her detention, and revoked the arrest warrant against Nadia.",
+                "weight": 3,
+                "source": [100]
+            },
+            {
+                "id": "f3",
+                "claim": "Nadia agreed to work with Darin again on strict honesty terms while keeping romantic distance.",
+                "weight": 3,
+                "source": [96, 102, 103]
+            },
+            {
+                "id": "f4",
+                "claim": "Nadia returned the brass cipher ring to Darin for safekeeping.",
+                "weight": 2,
+                "source": [104, 105]
+            }
+        ]
+    },
+    "B08": {
+        "sceneTime": "2029-10-15 18",
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Tomas forgave 100 crowns for ending Sera's audit, reducing Darin's remaining debt to 150 crowns due October 25.",
+                "weight": 3,
+                "source": [112, 113, 114]
+            },
+            {
+                "id": "f2",
+                "claim": "A charred warning note revealed that Sera escaped the bailiffs at the south gate and vowed to sink the archive barge before the inquiry.",
+                "weight": 3,
+                "source": [117, 118]
+            },
+            {
+                "id": "f3",
+                "claim": "Darin and Nadia headed to the archive barge with oilskin satchels and decoy tubes to relocate the primary charts.",
+                "weight": 2,
+                "source": [120, 123, 125, 126]
+            }
+        ]
+    },
+    "B09": {
+        "sceneTime": null,
+        "facts": [
+            {
+                "id": "f1",
+                "claim": "Darin and Nadia hid the primary harbor charts and the brass cipher ring in the lighthouse cellar cistern and left blank decoys on the archive barge.",
+                "weight": 3,
+                "source": [127, 128, 130]
+            },
+            {
+                "id": "f2",
+                "claim": "Nadia gave Darin a duplicate archive key and restored their closeness after he kept his word.",
+                "weight": 3,
+                "source": [132, 133, 134]
+            },
+            {
+                "id": "f3",
+                "claim": "Sera remained at large while Darin and Nadia kept watch from the lighthouse cellar for her next move.",
+                "weight": 3,
+                "source": [137, 140, 141, 142]
+            }
+        ]
+    }
+}

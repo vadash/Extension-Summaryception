@@ -9,6 +9,7 @@ import { estimateTextTokens } from '../../src/core/token-count.js';
 import { formatCompactAnchor } from '../../src/core/snippet-metadata.js';
 
 export const local = fileURLToPath(new URL('./local/', import.meta.url));
+export const synthetic = fileURLToPath(new URL('./fixtures/synthetic/', import.meta.url));
 export function safe(id) {
     if (!/^[a-z0-9][a-z0-9_-]*$/i.test(id ?? '')) throw new Error('Expected a run or dataset ID');
     return id;
@@ -18,6 +19,28 @@ export async function readJson(path) {
         return JSON.parse(await readFile(path, 'utf8'));
     } catch (e) {
         if (e instanceof SyntaxError) throw new Error('Invalid local JSON');
+        throw e;
+    }
+}
+export async function resolveDataset(dataset) {
+    const id = safe(dataset);
+    let datasets = {};
+    try {
+        datasets = await readJson(join(local, 'datasets.json'));
+    } catch (e) {
+        if (e.code !== 'ENOENT') throw e;
+    }
+    if (datasets[id]) {
+        return { ...datasets[id], golden: join(local, `${id}.golden.json`) };
+    }
+    const chat = join(synthetic, `${id}.jsonl`);
+    const golden = join(synthetic, `${id}.golden.json`);
+    const fallbackEnv = Object.values(datasets).find((entry) => entry?.env)?.env;
+    try {
+        await readFile(chat, 'utf8');
+        return { chat, golden, env: fallbackEnv };
+    } catch (e) {
+        if (e.code === 'ENOENT') return null;
         throw e;
     }
 }

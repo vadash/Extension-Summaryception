@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { loadBatches } from './fixtures.js';
 import { parseMessages, parseResponse } from './provider.js';
+import { readJson, resolveDataset } from './runner.js';
 import { ablations, prepare, screen } from './variants.js';
 import { defaultSettings } from '../../src/foundation/constants.js';
 import { score } from './scoring.js';
@@ -85,6 +86,27 @@ for (const promotion of [false, true]) {
         }
     });
 }
+
+test('built-in synthetic multi-genre fixture resolves 9 eight-turn batches matching its golden indices', async () => {
+    const data = await resolveDataset('multi-genre');
+    assert.ok(data?.chat && data?.golden);
+    const { player, batches } = await loadBatches(data.chat, { mode: 'clean', turns: 8 });
+    const golden = await readJson(data.golden);
+    assert.equal(player, 'Darin');
+    assert.equal(batches.length, 9);
+    for (const batch of batches) {
+        const entry = golden[batch.id];
+        assert.ok(entry?.facts?.length >= 3, batch.id);
+        for (const fact of entry.facts) {
+            for (const index of fact.source) {
+                assert.ok(
+                    index >= batch.start && index <= batch.end,
+                    `${batch.id} ${fact.id} source ${index} outside [${batch.start}, ${batch.end}]`,
+                );
+            }
+        }
+    }
+});
 
 test('follow-up variants S1, N0, and M1 isolate single variables against live production A0', async () => {
     globalThis.SillyTavern = { getContext: () => ({ name1: 'Ira' }) };
