@@ -466,6 +466,59 @@ describe('RequestRunner.run', () => {
             expect(calls[0][0].settings).toBe(settings);
             expect(calls[1][0].settings.connectionProfileId).toBe('backup');
         });
+
+        it('fails over to fallback after one primary retry on repeated refusal without poisoning primary health', async () => {
+            const settings = makeSummarySettings({
+                fallbackConnectionSource: 'profile',
+                fallbackConnectionProfileId: 'backup',
+            });
+            const runner = new RequestRunner();
+            connectionMocks.sendSummarizerRequest
+                .mockResolvedValueOnce('<declined>Adult content</declined>')
+                .mockResolvedValueOnce('<declined>Still unable</declined>')
+                .mockResolvedValueOnce(VALID_SUMMARY);
+
+            const first = await runner.run(makeRequest({ settings }));
+
+            expect(first.status).toBe('completed');
+            expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(3);
+            const calls = connectionMocks.sendSummarizerRequest.mock.calls;
+            expect(calls[0][0].settings).toBe(settings);
+            expect(calls[1][0].settings).toBe(settings);
+            expect(calls[2][0].settings.connectionProfileId).toBe('backup');
+
+            // Subsequent non-refusal calls still grant primary its full retry budget
+            // because content refusal on one passage does not mark the route unhealthy.
+            connectionMocks.sendSummarizerRequest
+                .mockReset()
+                .mockResolvedValueOnce('location: dock')
+                .mockResolvedValueOnce('location: dock')
+                .mockResolvedValueOnce(VALID_SUMMARY);
+
+            const second = await runner.run(makeRequest({ settings }));
+
+            expect(second.status).toBe('completed');
+            expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(3);
+            expect(
+                connectionMocks.sendSummarizerRequest.mock.calls.every(
+                    ([call]) => call.settings === settings,
+                ),
+            ).toBe(true);
+        });
+
+        it('keeps the full retry budget on refusal when no fallback route is configured', async () => {
+            connectionMocks.sendSummarizerRequest.mockResolvedValue(
+                '<declined>Adult content</declined>',
+            );
+
+            const { outcome } = runRequest();
+            const result = await outcome;
+
+            expect(result).toEqual({ status: 'failed', attempts: RETRY_CONFIG.maxRetries + 1 });
+            expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(
+                RETRY_CONFIG.maxRetries + 1,
+            );
+        });
     });
 
     describe('notify events', () => {

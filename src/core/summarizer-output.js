@@ -128,7 +128,7 @@ function applyChineseOutputPolicy(cleanedResult, profile) {
  * passage-shape checks) and the minimum-output rule for substantial sources.
  * @param {string} text - Cleaned summarizer output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
- * @returns {{ valid: true, error: null } | { valid: false, error: Error & { retryable?: boolean }, tooShort: boolean }}
+ * @returns {{ valid: true, error: null } | { valid: false, error: Error & { retryable?: boolean }, tooShort: boolean, refusal: boolean }}
  */
 function validateSummarizerOutputIntegrity(text, profile) {
     const output = String(text || '').trim();
@@ -137,18 +137,18 @@ function validateSummarizerOutputIntegrity(text, profile) {
     // said it declined, and the reason is the diagnosis.
     const declined = declinedRejection(output);
     if (declined) {
-        return rejectIntegrity(declined);
+        return rejectIntegrity(declined, { refusal: true });
     }
 
     const policyRejection = compressionPolicyRejection(output, profile);
     if (policyRejection) {
-        return rejectIntegrity(policyRejection);
+        return rejectIntegrity(policyRejection.reason, { refusal: policyRejection.refusal });
     }
 
     const sourceTokens = getSourceTokenCount(profile?.provenance);
     const tooShort = tooShortRejection(output, sourceTokens);
     if (tooShort) {
-        return rejectIntegrity(tooShort, true);
+        return rejectIntegrity(tooShort, { tooShort: true });
     }
 
     return { valid: true, error: null };
@@ -202,12 +202,13 @@ function structuralContractRejection(output, policy) {
  * and the passage-shape signal for the layer0 family on a substantial source.
  * @param {string} output - Cleaned summarizer output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
+ * @returns {{ reason: string, refusal: boolean } | null}
  */
 function compressionPolicyRejection(output, profile) {
     const policy = profile?.policy;
     const structuralError = structuralContractRejection(output, policy);
     if (structuralError) {
-        return structuralError;
+        return { reason: structuralError, refusal: false };
     }
 
     // The lexical net runs for every compression call, Layer 0 family and
@@ -216,14 +217,17 @@ function compressionPolicyRejection(output, profile) {
     if (policy?.compression) {
         const refusalKind = findRefusalPattern(narrativeBodyOf(output));
         if (refusalKind) {
-            return `refusal pattern (${refusalKind}) in narrative body`;
+            return { reason: `refusal pattern (${refusalKind}) in narrative body`, refusal: true };
         }
     }
 
     if (policy?.sizeGuard) {
-        return findPassageShapeRejection(output, profile);
+        const shapeRejection = findPassageShapeRejection(output, profile);
+        if (shapeRejection) {
+            return { reason: shapeRejection, refusal: true };
+        }
     }
-    return '';
+    return null;
 }
 
 /**
@@ -315,14 +319,14 @@ function getApproximateOutputStats(text) {
 
 /**
  * @param {string} reason
- * @param {boolean} [tooShort]
+ * @param {{ tooShort?: boolean, refusal?: boolean }} [flags]
  */
-function rejectIntegrity(reason, tooShort = false) {
+function rejectIntegrity(reason, { tooShort = false, refusal = false } = {}) {
     const error = /** @type {Error & { retryable?: boolean }} */ (
         new Error(`Summarizer response failed integrity validation: ${reason}`)
     );
     error.retryable = true;
-    return { valid: /** @type {const} */ (false), error, tooShort };
+    return { valid: /** @type {const} */ (false), error, tooShort, refusal };
 }
 
 // ─── Response Processing ──────────────────────────────────────────────
@@ -331,7 +335,7 @@ function rejectIntegrity(reason, tooShort = false) {
  * @param {string} rawResult - Raw provider output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
  * @param {import('./notify.js').NotifyAdapter} [notify] - Notify adapter for the language-mix rejection; defaults to the silent adapter
- * @returns {Promise<{ status: 'success', text: string, error: null, repairFeedback: '' } | { status: 'empty' | 'cn-rejected' | 'integrity-rejected' | 'size-rejected', text: string, error: Error & { retryable?: boolean }, repairFeedback: string, oversizedNarrative?: string }>} Rejected attempts keep the cleaned LLM output in `text` for the attempt log; only `empty` has none.
+ * @returns {Promise<{ status: 'success', text: string, error: null, repairFeedback: '' } | { status: 'empty' | 'cn-rejected' | 'integrity-rejected' | 'size-rejected', text: string, error: Error & { retryable?: boolean }, repairFeedback: string, oversizedNarrative?: string, refusal?: boolean }>} Rejected attempts keep the cleaned LLM output in `text` for the attempt log; only `empty` has none.
  */
 export async function processSummarizerResponse(rawResult, profile, notify = silentAdapter) {
     const cleanedResult = cleanSummarizerOutput((rawResult || '').trim(), profile?.policy);
@@ -366,6 +370,7 @@ export async function processSummarizerResponse(rawResult, profile, notify = sil
             status: 'integrity-rejected',
             text: chinesePolicyResult.text,
             error: integrityResult.error,
+            refusal: integrityResult.refusal,
             repairFeedback: integrityResult.tooShort
                 ? `repair: restore omitted changes, causes and open obligations from the passage.\n${contract}`
                 : contract,

@@ -46,6 +46,7 @@ import {
  * @property {string} [reason] - `rejected` only: the Output Hygiene rejection status.
  * @property {string} [repairFeedback] - `rejected` only: feedback for the repair prompt.
  * @property {string} [oversizedNarrative] - Only an over-budget draft should tighten the next sentence cap.
+ * @property {boolean} [refusal] - `rejected` only: true when the Refusal Guard classified the output as a refusal.
  */
 
 /**
@@ -54,10 +55,13 @@ import {
  *
  * @typedef {object} HopAdvance
  * @property {true} advance - Marks the settlement as an advance signal.
- * @property {'hard-failover' | 'primary-probe-failed' | 'retries-exhausted'} reason - The `getRetryStopReason` verdict that ended the hop.
+ * @property {'hard-failover' | 'refusal-failover' | 'primary-probe-failed' | 'retries-exhausted'} reason - The `getRetryStopReason` verdict that ended the hop.
  * @property {Error} error - The terminal attempt's error.
  * @property {number} attempts - Attempts started in this hop.
  */
+
+/** When a fallback route exists, allow at most one primary retry after a refusal before failing over. */
+const REFUSAL_PRIMARY_MAX_RETRIES = 1;
 
 /**
  * Retryable exhaustion is the only advance reason that marks the health
@@ -85,12 +89,14 @@ function logPrimaryProbe(healthBucket, maxRetries) {
  * @param {ExtensionSettings} connection - The fallback route's connection
  */
 function logFallbackRoute(lastAdvance, connection) {
+    const reasonText =
+        lastAdvance.reason === 'hard-failover'
+            ? ' (hard network failure)'
+            : lastAdvance.reason === 'refusal-failover'
+              ? ' after repeated refusals'
+              : ' after retryable errors';
     info(
-        `Primary summarizer failed${
-            lastAdvance.reason === 'hard-failover'
-                ? ' (hard network failure)'
-                : ' after retryable errors'
-        }; trying fallback ` + `(${connection.connectionSource}).`,
+        `Primary summarizer failed${reasonText}; trying fallback (${connection.connectionSource}).`,
     );
 }
 
@@ -158,6 +164,7 @@ export class RequestRunner {
                     route,
                     routeLabel,
                     maxRetries,
+                    hasFallback: index < routes.length - 1,
                     priorAttempts: attempts,
                 });
 
@@ -212,6 +219,7 @@ export class RequestRunner {
  * @param {import('./call-profile.js').CallProfileRoute} p.route - Resolved connection and timeout for this hop
  * @param {string} p.routeLabel - Route label for structured logs
  * @param {number} p.maxRetries - Retry budget for this hop
+ * @param {boolean} p.hasFallback - Whether another route follows this hop
  * @param {number} p.priorAttempts - Attempts already spent in earlier hops
  * @returns {Promise<import('./summarizer-engine.js').RunOutcome | HopAdvance>}
  */
@@ -226,6 +234,7 @@ async function runHop({
     route,
     routeLabel,
     maxRetries,
+    hasFallback,
     priorAttempts,
 }) {
     /** @type {Error} */
@@ -275,11 +284,12 @@ async function runHop({
 
         const settled = settleHopStop({
             stopReason: getRetryStopReason(
-                /** @type {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean }} */ (
+                /** @type {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean, refusal?: boolean }} */ (
                     attemptResult
                 ),
                 attempt,
                 maxRetries,
+                hasFallback,
             ),
             lastError,
             attempts,
@@ -349,6 +359,8 @@ function settleHopStop({ stopReason, lastError, attempts, priorAttempts, maxRetr
     }
     if (stopReason === 'hard-failover') {
         trace('  HARD NETWORK FAILURE, SKIPPING RETRIES FOR THIS ROUTE');
+    } else if (stopReason === 'refusal-failover') {
+        debug('Repeated refusal on primary route; failing over to fallback.');
     } else if (stopReason === 'non-retryable') {
         trace('  ERROR IS NON-RETRYABLE, BREAKING');
         return failSummarization(
@@ -633,6 +645,7 @@ async function sendAttempt({
         text: processed.text,
         repairFeedback: processed.repairFeedback,
         oversizedNarrative: processed.oversizedNarrative,
+        refusal: Boolean(processed.refusal),
         error: processed.error,
     };
 }
@@ -854,12 +867,13 @@ function shouldSkipRetryBackoff(attemptResult) {
 }
 
 /**
- * @param {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean }} attemptResult - Attempt result
+ * @param {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean, refusal?: boolean }} attemptResult - Attempt result
  * @param {number} attempt - Zero-based attempt index
  * @param {number} maxRetries - Maximum retry count for this route
- * @returns {'' | 'hard-failover' | 'non-retryable' | 'primary-probe-failed' | 'retries-exhausted'}
+ * @param {boolean} [hasFallback] - True when another route follows this hop
+ * @returns {'' | 'hard-failover' | 'refusal-failover' | 'non-retryable' | 'primary-probe-failed' | 'retries-exhausted'}
  */
-export function getRetryStopReason(attemptResult, attempt, maxRetries) {
+export function getRetryStopReason(attemptResult, attempt, maxRetries, hasFallback = false) {
     if (attemptResult.status === 'hard-failover') {
         return 'hard-failover';
     }
@@ -868,6 +882,14 @@ export function getRetryStopReason(attemptResult, attempt, maxRetries) {
     }
     if (attemptResult.status === 'failed' && !attemptResult.retryable) {
         return 'non-retryable';
+    }
+    if (
+        hasFallback &&
+        attemptResult.status === 'rejected' &&
+        attemptResult.refusal &&
+        attempt >= Math.min(maxRetries, REFUSAL_PRIMARY_MAX_RETRIES)
+    ) {
+        return 'refusal-failover';
     }
     if (attempt >= maxRetries) {
         return maxRetries === 0 ? 'primary-probe-failed' : 'retries-exhausted';
