@@ -1,6 +1,35 @@
 # Summary evaluation — handoff
 
-**The results in §§1–15 predate the current defaults. §§16–17 are follow-up results.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs.
+**The results in §§1–15 predate the current defaults. §§16–18+ are follow-up results.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs.
+
+## 18. Slice 1 prompt/retry fixes (`prod-check-2`) & GLM refusal replay — completed
+
+Commit `f6cd705` shipped four prompt/retry fixes: in-place `limits:` cap replacement on L0 retries (`replaceRecallNarrativeCap`), direct `<narrative>` execution trigger (`EXECUTION_TRIGGER_L0`), mirrored `<in>`/`<out>` examples including a second L0 clock-omission example and a multi-thread promotion example, and removal of dead payload fragments (`<budget>`, unnumbered `passage range:`) plus L0 `"Resolve you to <player>"` leakage in promotion.
+
+`prod-check-2` ran updated live `A0` across all 12 clean `slop` windows on Qwen (thinking off, 280 target, empty prior, `--retries 1`; transient router `network` drops on `B03/B06/B11` cleared and resumed). Blind Qwen judge graded all 12 final outputs (0 unscored).
+
+| Run / Variant                    | First pass /12 | Accepted /12 | Usable recall % | Critical % | Other 8 usable % | Other 8 critical % | Flags (all / O8) | Exact hour | Stored est | Output / accepted |
+| -------------------------------- | -------------: | -----------: | --------------: | ---------: | ---------------: | -----------------: | ---------------: | ---------: | ---------: | ----------------: |
+| `prod-check-1` H0                |             11 |           12 |            64.0 |       33.3 |             67.4 |               41.7 |          2/1 · — |       9/11 |        330 |               363 |
+| `prod-check-1` A0 (pre-fix)      |             10 |           11 |            60.2 |       44.4 |             64.8 |               58.3 |          1/1 · — |       8/10 |        312 |               802 |
+| `prod-check-1` A2                |             11 |           12 |            69.9 |       50.0 |             68.3 |               54.2 |          1/2 · — |       8/11 |        305 |               332 |
+| **`prod-check-2` A0 (post-fix)** |         **11** |       **12** |        **71.9** |   **47.2** |         **73.9** |           **54.2** |    **2/1 · 0/1** |   **9/11** |    **329** |           **340** |
+
+- **Reliability & cost:** `prod-check-2` accepted `12/12` with `0` size rejections (`B08` passed first try) and `0` non-envelope runaways (`B03` passed first try; `B04` recovered on retry 1), cutting output/accepted from `802` to `340`.
+- **Clocks:** `9/11` known clocks exact (`85.7%` on `Other 8`) and `B05` cleanly omitted (`null`). On `B04` (weekday + hour with no year/month in empty-prior mode), `A0` still inferred `2031-04-11 13 Fri` from Example 1's `April 8, 2031` + `Friday`; in rolling/live chat `<prior>` anchors carry the calendar date.
+
+**GLM refusal replay (`glm-refusal-live-off`, `glm-refusal-live-high`)** ran `H0,A0` (thinking disabled) and `H9,A9` (adaptive high) on `B02,B06,B07,B11,B12,B04` (`--route z1 --concurrency 2 --retries 1`):
+
+| Run / Variant                  | First pass /6 | Accepted /6 | Attempts | Stored est | Output / accepted | Failures                                         |
+| ------------------------------ | ------------: | ----------: | -------: | ---------: | ----------------: | ------------------------------------------------ |
+| `glm-refusal-live-off` H0      |             6 |           6 |        6 |        297 |               309 | none                                             |
+| `glm-refusal-live-off` A0      |             5 |           5 |        7 |        281 |               323 | `B02` declined ×2                                |
+| `glm-refusal-live-high` H9     |             4 |           4 |        8 |        315 |              6301 | `B02` integrity→refusal; `B12` refusal→integrity |
+| **`glm-refusal-live-high` A9** |         **6** |       **6** |    **6** |    **285** |          **3550** | **none**                                         |
+
+- **Result:** Removing `RECALL_COMPLIANCE` did **not** regress GLM high-effort refusals—live `A9` passed `6/6` on first attempt (including `B02` and `B12`, both failed by `H9`) at nearly half the completion cost (`3550` vs `6301`). On disabled effort, `A0` passed `5/6` first try, declining only `B02` (where `H0` passed); follow-up `N0` tests neutral fiction framing without `"not a jailbreak"` wording.
+
+**Upstream contradiction audit (`retention280`, `retention420`):** Cross-referencing all `14` judge-flagged L1 `-1` contradictions against upstream `full` L0 grades showed `14/14` scored `1` or `2` at L0 (zero upstream `-1`/`0`), concentrated in `L1M2` (`9/14`). None were inherited L0 errors—they emerged during L1 compression (supporting testing higher L1/L2 sentence caps `M1` next).
 
 ## 17. Live production Layer 0 benchmark (`H0,A0,A2`) & refusal adjudication — completed
 

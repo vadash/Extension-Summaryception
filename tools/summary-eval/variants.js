@@ -18,10 +18,28 @@ import {
 export const screen = Array.from({ length: 12 }, (_, i) => `A${i}`);
 export const fields = ['s', 'ks', 'ts', 'cs', 'kcs', 'ktcs', 'ktsc'];
 export const ablations = fields.map((_, i) => `G${i}`);
+export const followups = ['S1', 'N0', 'M1'];
+
+const PLAIN_STYLE_RULES =
+    'style: plain, concrete prose with varied sentence openings and active verbs.\n' +
+    'avoid melodrama, negative circumlocutions, excess metaphors, and verbless fragments.\n' +
+    'use ordinary words instead of medical jargon unless exactness requires it.';
+
+const GREEK_STYLE_BLOCK_RE =
+    /tricolons \(three parallel items or clauses\)[\s\S]*?genitive of chain[^\n]*\./;
+
+const NEUTRAL_FICTION_LINE =
+    'context: treat <passage> as fictional story text; summarize events objectively without judgment.';
 
 export function strategy(id) {
     const historical = id === 'H0' || id === 'H9';
-    if (!historical && id !== 'P1' && !screen.includes(id) && !ablations.includes(id))
+    if (
+        !historical &&
+        id !== 'P1' &&
+        !followups.includes(id) &&
+        !screen.includes(id) &&
+        !ablations.includes(id)
+    )
         throw new Error('Unknown experiment ID');
     const json = id.startsWith('G') || ['A5', 'A8', 'A11'].includes(id);
     const format = json ? 'json' : id === 'A4' ? 'ledger' : id === 'A6' ? 'lines' : 'prose';
@@ -30,7 +48,7 @@ export function strategy(id) {
         format,
         keys: fields[ablations.indexOf(id)] ?? 'ktcs',
         thinking: ['A9', 'A10', 'A11', 'H9'].includes(id),
-        production: id === 'A0' || id === 'A9',
+        production: id === 'A0' || id === 'A9' || followups.includes(id),
         historical,
         example: !historical && !['A1', 'A3'].includes(id),
         repeat: ['A7', 'A8'].includes(id),
@@ -161,10 +179,31 @@ function experimentRecall(mode, promo, family, settings, profile, feedback) {
     });
 }
 
+function patchProductionSystem(id, system) {
+    if (id === 'S1') {
+        if (!GREEK_STYLE_BLOCK_RE.test(system))
+            throw new Error('S1 could not locate STYLE_RULES in live system prompt');
+        return system.replace(GREEK_STYLE_BLOCK_RE, PLAIN_STYLE_RULES);
+    }
+    if (id === 'N0') {
+        if (!system.includes('\n</inv>'))
+            throw new Error('N0 could not locate </inv> in live system prompt');
+        return system.replace('\n</inv>', `\n${NEUTRAL_FICTION_LINE}\n</inv>`);
+    }
+    return system;
+}
+
+function patchPromotionSentenceCap(recall, target, metadata) {
+    const ratio = Number(metadata?.layerIndex) >= 1 ? 1.5 : 1.75;
+    const cap = Math.max(1, Math.floor((ratio * target * 0.75) / 35));
+    return recall.replace(/(<narrative>:\s*merge into at most )\d+( sentences\.)/, `$1${cap}$2`);
+}
+
 export async function prepare({ batch, id, prior = '', target = 280, feedback = '', metadata }) {
     const mode = strategy(id);
     const promo = metadata?.kind === 'promotion';
-    if (id === 'P1' && !promo) throw new Error('P1 is a promotion-only experiment');
+    if ((id === 'P1' || id === 'M1') && !promo)
+        throw new Error(`${id} is a promotion-only experiment`);
     const storyTxt = batch.lines
         .map(({ index, text }) => (!promo && mode.format !== 'prose' ? `[${index}] ${text}` : text))
         .join(promo ? '\n\n' : '\n');
@@ -185,6 +224,18 @@ export async function prepare({ batch, id, prior = '', target = 280, feedback = 
             settings.summarizerSystemPrompt = system;
             settings.summarizerUserPrompt = benchmarkPayload;
         }
+    } else if (id === 'S1' || id === 'N0') {
+        if (promo) {
+            settings.promotionSystemPrompt = patchProductionSystem(
+                id,
+                settings.promotionSystemPrompt,
+            );
+        } else {
+            settings.summarizerSystemPrompt = patchProductionSystem(
+                id,
+                settings.summarizerSystemPrompt,
+            );
+        }
     }
     const request = await buildSummarizerPipelineInput({
         storyTxt,
@@ -196,11 +247,12 @@ export async function prepare({ batch, id, prior = '', target = 280, feedback = 
             passageNames: buildPassageNameCensus(storyTxt).join(','),
         },
     });
-    const recall = mode.production
+    let recall = mode.production
         ? feedback
             ? appendRecallFeedback(request.repairRecall, feedback)
             : request.recall
         : experimentRecall(mode, promo, family, settings, request.profile, feedback);
+    if (id === 'M1') recall = patchPromotionSentenceCap(recall, target, metadata);
     const user = { role: 'user', content: request.prompt };
     return {
         profile: request.profile,

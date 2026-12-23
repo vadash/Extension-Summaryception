@@ -85,8 +85,9 @@ async function main() {
         ];
     if (!variants || new Set(variants).size !== variants.length)
         throw new Error('Unknown suite or duplicate variants');
-    if (variants.includes('P1') || args.fallback === 'P1')
-        throw new Error('Use P1 only with --suite recursive --merge P1');
+    for (const promoOnly of ['P1', 'M1'])
+        if (variants.includes(promoOnly) || args.fallback === promoOnly)
+            throw new Error(`Use ${promoOnly} only with --suite recursive --merge ${promoOnly}`);
     variants.forEach(strategy);
     if (args.fallback) strategy(args.fallback);
     const requested = args.batches ?? (suite === 'smoke' ? 'B01' : 'B01,B04,B06,B09');

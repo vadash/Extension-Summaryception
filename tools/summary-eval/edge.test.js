@@ -86,6 +86,36 @@ for (const promotion of [false, true]) {
     });
 }
 
+test('follow-up variants S1, N0, and M1 isolate single variables against live production A0', async () => {
+    globalThis.SillyTavern = { getContext: () => ({ name1: 'Ira' }) };
+    const base = await prepare({ id: 'A0', batch });
+    const s1 = await prepare({ id: 'S1', batch });
+    assert.deepEqual(s1.messages.slice(1), base.messages.slice(1));
+    assert.doesNotMatch(s1.messages[0].content, /tricolons|apophasis|litotes/);
+    assert.match(s1.messages[0].content, /plain, concrete prose/);
+    assert.match(s1.messages[0].content, /<example>/);
+
+    const n0 = await prepare({ id: 'N0', batch });
+    assert.deepEqual(n0.messages.slice(1), base.messages.slice(1));
+    assert.match(n0.messages[0].content, /fictional story text/);
+
+    await assert.rejects(prepare({ id: 'M1', batch }), /promotion/i);
+    const l1 = await prepare({
+        id: 'M1',
+        batch,
+        target: 280,
+        metadata: { kind: 'promotion', layerIndex: 0 },
+    });
+    const l2 = await prepare({
+        id: 'M1',
+        batch,
+        target: 280,
+        metadata: { kind: 'promotion', layerIndex: 1 },
+    });
+    assert.match(l1.messages[2].content, /merge into at most 10 sentences/);
+    assert.match(l2.messages[2].content, /merge into at most 9 sentences/);
+});
+
 test('the retention experiment changes only promotion instructions, independently of the budget', async () => {
     globalThis.SillyTavern = { getContext: () => ({ name1: 'Ira' }) };
     await assert.rejects(prepare({ id: 'P1', batch }), /promotion/i);
