@@ -1,0 +1,113 @@
+import { parseArgs } from 'node:util';
+import { judge } from './judge.js';
+import { join } from 'node:path';
+import { loadBatches } from './fixtures.js';
+import { loadPool } from './provider.js';
+import { ablations, screen, strategy } from './variants.js';
+import { local, readJson, readRun, runner, runWindows, safe } from './runner.js';
+import { report, score } from './scoring.js';
+import { estimateTextTokens } from '../../src/core/token-count.js';
+
+const strings =
+    'dataset chat env model suite variant batches turns target mode run runs concurrency repeats retries fallback timeout prior'.split(
+        ' ',
+    );
+const { values: args, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+        ...Object.fromEntries(strings.map((s) => [s, { type: 'string' }])),
+        rolling: { type: 'boolean' },
+    },
+});
+const [command] = positionals;
+function number(key, def, min = 1, max = Number.MAX_SAFE_INTEGER) {
+    const n = Number(args[key] ?? def);
+    if (!Number.isSafeInteger(n) || n < min || n > max) throw new Error(`Invalid --${key}`);
+    return n;
+}
+async function main() {
+    if (command === 'judge' || command === 'grades') {
+        return judge({
+            runs: (args.runs ?? args.run ?? '').split(',').map(safe),
+            concurrency: number('concurrency', 4, 1, 8),
+            model: args.model,
+            offline: command === 'grades',
+        });
+    }
+    if (command === 'score' || command === 'compare') {
+        const all = [];
+        for (const id of (args.runs ?? args.run ?? '').split(','))
+            for (const r of await readRun(id)) {
+                if (command === 'score') r.score = await score(r);
+                all.push(r);
+            }
+        return report(all);
+    }
+    if (!['inspect', 'run'].includes(command))
+        throw new Error('Use inspect, run, score or compare');
+    const dataset = safe(args.dataset ?? 'external');
+    const config = args.chat ? {} : (await readJson(join(local, 'datasets.json')))[dataset];
+    if (!config) throw new Error('Unknown dataset');
+    const mode = args.mode ?? 'clean',
+        turns = number('turns', 8);
+    const { player, batches } = await loadBatches(args.chat ?? config.chat, { mode, turns });
+    if (command === 'inspect') {
+        return console.table(
+            batches.map(({ id, start, end, assistants, lines }) => {
+                const text = lines.map((l) => l.text).join('\n');
+                return {
+                    id,
+                    start,
+                    end,
+                    assistants,
+                    messages: lines.length,
+                    estimate: estimateTextTokens(text),
+                    tags: text.match(/<\/?[a-z][^>]*>/gi)?.length ?? 0,
+                    clocks: text.match(/\b\d{1,2}:\d{2}\b/g)?.length ?? 0,
+                };
+            }),
+        );
+    }
+    const suite = args.suite ?? 'smoke';
+    const variants =
+        args.variant?.split(',') ??
+        { smoke: ['A0', 'A5'], ablation: screen, fields: ablations }[suite];
+    if (!variants || new Set(variants).size !== variants.length)
+        throw new Error('Unknown suite or duplicate variants');
+    variants.forEach(strategy);
+    if (args.fallback) strategy(args.fallback);
+    const requested = args.batches ?? (suite === 'smoke' ? 'B01' : 'B01,B04,B06,B09');
+    const selected =
+        requested === 'all'
+            ? batches
+            : requested.split(',').map((id) => batches.find((b) => b.id === id));
+    if (selected.includes(undefined) || new Set(selected).size !== selected.length)
+        throw new Error('Missing or duplicate batch');
+    const target = number('target', 280, 80, 700);
+    const run = safe(args.run);
+    const pool = await loadPool(args.env ?? config.env, args.model);
+    const session = await runner({
+        pool,
+        run,
+        dataset,
+        mode,
+        turns,
+        target,
+        player,
+        lastIndex: batches.at(-1).end,
+        timeout: number('timeout', 240) * 1000,
+    });
+    const frozen = args.prior ? await readJson(args.prior) : {};
+    await runWindows(session, {
+        variants,
+        batches: selected,
+        frozen,
+        rolling: args.rolling,
+        concurrency: number('concurrency', 4, 1, 8),
+        repeats: number('repeats', 1),
+        retries: number('retries', 0, 0, 4),
+        fallback: args.fallback,
+    });
+    report(session.results);
+}
+await main();

@@ -17,3 +17,9 @@ Plan: `docs/experiment_part_2.md`, reference `docs/experiments_part_1.md`. Tool-
 ## 3. Transport — verified
 
 `local/datasets.json` maps `slop` to external chat and env paths. `provider.js` loads only the selected model (first by default), sends SSE, records content, finish, timing, provider usage and reasoning counts, never raw reasoning or credentials. 19 Qwen4 35B A3B entries, 32k input, 8k output. Two arithmetic probes returned the correct answer: 0 vs 10 reasoning tokens off vs low. Synthetic length and interrupted stream cases detected. Next: prompt variants, private replay and scoring, live waves.
+
+## 4. Wave 1 — captured
+
+Root command prefix below: `node tools/summary-eval/cli.js`. `inspect --dataset slop` then `run --dataset slop --run screen --suite ablation --concurrency 6`. All 48 first attempts passed the harness gates (no retries, empty frozen prior, production default 280 target). 0 detected refusals. A0 baseline off 340 generated tokens vs A9 low 1,884; A10 low peaked at 122.5 s on one call. Usage billed by provider; stored token counts and size checks are production fallback estimates without ST. The target is not a hard ceiling. No conclusion about quality from format. `score --run screen` replays validation offline, `compare --runs screen,fields` reads original scores. Same run and inputs reuses each saved attempt, mismatched fingerprints stop; choose new run IDs for changes. Private `local/runs/<id>/` contains inputs and outputs; delete only deliberately.
+
+`judge --run screen --concurrency 6` uses the same model with low thinking, blind to variant, source + frozen reference facts + candidate; `grades --run screen` reuses cached judgments offline. 2 full, 1 partial, 0 absent, -1 contradiction, capped at zero for credit. Judge failures excluded, not model failures. Judge signals are not human ground truth. Next: field ablation, equal-span budgets, recursion, reliability and synthesis.
