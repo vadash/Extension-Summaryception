@@ -25,6 +25,7 @@ import {
     buildLayer0RetryTighteningLine,
     buildRepairDiagnostics,
     buildStructuralRepairFeedback,
+    countSentences,
     formatRepairDiagnostics,
     resolveL0RetryBaseCap,
     resolveLayer0RetryCap,
@@ -1064,6 +1065,19 @@ describe('repair-diagnostics', () => {
             ],
         });
     }
+
+    describe('countSentences', () => {
+        it.each([
+            ['empty text', '', 0],
+            ['single plain sentence', 'Mira kept the key.', 1],
+            ['honorific and place abbreviations', 'Mr. Smith met Dr. Vance at St. Jude.', 1],
+            ['middle initials', 'J. R. Vance signed the pact. He left at dawn.', 2],
+            ['mid-sentence ellipsis', 'He hesitated... then unlocked the gate. She followed.', 2],
+            ['quoted sentence boundary', 'She warned, "Do not move." He dropped the knife.', 2],
+        ])('counts %s accurately', (_label, text, expected) => {
+            expect(countSentences(text)).toBe(expected);
+        });
+    });
 
     describe('buildStructuralRepairFeedback', () => {
         it('returns "" when violations is missing or not an array', () => {

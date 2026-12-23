@@ -166,9 +166,22 @@ export function resolveL0RetryBaseCap(profile) {
     return computeSentenceCap('l0', policy.sizeGuard.target);
 }
 
+const NON_TERMINAL_ABBREV_RE =
+    /\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|Lt|Capt|Sgt|Gen|Col|Rev|vs|etc|e\.g|i\.e)\./gi;
+const SINGLE_INITIAL_RE = /\b[A-Z]\.(?=\s+[A-Z])/g;
+const ELLIPSIS_RE = /\.{2,}/g;
+const SENTENCE_BOUNDARY_RE = /[.!?]+["'”’)\]]*\s+/;
+
 export function countSentences(text) {
     const trimmed = String(text || '').trim();
-    return trimmed ? trimmed.split(/[.!?]+\s+/).filter(Boolean).length : 0;
+    if (!trimmed) {
+        return 0;
+    }
+    const normalized = trimmed
+        .replace(ELLIPSIS_RE, '')
+        .replace(NON_TERMINAL_ABBREV_RE, (match) => match.slice(0, -1))
+        .replace(SINGLE_INITIAL_RE, (match) => match.slice(0, -1));
+    return normalized.split(SENTENCE_BOUNDARY_RE).filter(Boolean).length;
 }
 
 function normalizeCount(value) {
