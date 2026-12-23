@@ -3,7 +3,7 @@ import { judge } from './judge.js';
 import { fold } from './recursive.js';
 import { join } from 'node:path';
 import { loadBatches } from './fixtures.js';
-import { loadPool } from './provider.js';
+import { loadPool, loadZProxy } from './provider.js';
 import { ablations, screen, strategy } from './variants.js';
 import { local, readJson, readRun, runner, runWindows, safe } from './runner.js';
 import { report, score } from './scoring.js';
@@ -21,6 +21,7 @@ const { values: args, positionals } = parseArgs({
         span: { type: 'boolean' },
         first: { type: 'boolean' },
         source: { type: 'string' },
+        route: { type: 'string' },
         merge: { type: 'string' },
     },
 });
@@ -95,7 +96,9 @@ async function main() {
         throw new Error('Missing or duplicate batch');
     const target = number('target', 280, 80, 700);
     const run = safe(args.run);
-    const pool = await loadPool(args.env ?? config.env, args.model);
+    const pool = args.route
+        ? loadZProxy(args.route, args.model)
+        : await loadPool(args.env ?? config.env, args.model);
     const session = await runner({
         pool,
         run,
@@ -128,7 +131,7 @@ async function main() {
         batches: selected,
         frozen,
         rolling: args.rolling,
-        concurrency: number('concurrency', 4, 1, 8),
+        concurrency: args.route ? number('concurrency', 2, 1, 3) : number('concurrency', 4, 1, 8),
         repeats: number('repeats', 1),
         retries: number('retries', 0, 0, 4),
         fallback: args.fallback,

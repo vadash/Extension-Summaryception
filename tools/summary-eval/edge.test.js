@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { loadBatches } from './fixtures.js';
-import { parseResponse } from './provider.js';
+import { parseMessages, parseResponse } from './provider.js';
 import { prepare } from './variants.js';
 import { score } from './scoring.js';
 
@@ -100,4 +100,41 @@ test('a stream with partial output must not be treated as a completed summary', 
     );
     assert.equal(result.text, 'one two');
     assert.equal(result.usage.completion_tokens, 9);
+});
+
+test('Messages SSE keeps only final prose and requires a complete response', () => {
+    const events = [
+        {
+            type: 'message_start',
+            message: { usage: { input_tokens: 20, cache_read_input_tokens: 5 } },
+        },
+        { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'draft' } },
+        { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Ada' } },
+        { type: 'content_block_delta', delta: { type: 'text_delta', text: ' left.' } },
+        { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 11 } },
+    ];
+    const stream = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('');
+    assert.equal(parseMessages(stream).status, 'incomplete');
+    const result = parseMessages(stream + 'data: {"type":"message_stop"}\n\n');
+    assert.equal(result.status, 'received');
+    assert.equal(result.text, 'Ada left.');
+    assert.equal(result.reasoningChars, 5);
+    assert.deepEqual(result.usage, { prompt_tokens: 25, completion_tokens: 11 });
+});
+
+test('buffered Messages separates refusals and truncated replies from usable prose', () => {
+    const parse = (stop_reason) =>
+        parseMessages(
+            JSON.stringify({
+                type: 'message',
+                stop_reason,
+                content: [
+                    { type: 'thinking', thinking: 'draft' },
+                    { type: 'text', text: sentence },
+                ],
+            }),
+        );
+    assert.equal(parse('end_turn').text, sentence);
+    assert.equal(parse('max_tokens').status, 'truncated');
+    assert.equal(parse('refusal').status, 'filtered');
 });

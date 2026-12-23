@@ -66,8 +66,86 @@ export function parseResponse(body) {
     return { status, text, finish, usage, reasoningChars };
 }
 
+export function parseMessages(body) {
+    const json = body.trimStart().startsWith('{');
+    let text = '',
+        reasoningChars = 0,
+        finish = null,
+        complete = false;
+    const usage = {};
+    function append(block) {
+        if (block.type === 'text' || block.type === 'text_delta') text += block.text;
+        if (block.type === 'thinking' || block.type === 'thinking_delta')
+            reasoningChars += block.thinking?.length ?? 0;
+    }
+    for (const line of json ? [body] : body.split(/\r?\n/)) {
+        if (!json && !line.startsWith('data:')) continue;
+        const part = json ? line : line.slice(5).trim();
+        if (!part || part === '[DONE]') continue;
+        const event = JSON.parse(part);
+        if (event.error) return { status: 'stream-error' };
+        Object.assign(usage, event.message?.usage, event.usage);
+        if (event.type === 'message') {
+            for (const block of event.content) append(block);
+            finish = event.stop_reason;
+            complete = true;
+        } else if (event.type === 'content_block_start') append(event.content_block);
+        else if (event.type === 'content_block_delta') append(event.delta);
+        else if (event.type === 'message_delta') finish = event.delta.stop_reason;
+        else if (event.type === 'message_stop') complete = true;
+    }
+    let status = 'incomplete';
+    if (finish === 'max_tokens' || finish === 'model_context_window_exceeded') status = 'truncated';
+    else if (finish === 'refusal') status = 'filtered';
+    else if (complete && (finish === 'end_turn' || finish === 'stop_sequence'))
+        status = text.trim() ? 'received' : 'empty';
+    return {
+        status,
+        text,
+        finish,
+        reasoningChars,
+        usage: {
+            prompt_tokens:
+                usage.input_tokens == null
+                    ? null
+                    : usage.input_tokens +
+                      (usage.cache_read_input_tokens ?? 0) +
+                      (usage.cache_creation_input_tokens ?? 0),
+            completion_tokens: usage.output_tokens,
+        },
+    };
+}
+
+export function loadZProxy(route, model = 'glm-5.3-flash') {
+    if (!['z0', 'z1'].includes(route)) throw new Error('Use --route z0 or z1');
+    const { ZPROXY_URL, ZPROXY_KEY } = process.env;
+    if (!ZPROXY_URL || !ZPROXY_KEY) throw new Error('Set ZPROXY_URL and ZPROXY_KEY');
+    const stream = route === 'z1';
+    const url = ZPROXY_URL.replace(/\/+$/, '') + (stream ? '' : '/buffered') + '/v1/messages';
+    const headers = { 'x-api-key': ZPROXY_KEY, 'anthropic-version': '2023-06-01' };
+    return {
+        model,
+        provider: hash([url, 'adaptive-high']),
+        maxInput: 268000,
+        maxOutput: 32000,
+        send([system, ...messages], thinking, timeout) {
+            const options = {
+                model,
+                stream,
+                system: system.content,
+                messages,
+                max_tokens: this.maxOutput,
+                temperature: 0,
+                ...(thinking
+                    ? { thinking: { type: 'adaptive' }, output_config: { effort: 'high' } }
+                    : { thinking: { type: 'disabled' } }),
+            };
+            return post(url, headers, options, parseMessages, route, timeout);
+        },
+    };
+}
+
 async function request(entry, index, messages, thinking, maxTokens, timeout) {
-    const started = performance.now();
     let url = entry.url.replace(/\/+$/, '');
     if (!/\/chat\/completions$/i.test(url)) url += '/chat/completions';
     const options = {
@@ -79,14 +157,26 @@ async function request(entry, index, messages, thinking, maxTokens, timeout) {
         chat_template_kwargs: { ...entry.chat_template_kwargs, enable_thinking: thinking },
         ...(thinking ? { reasoning_effort: 'low' } : {}),
     };
+    return post(
+        url,
+        { Authorization: `Bearer ${entry.key}` },
+        { ...options, messages },
+        parseResponse,
+        index,
+        timeout,
+    );
+}
+
+async function post(url, headers, options, parse, index, timeout) {
+    const started = performance.now();
     let result;
     try {
         const response = await fetch(url, {
             method: 'POST',
             redirect: 'error',
             signal: AbortSignal.timeout(timeout),
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${entry.key}` },
-            body: JSON.stringify({ ...options, messages }),
+            headers: { 'Content-Type': 'application/json', ...headers },
+            body: JSON.stringify(options),
         });
         const body = await response.text();
         if (!response.ok) {
@@ -94,7 +184,7 @@ async function request(entry, index, messages, thinking, maxTokens, timeout) {
                 ? 'filtered'
                 : `http-${response.status}`;
             result = { status, http: response.status };
-        } else result = parseResponse(body);
+        } else result = parse(body);
     } catch (error) {
         result = {
             status:
