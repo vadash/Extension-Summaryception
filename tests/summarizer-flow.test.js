@@ -294,6 +294,48 @@ describe('summarizer-output', () => {
             expect(result.status).toBe('success');
         });
 
+        it.each([
+            ['unwrapped promotion prose', 'Jo chose the ridge.', 'missing <narrative> envelope'],
+            [
+                'a scene-time trailer on a promotion',
+                `<narrative>Jo chose the ridge.</narrative>\n${SCENE_TIME_LINE}`,
+                'unexpected trailer after </narrative>',
+            ],
+            [
+                'trailing prose on a promotion',
+                '<narrative>Jo chose the ridge.</narrative>\nExtra notes.',
+                'prose after </narrative>',
+            ],
+            [
+                'a duplicate close tag on a promotion',
+                '<narrative>Jo chose the ridge.</narrative>\n</narrative>',
+                'duplicate </narrative>',
+            ],
+            ['an empty promotion body', '<narrative></narrative>', 'empty <narrative> body'],
+        ])('rejects %s with promotion contract feedback', async (_label, raw, message) => {
+            const result = await processRaw(raw, {}, undefined, {
+                kind: 'promotion',
+                layerIndex: 0,
+            });
+
+            expect(result.status).toBe('integrity-rejected');
+            expect(result.error.message).toContain(message);
+            expect(result.repairFeedback).toContain('<narrative>');
+            expect(result.repairFeedback).not.toContain('current_date_time:');
+        });
+
+        it('accepts a clean enveloped promotion response without a trailer', async () => {
+            const raw =
+                '<narrative>\nJo chose the ridge because the ford was blocked.\n</narrative>';
+            const result = await processRaw(raw, {}, undefined, {
+                kind: 'promotion',
+                layerIndex: 0,
+            });
+
+            expect(result.status).toBe('success');
+            expect(result.text).toBe(raw);
+        });
+
         it('rejects a meta-describing body that names none of the passage names', async () => {
             const result = await processRaw(
                 '<narrative>The passage contains several scenes of the two characters talking and shopping together.</narrative>',

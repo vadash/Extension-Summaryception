@@ -31,6 +31,7 @@ const shortSourceSettings = makeSummarySettings({ layer0SummaryTokenTarget: 280 
 const GOOD_NARRATIVE = 'word '.repeat(30).trim(); // 149 tokens: inside the band
 const SHORT_NARRATIVE = 'short'; // 5 tokens: under the 40-token floor
 const LONG_NARRATIVE = 'word '.repeat(40).trim(); // 199 tokens: over the 175 hard max
+const wrap = (body) => `<narrative>${body}</narrative>`;
 
 /**
  * Build the real Summarizer Dispatch after the store context is installed,
@@ -92,7 +93,7 @@ describe('generateValidatedPromotion', () => {
         installStore();
         const recorder = makeNotifyRecorder();
         const prepared = makePrepared();
-        connectionMocks.sendSummarizerRequest.mockResolvedValue(GOOD_NARRATIVE);
+        connectionMocks.sendSummarizerRequest.mockResolvedValue(wrap(GOOD_NARRATIVE));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(prepared, { notify: recorder, dispatch });
@@ -123,8 +124,8 @@ describe('generateValidatedPromotion', () => {
         const recorder = makeNotifyRecorder();
         const prepared = makePrepared();
         connectionMocks.sendSummarizerRequest
-            .mockResolvedValueOnce(SHORT_NARRATIVE)
-            .mockResolvedValueOnce(GOOD_NARRATIVE);
+            .mockResolvedValueOnce(wrap(SHORT_NARRATIVE))
+            .mockResolvedValueOnce(wrap(GOOD_NARRATIVE));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(prepared, { notify: recorder, dispatch });
@@ -157,8 +158,8 @@ describe('generateValidatedPromotion', () => {
         installStore();
         const prepared = makePrepared();
         connectionMocks.sendSummarizerRequest
-            .mockResolvedValueOnce(LONG_NARRATIVE)
-            .mockResolvedValueOnce(SHORT_NARRATIVE);
+            .mockResolvedValueOnce(wrap(LONG_NARRATIVE))
+            .mockResolvedValueOnce(wrap(SHORT_NARRATIVE));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(prepared, {
@@ -184,7 +185,7 @@ describe('generateValidatedPromotion', () => {
             ],
         ]);
         const prepared = makePrepared();
-        connectionMocks.sendSummarizerRequest.mockResolvedValue(GOOD_NARRATIVE);
+        connectionMocks.sendSummarizerRequest.mockResolvedValue(wrap(GOOD_NARRATIVE));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(prepared, {
@@ -262,7 +263,7 @@ describe('generateValidatedPromotion', () => {
     it('lowers the promotion floor when the merged sources are smaller than the slider target', async () => {
         installStore();
         // 90 tokens clears floor(312 / 3 * 0.4) = 41 but not the slider-anchored 112.
-        connectionMocks.sendSummarizerRequest.mockResolvedValue('x'.repeat(90));
+        connectionMocks.sendSummarizerRequest.mockResolvedValue(wrap('x'.repeat(90)));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(makeShortSourcePrepared(), {
@@ -284,8 +285,8 @@ describe('generateValidatedPromotion', () => {
         // tokens keep Output Hygiene from rejecting the repaired draft first.
         const accepted = 'abc '.repeat(35).trim();
         connectionMocks.sendSummarizerRequest
-            .mockResolvedValueOnce(belowFloor)
-            .mockResolvedValueOnce(accepted);
+            .mockResolvedValueOnce(wrap(belowFloor))
+            .mockResolvedValueOnce(wrap(accepted));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(
@@ -316,8 +317,8 @@ describe('generateValidatedPromotion', () => {
     it('reports the lowered floor in the repair diagnostics for a too-short output', async () => {
         installStore();
         connectionMocks.sendSummarizerRequest
-            .mockResolvedValueOnce('x'.repeat(20))
-            .mockResolvedValueOnce('x'.repeat(90));
+            .mockResolvedValueOnce(wrap('x'.repeat(20)))
+            .mockResolvedValueOnce(wrap('x'.repeat(90)));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(makeShortSourcePrepared(), {
@@ -339,7 +340,7 @@ describe('generateValidatedPromotion', () => {
         // so layer 1 carries its own overflow snippets.
         installStore([overflowLayers(), overflowLayers().slice(0, 3)]);
         // 40 tokens clears floor(104 * 0.3) = 31 but not the slider-anchored 84.
-        connectionMocks.sendSummarizerRequest.mockResolvedValue('x'.repeat(40));
+        connectionMocks.sendSummarizerRequest.mockResolvedValue(wrap('x'.repeat(40)));
         const dispatch = await makeDispatch();
 
         const result = await generateValidatedPromotion(

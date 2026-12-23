@@ -1,6 +1,22 @@
 # Summary evaluation — handoff
 
-**The results in §§1–15 predate the current defaults. §16 is the first follow-up result.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs. No new quality scores are implied by the prompt changes.
+**The results in §§1–15 predate the current defaults. §§16–17 are follow-up results.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs.
+
+## 17. Live production Layer 0 benchmark (`H0,A0,A2`) & refusal adjudication — completed
+
+`prod-check-1` ran live production `A0` (with optional scene-time provenance, XML-tagged `<prior>`/`<passage>` examples, tightened lexical Refusal Guard, and promotion envelope validation) against `H0` and `A2` across all 12 clean `slop` windows (Qwen thinking off, 280 target, empty prior, `--retries 1`, no cross-prompt fallback). Blind Qwen judge graded all 36 final outputs (0 unscored).
+
+| Variant | First pass /12 | Accepted /12 | Draft recall % | Usable recall % | Critical % | Other 8 draft / usable % | Other 8 critical % | Flags | Stored est | Output / accepted |
+| ------- | -------------: | -----------: | -------------: | --------------: | ---------: | -----------------------: | -----------------: | ----: | ---------: | ----------------: |
+| H0      |             11 |           12 |           64.0 |            64.0 |       33.3 |              67.4 / 67.4 |               41.7 |   2/1 |        330 |               363 |
+| A0      |             10 |           11 |           67.3 |            60.2 |       44.4 |              75.2 / 64.8 |               58.3 |   1/1 |        312 |               802 |
+| A2      |             11 |           12 |           69.9 |            69.9 |       50.0 |              68.3 / 68.3 |               54.2 |   1/2 |        305 |               332 |
+
+- **Non-dev windows (`Other 8`):** `A0` led both draft recall (`75.2%` vs `68.3%` A2, `67.4%` H0) and critical recall (`58.3%` vs `54.2%` A2, `41.7%` H0). `A0` usable recall (`60.2%` all / `64.8%` non-dev) dropped solely because `A0 B08` missed the `462`-token repair ceiling by 2 tokens (`464`) on both attempts.
+- **Outlier token cost:** `A0` mean output/accepted (`802`) was skewed by one runaway non-envelope attempt on `B03` (`4,694` tokens, recovered on retry); excluding that single rejected attempt, `A0` averaged `300` completion tokens (`312` stored).
+- **Clock accuracy (missing vs wrong):** On `B05` (no source clock), `A0` omitted `current_date_time` cleanly while `H0` and `A2` both copied `2024-07-04`. On accepted windows with known clocks: `H0` `9/11` exact (`0` missing, `2` wrong), `A0` `8/10` exact (`0` missing, `2` wrong; unaccepted `B08` also had the exact clock), `A2` `8/11` exact (`0` missing, `3` wrong). On `B04` (hour present, date missing), `A0` borrowed `2031-04` from its example instead of omitting.
+- **Refusal adjudication:** Programmatic inspection of `retention420/A5-P1-L2M1-0-0.json` confirmed a false positive (`sexual content` in valid enveloped prose with no refusal/meta framing), while `glm-disabled/A2-B06-0-0.json` was a genuine bare `inability` refusal. Tightening `REFUSAL_PATTERNS` in `src/core/refusal-guard.js` to require refusal/meta framing clears `A5-P1-L2M1` (`null`) while still catching `A2-B06` (`inability`).
+- **Pending GLM replay:** `ZPROXY_URL` was not set in the session environment, so the GLM refusal regression check (`H0,H9,A0,A9` on `B02,B06,B07,B11,B12,B04`) remains to run once `ZPROXY_URL` is exported.
 
 ## 16. Follow-up: retention prompt and budget — completed
 
@@ -28,9 +44,9 @@ Unsupported-claim flags at L1 / L2: A2-A2 280 1/1, A2-P1 280 0/0, A5-A2 280 0/0,
 
 ## Next comparison: critical facts after promotion
 
-- Compare `--variant H0,A0,A2` on identical rendered windows. A0 now has the compact task, one example, silent checks, and an optional scene clock. Check missing clocks separately from wrong clocks. Replay the refusal cases in §14 with H0/H9 for the historical baseline, A0/A9 for current production.
+- Replay the §14 GLM refusal cases (`B02,B06,B07,B11,B12,B04`) with `H0/H9` vs live `A0/A9` once `ZPROXY_URL` is set, and repeat `H0,A0,A2` on host-rendered windows.
 - §16 is a single sample per cell. Repeat with fresh run IDs before deciding whether the promotion target or P1 deserves another trial. Also test the rolling-prior path with `--source rolling --rolling`; the empty-prior results do not measure accumulated summary errors.
-- Manually adjudicate the A5-P1 420 L2 lexical refusal and a sample of contradicted L1 references. The same-model judge is not human ground truth, and the harness's refusal matcher can flag in-story text. Keep private response text out of Git and terminal logs.
+- Manually adjudicate a sample of contradicted L1 references. The same-model judge is not human ground truth. Keep private response text out of Git and terminal logs.
 - The historical prompt sections are frozen from `66e6c8e`; runtime limits, passage provenance and validators are shared with production. Structured arms now use the assembler's multiline role tag. Use captured requests for byte-exact replays. `node --test tools/summary-eval/edge.test.js` checks both families offline. Live generation and judging send private text to the configured provider.
 
 Scope remains one private ST export and an isolated Node ESM tool. Keep raw chat, answers, annotations and secrets out of Git, agent reports and terminal logs.

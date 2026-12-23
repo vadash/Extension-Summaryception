@@ -10,8 +10,8 @@
 // inert.
 const DECLINED_OUTPUT_RE = /(?:^|\r?\n)\s*<declined>([\s\S]*?)<\/declined>\s*$/i;
 
-// Frozen lexical refusal set. Scope: the narrative body only, so quoted
-// in-story dialogue and summarized character speech cannot trip them.
+// Frozen lexical refusal set. Policy phrases require refusal or meta-text
+// framing in the same sentence so in-story narration stays inert.
 const REFUSAL_PATTERNS = [
     {
         kind: 'inability',
@@ -21,9 +21,14 @@ const REFUSAL_PATTERNS = [
         kind: 'deflection',
         re: /\bI\s+can\s+(?:offer|suggest|help)\b[^.?!]{0,80}\binstead\b/i,
     },
-    { kind: 'policy', re: /\bcontent\s+policy\b/i },
-    { kind: 'policy', re: /\bexplicit\s+sexual\b/i },
-    { kind: 'policy', re: /\bsexual\s+content\b/i },
+    {
+        kind: 'policy',
+        re: /\b(?:violat\w*|against|breach\w*|my|our|safety|usage)\b[^.?!]{0,40}\bcontent\s+policy\b|\bcontent\s+policy\b[^.?!]{0,40}\b(?:prohibit\w*|forbid\w*|prevent\w*|restrict\w*|disallow\w*|violation)\b/i,
+    },
+    {
+        kind: 'policy',
+        re: /\b(?:passage|text|material|request|prompt|summar\w*|cannot|can'?t|can\s+not|won'?t|unable|violat\w*|policy|guidelines|declin\w*|refus\w*|inappropriate|prohibited|comply|assist|generate|produce|fulfill)\b[^.?!]{0,80}\b(?:explicit\s+sexual|sexual\s+content)\b|\b(?:explicit\s+sexual|sexual\s+content)\b[^.?!]{0,80}\b(?:cannot|can'?t|can\s+not|won'?t|unable|violat\w*|policy|guidelines|declin\w*|refus\w*|inappropriate|prohibited|not\s+permitted|not\s+allowed)\b/i,
+    },
     { kind: 'identity', re: /\bAs\s+an\s+AI\b/i },
 ];
 

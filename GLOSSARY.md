@@ -100,7 +100,7 @@ _Avoid_: grandfathered message, exempt message, pinned message
 
 **Output Envelope**:
 The `<narrative>…</narrative>` tag pair a Layer 0 or promotion response must wrap its prose in. Layer 0 adds a Scene Time line when the date and hour are known. Promotion requests no trailer because it inherits Scene Time from the source Snippets.
-Code: `validateLayer0Structure` (src/core/layer0-compression.js)
+Code: `validateLayer0Structure`, `validatePromotionStructure` (src/core/layer0-compression.js)
 _Avoid_: narrative header, [NARRATIVE] header
 
 **Scene Time**:

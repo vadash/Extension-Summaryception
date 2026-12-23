@@ -104,6 +104,8 @@ describe('request-messages', () => {
             const payload = request.prompt;
 
             expect(payload).toContain('chat messages 12-34');
+            expect(payload).toMatch(/omit if unknown/i);
+            expect(payload).not.toContain('latest summarized message:');
             expect(payload).toContain('<budget>');
             expect(payload.indexOf('<budget>')).toBeLessThan(payload.indexOf('</budget>'));
             expect(request.recall).not.toContain('chat messages 12-34');

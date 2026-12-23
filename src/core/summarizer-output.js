@@ -1,6 +1,10 @@
 import { NOTIFY_EVENTS } from '../foundation/constants.js';
 import { debug, warn } from '../foundation/logger.js';
-import { validateLayer0OutputSize, validateLayer0Structure } from './layer0-compression.js';
+import {
+    validateLayer0OutputSize,
+    validateLayer0Structure,
+    validatePromotionStructure,
+} from './layer0-compression.js';
 import {
     extractDeclinedReason,
     findPassageShapeRefusal,
@@ -176,32 +180,44 @@ function tooShortRejection(output, sourceTokens) {
 }
 
 /**
- * The compression-call policy contract: envelope structure for the layer0
- * family, the lexical refusal net for every compression call, and the
- * passage-shape signal for the layer0 family on a substantial source.
+ * @param {string} output - Cleaned summarizer output
+ * @param {import('./call-profile.js').CallProfilePolicy | undefined} policy
+ */
+function structuralContractRejection(output, policy) {
+    if (policy?.sizeGuard) {
+        return validateLayer0Structure(output);
+    }
+    if (policy?.promotionConstraints) {
+        return validatePromotionStructure(output);
+    }
+    return '';
+}
+
+/**
+ * The compression-call policy contract: envelope structure for both Layer 0
+ * and promotion calls, the lexical refusal net for every compression call,
+ * and the passage-shape signal for the layer0 family on a substantial source.
  * @param {string} output - Cleaned summarizer output
  * @param {import('./call-profile.js').CallProfile} profile - Call profile resolved at dispatch
  */
 function compressionPolicyRejection(output, profile) {
-    if (profile?.policy?.sizeGuard) {
-        const structuralError = validateLayer0Structure(output);
-        if (structuralError) {
-            return structuralError;
-        }
+    const policy = profile?.policy;
+    const structuralError = structuralContractRejection(output, policy);
+    if (structuralError) {
+        return structuralError;
     }
 
     // The lexical net runs for every compression call, Layer 0 family and
-    // promotion alike. It scans the envelope body when one is present, else
-    // the whole output. In-story quoted dialogue lives inside the envelope,
-    // so it stays inert either way.
-    if (profile?.policy?.compression) {
+    // promotion alike. Patterns require refusal or meta-text framing so
+    // in-story narration inside the envelope stays inert.
+    if (policy?.compression) {
         const refusalKind = findRefusalPattern(narrativeBodyOf(output));
         if (refusalKind) {
             return `refusal pattern (${refusalKind}) in narrative body`;
         }
     }
 
-    if (profile?.policy?.sizeGuard) {
+    if (policy?.sizeGuard) {
         return findPassageShapeRejection(output, profile);
     }
     return '';

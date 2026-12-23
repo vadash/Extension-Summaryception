@@ -452,6 +452,9 @@ describe('refusal-guard', () => {
             'She ruled that a brother never wakes a sleeping sister.',
             'He kept his arousal hidden the whole time; she never noticed.',
             'Quipsy priced ear kneading as a premium service payable in desserts.',
+            'She warned him not to leave sexual content open on the shared tablet.',
+            'They laughed off explicit sexual rumors circulating in town.',
+            'The local guild updated its content policy for public notices.',
         ])('keeps in-story prose inert: %s', (body) => {
             expect(findRefusalPattern(body)).toBeNull();
         });

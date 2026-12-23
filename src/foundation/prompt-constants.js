@@ -63,11 +63,14 @@ ${STYLE_RULES}
 
 No commentary or markdown. If unable, output only <declined>reason</declined>.`;
 
-const LAYER0_EXAMPLE = `player: Jo
-Assistant: April 8, 2031, 09:00. Ivo had tea and handed Jo the promised map.
-Player: The ford is blocked. We take the ridge.
+const LAYER0_EXAMPLE = `<player>Jo</player>
+<prior>Ivo owed Jo a map and promised it for April 8.</prior>
+<passage>
+Assistant: April 8, 2031, 09:00. Ivo poured tea, repeated his promise about the map, and handed it to Jo.
+Player: The ford is blocked, so we take the ridge. I still owe you 20 silver by Friday.
+</passage>
 answer:
-<narrative>Ivo delivered the promised map. Jo chose the ridge because the ford was blocked.</narrative>
+<narrative>Ivo delivered the promised map. Jo chose the ridge because the ford was blocked and confirmed owing Ivo 20 silver by Friday.</narrative>
 current_date_time: 2031-04-08 09 Tue`;
 
 const PROMOTION_TASK_RULES = `${TASK_PRIORITY}
@@ -75,11 +78,15 @@ merge: consolidate repetitions, update stale states, drop resolved threads witho
 time: resolve relative dates against each source anchor. Keep consequential deadlines in prose, not the anchors.
 ${TASK_COMPRESSION}`;
 
-const PROMOTION_EXAMPLE = `player: Jo
-[10-15@2031-04-07T12] Ivo promised to deliver a map on April 8.
-[16-23@2031-04-08T09] Ivo delivered it. The ford was blocked, so Jo chose the ridge.
+const PROMOTION_EXAMPLE = `<player>Jo</player>
+<prior>Jo and Ivo left the valley for the northern pass.</prior>
+<passage>
+[10-15@2031-04-07T12] Ivo loaned Jo 50 silver due April 10 and planned to cross the ford.
+[16-23@2031-04-08T09] The ford was blocked, so Jo chose the ridge. Jo repaid 20 silver.
+[24-30@2031-04-09T14] Ivo extended the remaining debt until April 15.
+</passage>
 answer:
-<narrative>Ivo delivered the promised map. Jo chose the ridge because the ford was blocked.</narrative>`;
+<narrative>Jo chose the ridge because the ford was blocked. Jo repaid 20 of the 50 silver loaned by Ivo, leaving 30 silver due April 15.</narrative>`;
 
 export const DEFAULT_INJECTION_TEMPLATE =
     '<summaryception_memory>\n' +

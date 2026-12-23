@@ -203,13 +203,14 @@ function extractLayer0Narrative(text) {
 }
 
 /**
- * Check the structural contract for a Layer 0 draft: one <narrative> envelope
- * starting the output, a non-empty body between the tags, and after the close
- * tag only whitespace or one trailing scene-time line. The close tag is the
- * document-level contract: whatever prose follows it, the draft is rejected.
+ * Check the structural Output Envelope contract shared by Layer 0 and
+ * promotion drafts: one <narrative> envelope starting the output, a non-empty
+ * body, and no duplicate close tags. Layer 0 allows at most one trailing
+ * scene-time line; promotion allows no trailing text at all.
  * @param {string} text - Cleaned summarizer output
+ * @param {{ allowSceneTimeTail: boolean }} options
  */
-export function validateLayer0Structure(text) {
+function validateNarrativeStructure(text, { allowSceneTimeTail }) {
     const envelope = parseNarrativeEnvelope(text);
     if (!envelope) {
         return 'missing <narrative> envelope';
@@ -224,13 +225,42 @@ export function validateLayer0Structure(text) {
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean);
+    if (tailLines.length === 0) {
+        return '';
+    }
     const sceneTimeLines = tailLines.filter(
         (line) => SCENE_TIME_TAIL_LINE_RE.test(line) || BARE_SCENE_TIME_TAIL_LINE_RE.test(line),
     );
+    if (!allowSceneTimeTail) {
+        return sceneTimeLines.length > 0
+            ? 'unexpected trailer after </narrative>'
+            : 'prose after </narrative>';
+    }
     if (tailLines.length !== sceneTimeLines.length || sceneTimeLines.length > 1) {
         return 'prose after </narrative>';
     }
     return '';
+}
+
+/**
+ * Check the structural contract for a Layer 0 draft: one <narrative> envelope
+ * starting the output, a non-empty body between the tags, and after the close
+ * tag only whitespace or one trailing scene-time line. The close tag is the
+ * document-level contract: whatever prose follows it, the draft is rejected.
+ * @param {string} text - Cleaned summarizer output
+ */
+export function validateLayer0Structure(text) {
+    return validateNarrativeStructure(text, { allowSceneTimeTail: true });
+}
+
+/**
+ * Check the structural contract for a promotion draft: one <narrative>
+ * envelope starting the output, a non-empty body, and no trailing text or
+ * scene-time trailer after the close tag.
+ * @param {string} text - Cleaned summarizer output
+ */
+export function validatePromotionStructure(text) {
+    return validateNarrativeStructure(text, { allowSceneTimeTail: false });
 }
 
 /**
@@ -356,8 +386,7 @@ function buildLayer0SourceRangeLine(metadata = {}) {
     }
     return (
         `passage range: chat messages ${range[0]}-${range[1]}.\n` +
-        `latest summarized message: ${range[1]}.\n` +
-        `current_date_time: the scene time at the end of message ${range[1]}.\n`
+        'current_date_time: scene time at the end of the passage if known; omit if unknown.\n'
     );
 }
 
