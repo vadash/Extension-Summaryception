@@ -297,6 +297,14 @@ async function runHop({
             repairFeedback = attemptResult.repairFeedback || '';
         }
 
+        if (shouldSkipRetryBackoff(attemptResult)) {
+            warn(
+                `Attempt ${attempt + 1} output rejected (${attemptResult.reason || 'invalid'}). Retrying immediately...`,
+                lastError.message || lastError,
+            );
+            continue;
+        }
+
         await notifyRetryAndWait({ lastError, attempt, signal, maxRetries, notify });
     }
 
@@ -832,6 +840,17 @@ export function classifyAttemptRetryStatus(error, signalAborted) {
  */
 export function shouldSwitchToRepairRecall({ attemptResult, attempt, maxRetries }) {
     return attempt < maxRetries && attemptResult.status === 'rejected';
+}
+
+/**
+ * Output-hygiene defects (`integrity-rejected`, `size-rejected`, `cn-rejected`)
+ * are non-empty model outputs repaired immediately with feedback; sleeping on
+ * exponential backoff only stalls the user. Empty responses keep backoff in
+ * case an upstream provider is dropping connections.
+ * @param {{ status: string, reason?: string }} attemptResult
+ */
+function shouldSkipRetryBackoff(attemptResult) {
+    return attemptResult.status === 'rejected' && attemptResult.reason !== 'empty';
 }
 
 /**

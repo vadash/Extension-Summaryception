@@ -349,6 +349,39 @@ describe('RequestRunner.run', () => {
                 attempts: RETRY_CONFIG.maxRetries + 1,
             });
         });
+
+        it('retries output-hygiene rejections immediately without backoff wait', async () => {
+            const recorder = makeNotifyRecorder();
+            connectionMocks.sendSummarizerRequest
+                .mockResolvedValueOnce('location: dock')
+                .mockResolvedValueOnce(VALID_SUMMARY);
+
+            const { outcome } = runRequest({ notify: recorder });
+            const result = await outcome;
+
+            expect(result.status).toBe('completed');
+            expect(connectionMocks.sendSummarizerRequest).toHaveBeenCalledTimes(2);
+            expect(recorder.events.filter((e) => e.kind === NOTIFY_EVENTS.RETRY_WAIT)).toHaveLength(
+                0,
+            );
+        });
+
+        it('keeps backoff wait on empty provider responses', async () => {
+            vi.useFakeTimers();
+            const recorder = makeNotifyRecorder();
+            connectionMocks.sendSummarizerRequest
+                .mockResolvedValueOnce('')
+                .mockResolvedValueOnce(VALID_SUMMARY);
+
+            const { outcome } = runRequest({ notify: recorder });
+            await vi.runAllTimersAsync();
+            const result = await outcome;
+
+            expect(result.status).toBe('completed');
+            expect(recorder.events.filter((e) => e.kind === NOTIFY_EVENTS.RETRY_WAIT)).toHaveLength(
+                1,
+            );
+        });
     });
 
     describe('Run Outcome mapping', () => {
