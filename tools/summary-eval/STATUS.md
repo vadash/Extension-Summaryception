@@ -1,12 +1,14 @@
 # Summary evaluation — handoff
 
+**Stopped after all five experiment families.** No plugin changes. Start with A2 for a live prompt-only comparison (clean task + one generic example, thinking off). A5 is a quality experiment, **not** paste-ready: it needs keyed inputs, JSON projection and size repair. Do not adopt it as a universal default. The largest unresolved issue is critical-fact loss at the second promotion. Sections 5–7 contain the Layer 0 results, 8–9 the runbook and caveats, 10–11 recursion and budgets, 12 the restart plan.
+
 Scope: one private ST export, isolated Node ESM tool only. No live plugin changes. One writer at a time, sequential verified slices; read-only scouts may run together. Update this one file after each slice. Keep raw chat, answers, annotations and secrets out of Git, agent reports and terminal logs. User will test in SillyTavern separately.
 
 ## 1. Fixtures — verified
 
 `tools/summary-eval/fixtures.js`: original ST JSONL, `mes` only. Skip header and ineligible records. First probe exposed 23 windows (counted messages, wrong); corrected to count assistant turns including greeting. Inline Node assertions passed for all 12 ranges in raw, clean and rendered modes. 183 records, 92 assistant turns, B01 0–14, B02 15–30 through B11 159–174, B12 175–182 (four turns). Raw 566,907 characters including labels, clean 273,000. Clean keeps bracket timestamps outside removed blocks; drops auxiliary blocks and strips tags. Day mentions in 63 vs 85 messages, so check temporal fidelity, not just size. Rendered means already-rendered input, not preset emulation. R:/downloads/ff_glm_572.json only applies to the later part, so don't use it on the whole chat. Use one uniform clean policy; compare raw separately. Private artifact directory `tools/summary-eval/local/` excluded from Git, lint and format.
 
-External inputs: `C:/projects/_rp/_presets/SLOP/chat/ST_chat_raw.jsonl`, StoneText OpenAI JSONL config `C:/projects/_hobby/StoneText/.work/portable/StoneText-win-x64/.env` (never print or copy credentials). Future corpus goal 70% adult/romance, 30% other RP; one story cannot demonstrate generalization. No examples sourced from it.
+External inputs are registered in the ignored `local/datasets.json` under `slop`: original ST JSONL and portable StoneText OpenAI JSONL config (never print or copy credentials). Future corpus goal 70% adult/romance, 30% other RP; one story cannot demonstrate generalization. No examples sourced from it.
 
 ## 2. Independent reference facts — verified
 
@@ -80,3 +82,58 @@ Full first pass: A0 11/12, A2 12/12, A5 10/12. 40 attempts for 36 accepted outpu
 Standalone prerequisites: modern Node (22+), repo dev dependencies, configured `tools/summary-eval/local/datasets.json` shaped as `{ "slop": { "chat": "external.jsonl", "env": "external-provider-file" } }`. Provider JSONL expects `type: openai`, `url`, `key`, `model`, `max_input_tokens`, `max_output_tokens`. `--model` selects another entry group. Never print the provider file. `inspect --chat path` needs no credentials. `run` and `judge` send private text, `grades`, `compare`, `score` and `inspect` are offline. `--prior path` takes a JSON map of batch ID to frozen prior text. `--rolling` instead accumulates accepted Snippets per arm, stopping on an exhausted window. Use `--mode rendered` for preprocessed exports or `--mode raw` for robustness. To add a dataset, supply a matching `<dataset>.golden.json` keyed by eight-turn B IDs; each entry has `sceneTime` (YYYY-MM-DD HH or null) and `facts` of `{id, claim, weight, source:[indices]}`. Run from repository root.
 
 `node --test tools/summary-eval/edge.test.js`: 4/4 passed after replacing a brittle whitespace expectation with a content check. Covers hidden passages, opening greeting, clock preservation, an in-story refusal vs actual declines, three grounded formats and fabricated keys, incomplete SSE and truncation. ESLint passed. No live model or private fixture needed for these tests.
+
+## 9. Sensitivity checks
+
+- `judge --run full --first` isolates attempts before retries. First-attempt usable recall: A0 59.6%, A2 69.6%, A5 59.6%. Raw draft recall 67.5%, 69.6%, 74.3%. A5's advantage depends on repair. One network error in judging, not summarization; rerunning judge resumed that case, all 36 now graded. Re-running screen reused all 48 captures. `grades` never sends requests.
+- `run --dataset slop --mode raw --run raw --variant A0,A2,A5 --batches B01,B04,B06,B09 --concurrency 2`, then `judge --run raw`: all 12 passed, raw recall 61.6%, 66.1%, 71.4%, respectively. A2 input 15,136 raw vs 6,630 clean tokens. Cleaning reduced input across the board, but did not always improve recall. Both use the same references, which were written against clean data. No exact host-rendering claim.
+- Clock caveat: all three strategies missed B03/B04 dates. The cleaned B03 has **no explicit clock**; B04 retains some times but loses the dated HUD. B05 has no reference hour. Some generated dates resembled prompt examples. Treat the original hour scores as diagnostic, not evidence that the missing time was inferable. Don't tune a script to this chat. Prefer host-rendered input or preserve scene time separately before stripping HUDs.
+- `run --dataset slop --run variance --variant A0,A2,A5 --batches B04,B09 --repeats 3 --concurrency 2`: all six texts per variant were distinct. A0/A2 accepted 6/6 each, A5 accepted 3/6, remaining three over size. Even screen vs full had 12 identical prompt pairs but zero byte-identical completions. Temperature zero did not make this pool deterministic.
+- `run --dataset slop --run folds --suite recursive --source full --variant A0,A2,A5 --merge A2,A5`: six forced 9→3→1 chains with empty prior. Reuses accepted outputs including recoveries; production promotion size and memory-decrease validators, one repair, not normal overflow scheduling. Five reached L2; A2→A5's L2 failed both attempts. `run --dataset slop --run rolling --variant A2,A5 --batches B01,B02,B03,B04,B05,B06,B07,B08,B09 --rolling --retries 1 --fallback A2`, then `run --dataset slop --run livefolds --suite recursive --source rolling --variant A2,A5 --merge A2,A5 --rolling`: both 7/9 first-pass L0, all 18 eventually accepted (one A5→A2 fallback), all four chains reached L2. Fold grades evaluate original critical facts only; support check sees immediate inputs, so it cannot certify upstream truth.
+
+## 10. Recursive retention and failure accounting
+
+Each row follows the same first 72 assistant turns. Strict columns count fully retained critical facts out of 28 original references; L2 partial credit gives half for partial, zero for a rejected fold. Cost is total completion tokens for all four promotions plus their repairs, excluding the reused L0 series. L2 is one output per strategy; inversions are plausible judge and generation variance, not resurrection of lost facts.
+
+| Prior | L0 → merge | L0 strict % | L1 strict % | L2 strict % | L2 incl partial % | L2 est tokens | Promotion cost |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Empty | A0 → A2 | 32.1 | 21.4 | 7.1 | 26.8 | 419 | 1261 |
+| Empty | A0 → A5 | 32.1 | 17.9 | 3.6 | 16.1 | 208 | 1897 |
+| Empty | A2 → A2 | 42.9 | 21.4 | 3.6 | 23.2 | 288 | 2124 |
+| Empty | A2 → A5 | 42.9 | 25.0 | rejected | 0 | — | 4922 |
+| Empty | A5 → A2 | 50.0 | 25.0 | 17.9 | 26.8 | 329 | 1349 |
+| Empty | A5 → A5 | 50.0 | 21.4 | 21.4 | 21.4 | 361 | 3360 |
+| Rolling | A2 → A2 | 46.4 | 21.4 | 0 | 8.9 | 327 | 1661 |
+| Rolling | A2 → A5 | 46.4 | 10.7 | 0 | 14.3 | 188 | 3777 |
+| Rolling | A5 → A2 | 42.9 | 25.0 | 10.7 | 35.7 | 415 | 2025 |
+| Rolling | A5 → A5 | 42.9 | 14.3 | 10.7 | 23.2 | 336 | 4124 |
+
+Rolling L0 weighted recall: A2 71.8%, A5 72.5%, both 7/8 hours. The best rolling L2 partial-credit arm was grounded L0 then compact promotion (A5→A2), also the longest rolling result. Still only 3/28 fully preserved critical claims. A2→A2 and A2→A5 preserved partial information but none in full. Individual references can encode several related facts. A single very compressed L2 and a self-judge cannot separate a budget effect from prompt quality. L1 partial-credit retention A2→A2, A2→A5, A5→A2, A5→A5: 57.1%, 42.9%, 57.1%, 35.7%. Grounding every promotion is expensive and not a consistent win.
+
+Variance usable recall: A0 69.6%, A2 66.1%, A5 29.8% (69.0% before the size gate). Don't select a new default from one clean screen. Across generation runs (excluding judges), 286 first attempts + 26 retries = 312 calls. 268 accepted; rejects: 29 L0 size, 13 promotion, 1 missing envelope, 1 socket disconnect. Both non-size failures recovered on retry. 311 usage-bearing responses: 1,821,827 input and 150,062 completion tokens. No explicit declines, detected lexical/meta refusals, or provider filters. This cannot establish a zero refusal rate or rule out omissions. Counts include deliberately difficult ablations and repeated inputs, not independent reliability samples.
+
+## 11. Batch size: same 24 assistant turns
+
+`run --dataset slop --run size4-140 --turns 4 --target 140 --variant A0,A2 --batches B01,B02,B03,B04,B05,B06 --retries 1 --concurrency 2` is the pattern. For T turns use first 24/T batches. Fixed per-call 280 vs 35×T per call (840 total requested). Eight turns is the shared row. `judge --runs size3-105,size3-280,size4-140,size4-280,size6-210,size6-280,size8-280,size12-280,size12-420 --span` scores the concatenated accepted prose against the same 18 original references; use `grades` for offline replay. Two missing size judgments recovered by retrying the judge. Each cell is one span, not a mean over independent stories. Stored counts are realized estimates, **not** exact tokenizer counts or equal realized memory.
+
+| Turns | Target per call | Calls per arm before retries | A0 kept | A2 kept | A0 recall % | A2 recall % | A0 critical % | A2 critical % |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 280 | 8 | 2089 | 2003 | 78.9 | 78.9 | 50 | 60 |
+| 4 | 280 | 6 | 1686 | 1425 | 78.9 | 76.7 | 60 | 60 |
+| 6 | 280 | 4 | 1223 | 944 | 74.4 | 60.0 | 70 | 60 |
+| 8 | 280 | 3 | 1044 | 1004 | 74.4 | 64.4 | 60 | 50 |
+| 12 | 280 | 2 | 695 | 332 | 65.6 | 28.9 | 40 | 20 |
+| 3 | 105 | 8 | 912 | 1011 | 55.6 | 66.7 | 20 | 40 |
+| 4 | 140 | 6 | 1162 | 1042 | 71.1 | 73.3 | 40 | 50 |
+| 6 | 210 | 4 | 1151 | 836 | 76.7 | 67.8 | 60 | 60 |
+| 12 | 420 | 2 | 885 | 962 | 65.6 | 68.9 | 40 | 50 |
+
+One missing window each at A0 3/105 and A2 12/280 after both attempts; those gaps count against recall. No clear universal optimum. At 280, shorter windows often kept more but consumed much more memory. Changing 8→3 at the same target roughly doubled realized memory. Retain 8 as a control, compare 4/140 and 6/210, not just smaller batches at 280.
+
+## 12. Decision and restart
+
+- **Manual ST test:** use the actual saved `local/runs/full/A2-B01-0-0.json` locally. Copy only `messages[0].content` to the Layer 0 system prompt, keep the normal input template, use the single checklist line inside `messages[2].content` before `limits:` as recall body. ST adds limits and its own fixed trigger, so this is a close approximation, not exact replay. Never paste the captured passage or the volatile limits as a preset. Keep the original profile for comparison. Start with native thinking disabled, eight turns and 280 target. Grounded output needs a parser and cannot be tested as a drop-in prompt.
+- No grounds to combine native thinking with grounding, repeat full input by default, or make all promotions structured. For another research round compare a shorter fact-preserving merge against increased promotion budget, adjudicate disagreements manually and check preservation of the scene clock before and after host rendering. A5 L0 → A2 promotion is worth a controlled replication, not a shipping recommendation.
+- Limits: one story and one model family; same-model blinded grading may reward its own prose. No claim about other providers, NSFL refusal rates, independent 70/30 coverage or real host retries. We used the requested one-chat scope and synthetic offline edge cases, not a multi-chat evaluation or separate stronger judge. Distinct backend fallback, matching private ST regex history, and a user live test remain untested. Do not fit examples or cleanup rules to these results.
+- Captures and reference data are deliberately not in Git. Keep the ignored local directory for offline continuity. To repeat with fresh samples choose new run IDs. Use `score` to rerun output hygiene; promotion acceptance in replay is the recorded production-validator verdict. Use `judge` only when sending source and candidates to the configured provider is intended. Never commit the local folder.
+- Milestones: b338049 fixtures, 593c37b provider, d0aedc5 variants/capture/grading, 6c9dc33 recursion and equal spans, 2978e07 retry-aware reporting. No further experiment in progress.
