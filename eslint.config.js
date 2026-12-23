@@ -6,7 +6,13 @@ import boundariesPlugin from 'eslint-plugin-boundaries';
 
 export default [
     {
-        ignores: ['node_modules/**', 'dist/**', 'build/**', '.git/**'],
+        ignores: [
+            'node_modules/**',
+            'dist/**',
+            'build/**',
+            '.git/**',
+            'tools/summary-eval/local/**',
+        ],
     },
     js.configs.recommended,
     prettierConfig,
@@ -158,7 +164,13 @@ export default [
         },
     },
     {
-        files: ['scripts/**/*.js', '.husky/**/*.js', '.husky/**/*.mjs', 'proto/**/*.mjs'],
+        files: [
+            'scripts/**/*.js',
+            '.husky/**/*.js',
+            '.husky/**/*.mjs',
+            'proto/**/*.mjs',
+            'tools/summary-eval/**/*.js',
+        ],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'module',

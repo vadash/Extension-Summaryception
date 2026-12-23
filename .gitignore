@@ -45,3 +45,4 @@ coverage/
 .beads/proxieddb/
 
 /tmp/
+/tools/summary-eval/local/
