@@ -37,11 +37,13 @@ describe('request-messages', () => {
             expect(request.systemPrompt).toContain('<out>');
             expect(request.systemPrompt).toContain('<task>');
             expect(request.systemPrompt).toContain('<rules>');
-            expect(request.systemPrompt).toContain('<example>');
-            expect(request.systemPrompt.indexOf('<example>')).toBeGreaterThan(
-                request.systemPrompt.indexOf('</rules>'),
-            );
             expect(request.systemPrompt).not.toContain('<in>');
+
+            const promotion = await assemble({ metadata: { kind: 'promotion', layerIndex: 0 } });
+            for (const prompt of [request.systemPrompt, promotion.systemPrompt]) {
+                expect(prompt).toContain('<example>');
+                expect(prompt.indexOf('<example>')).toBeGreaterThan(prompt.indexOf('</rules>'));
+            }
 
             expect(request.prompt).toContain('<in>');
             expect(request.prompt).toContain('PASSAGE BODY');
@@ -82,7 +84,7 @@ describe('request-messages', () => {
             expect(request.recall.indexOf('</recall>')).toBeGreaterThan(complianceIndex);
         });
 
-        it('numbers one recall task line per family task, in the settled order', async () => {
+        it('renders one compact numbered recall task for each family', async () => {
             const layer0 = await assemble();
             const promotion = await assemble({ metadata: { kind: 'promotion', layerIndex: 0 } });
 
@@ -96,7 +98,8 @@ describe('request-messages', () => {
             const promotionLines = numbered(promotion.recall);
             expect(layer0Lines).toHaveLength(LAYER0_RECALL_TASKS.length);
             expect(promotionLines).toHaveLength(PROMOTION_RECALL_TASKS.length);
-            expect(promotionLines).toHaveLength(5);
+            expect(layer0Lines).toHaveLength(1);
+            expect(promotionLines).toHaveLength(1);
             for (const [index, line] of layer0Lines.entries()) {
                 expect(line.startsWith(`${index + 1}.`)).toBe(true);
             }

@@ -9,9 +9,6 @@ const CORE_MOMENT_TYPES = 'firsts, shifts, breaks, and unpaid choices';
 const LANGUAGE_RULE =
     'language: English output; Chinese prose and Han ideographs -> dropped. quoted dialogue and source phrases -> original script verbatim; transliteration or translation -> dropped. short non-English names and titles -> kept.';
 
-const DECLINED_MARKER_RULE =
-    'refusal: refusing or unable to summarize -> output only <declined>your reason</declined> and nothing else, outside the <narrative> envelope.';
-
 const ANTI_RUN_ON_RULE =
     'sentence shape: short and direct, two actions per sentence at most.\n' +
     'action chain joined with commas, semicolons, or conjunctions -> separate sentences.\n' +
@@ -57,7 +54,7 @@ time: use the scene clock, resolve relative dates where supported, carry the pri
 cut: greetings, routine movements, physical tallies, scenery and incidental props unless they change an outcome. Preserve consequential details in neutral terms.
 length: respect the sentence cap. Merge related beats rather than listing actions.`;
 
-const LAYER0_CRITICAL_RULES = `${ANTI_RUN_ON_RULE}
+const COMPRESSION_CRITICAL_RULES = `${ANTI_RUN_ON_RULE}
 ${STYLE_RULES}
 
 No commentary or markdown. If unable, output only <declined>reason</declined>.`;
@@ -81,56 +78,17 @@ const PROMOTION_INPUT_BLOCKS = `<player>
 {{story_txt}}
 </passage>`;
 
-const PROMOTION_MODERATE_MACRO_RULES =
-    'named people and places -> kept only when a lasting relationship, obligation, location, or open hook needs them.\n' +
-    'dialogue -> kept only at the reveal or the choice.\n' +
-    'cumulative outcomes -> preferred over scene-beat lists; deeper folds cut harder.';
+const PROMOTION_TASK_RULES = `source: <passage> only. <prior> is background, omit repeated history. Resolve you to <player>.
+priority: accurate actors, causes and consequences before style. Retain firsts, durable shifts in trust and power, broken boundaries, obligations, outstanding amounts and deadlines. Distinguish intent from action.
+merge: consolidate repetitions, update stale states, drop resolved threads without ongoing consequences. Keep why the current state changed.
+cut: greetings, routine movements, physical tallies, scenery and incidental props unless they change an outcome. Preserve consequential details in neutral terms.
+length: respect the sentence cap. Merge related beats rather than listing actions.`;
 
-const PROMOTION_TASK_RULES = `goal: fold older layers into one macro-level chronology, keep the plot skeleton and core moments.
-length: obey the sentence cap in the recall limits, overlong -> whole beats deleted rather than wording trimmed, draft rejected and regenerated.
-plot skeleton: the beats whose consequences still shape the present, cause-to-effect chain intact.
-if beats need shrinking, merge them first, delete a beat only when the cap leaves no room.
-core moments: **firsts**, **shifts**, **breaks**, **unpaid choices** -> the moment and its meaning, scene replay -> dropped.
-if related beats repeat, fold them to one cumulative state change, boundary, rule, or outcome.
-if source memories restate each other, state each relationship, rule, location, and prop once, at the point it was established or last changed.
-if scenes run sequential, compress them to one outcome sentence of cause, outcome, and consequence, beat-by-beat replay -> dropped.
-if a named detail changes later behavior, keep it, one-off items, garments, purchases, body actions -> dropped.
-drop profile trivia:
-* origins hometowns backstory
-* personality traits species nationality
-* static job descriptions
-* physiological tallies, sex counters
-* consumed or disposed items
-* momentary pose, arousal, mood
-drop scene filler:
-* ages brands meals clothing
-* shopping routes, one-off supplies
-* scene replay, momentary dialogue loops
-* transitional actions, low-impact moves
-* minor inventory, temporary rules
-* transient positions, stale facts
-if an obligation counter stays owed, pending, or named by an open hook, keep it.
-somatic tally: finish counts, durations, size comparisons -> the one durable shift they prove, stated once.
-comparative framing (for the first time, first of her life, more than any) -> at most one per fold, a second fact of that kind -> plain statement.
-if phrasing repeats <prior>, reword it.
-baseline: <prior> is immutable established history, re-summarized prior event or duplicated prior date -> dropped.
-delta: the new events inside <passage> only.
-continuity: the output appends to the end of <prior> in chronological order.
-anchors: [A-B@YYYY-MM-DDTHH] source-range anchors -> preserve verbatim with 24-hour stamps.
-if a relative time word (tomorrow, today, in N days, next weekday, bare weekday, this evening) appears, resolve it against that passage anchor date as a prose date.
-absolute time -> kept, vague timing guess -> dropped.
-if a future goal or plan names its date and hour, keep that anchor.
-prose date: month name and day number, e.g. "On July 6"; the year and the hour stay in the anchor.
-clock time mid-sentence -> kept once when it carries story weight.
-threads: open hooks, debts, promises, dormant tensions, intentions -> current status, revised in place.
-if a thread sits stale, keep it stale, fully resolved thread with residual consequence gone -> dropped.
-recurring flash, fantasy, or dream -> its psychological meaning and narrative potential, the recurring image -> dropped.
-${PROMOTION_MODERATE_MACRO_RULES}`;
-
-const PROMOTION_CRITICAL_RULES = `${ANTI_RUN_ON_RULE}
-${STYLE_RULES}
-preamble, commentary, markdown, key-value lines, tables, bullets, structured state syntax -> dropped.
-${DECLINED_MARKER_RULE}`;
+const PROMOTION_EXAMPLE = `player: Jo
+[10-15@2031-04-07T12] Ivo promised to deliver a map on April 8.
+[16-23@2031-04-08T09] Ivo delivered it. The ford was blocked, so Jo chose the ridge.
+answer:
+<narrative>Ivo delivered the promised map. Jo chose the ridge because the ford was blocked.</narrative>`;
 
 export const DEFAULT_INJECTION_TEMPLATE =
     '<summaryception_memory>\n' +
@@ -161,18 +119,13 @@ export const RECALL_COMPLIANCE =
  */
 const RECALL_LEASH = 'leash: one pass, max 20 words per line, answers only, then write.';
 
-/** Layer 0 recall tasks, in the settled order; each line answers one. */
-export const LAYER0_RECALL_TASKS = Object.freeze([
-    'Check actors, lasting changes, unresolved threads, chronology and duplicates.',
-]);
+const RECALL_CHECKLIST_LINE =
+    'Check actors, lasting changes, unresolved threads, chronology and duplicates.';
 
-export const PROMOTION_RECALL_TASKS = Object.freeze([
-    'span: per <in>, the source memories the fold covers and the scene time it carries forward.',
-    'overlap: per <task>, merge duplicate relationships, rules, locations, and props into one mention.',
-    'skeleton: per <task>, keep cause-to-effect turns and active hooks, debts, or promises.',
-    'rules: every substitution in <rules>, short clauses, pairs or single statements.',
-    'out: per <out>, one macro-level <narrative> paragraph within limits below.',
-]);
+/** Layer 0 recall tasks, in the settled order; each line answers one. */
+export const LAYER0_RECALL_TASKS = Object.freeze([RECALL_CHECKLIST_LINE]);
+
+export const PROMOTION_RECALL_TASKS = Object.freeze([RECALL_CHECKLIST_LINE]);
 
 export const DEFAULT_SUMMARIZER_SYSTEM_PROMPT = buildSystemPrompt(
     'role: editorial narrative compressor, distill the passage into one <narrative> envelope, keeping ' +
@@ -183,7 +136,7 @@ ${LANGUAGE_RULE}`,
     {
         output: LAYER0_SCHEMA_BLOCK,
         taskRules: LAYER0_TASK_RULES,
-        criticalRules: LAYER0_CRITICAL_RULES,
+        criticalRules: COMPRESSION_CRITICAL_RULES,
         example: LAYER0_EXAMPLE,
     },
 );
@@ -203,7 +156,8 @@ ${LANGUAGE_RULE}`,
     {
         output: PROMOTION_SCHEMA_BLOCK,
         taskRules: PROMOTION_TASK_RULES,
-        criticalRules: PROMOTION_CRITICAL_RULES,
+        criticalRules: COMPRESSION_CRITICAL_RULES,
+        example: PROMOTION_EXAMPLE,
     },
 );
 
@@ -215,15 +169,12 @@ export const DEFAULT_PROMOTION_USER_PROMPT = buildUserPrompt({
 /** Repair retries answer the same tasks with the failure first. */
 const LAYER0_REPAIR_RECALL_TASKS = Object.freeze([
     'retry: previous Layer 0 draft failed validation; read <in> in full first.',
-    'Check actors, lasting changes, unresolved threads, chronology and duplicates.',
+    RECALL_CHECKLIST_LINE,
 ]);
 
 const PROMOTION_REPAIR_RECALL_TASKS = Object.freeze([
     'retry: previous promotion draft failed compression validation, span from <in> intact.',
-    'skeleton: per <task>, durable macro chronology, current position, and relationship shifts.',
-    'threads: per <task>, open hooks, debts, and promises revised in place, resolved ones omitted.',
-    'rules: every substitution in <rules>, short clauses, pairs or single statements.',
-    'out: per <out>, one macro-level <narrative> paragraph within limits below.',
+    RECALL_CHECKLIST_LINE,
 ]);
 
 /**
