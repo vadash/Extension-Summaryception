@@ -1,6 +1,6 @@
 # Summary evaluation — handoff
 
-**Stopped after all five experiment families.** No plugin changes. Start with A2 for a live prompt-only comparison (clean task + one generic example, thinking off). A5 is a quality experiment, **not** paste-ready: it needs keyed inputs, JSON projection and size repair. Do not adopt it as a universal default. The largest unresolved issue is critical-fact loss at the second promotion. Sections 5–7 contain the Layer 0 results, 8–9 the runbook and caveats, 10–11 recursion and budgets, 12 the restart plan.
+**Completed the five Qwen experiments and GLM replication.** No plugin changes. Start with A2 for a live prompt-only comparison (clean task + one generic example, thinking disabled request). A5 is a quality experiment, **not** paste-ready: it needs keyed inputs, JSON projection and validation. Sections 5–12 cover Qwen; 13–15 cover GLM, including the **refusal replay list in §14**. Critical-fact loss at the second promotion remains unresolved.
 
 Scope: one private ST export, isolated Node ESM tool only. No live plugin changes. One writer at a time, sequential verified slices; read-only scouts may run together. Update this one file after each slice. Keep raw chat, answers, annotations and secrets out of Git, agent reports and terminal logs. User will test in SillyTavern separately.
 
@@ -166,3 +166,33 @@ node tools/summary-eval/cli.js run --dataset slop --route z1 --run glm-refusal-d
 ```
 
 For the original full runs replace the screen's `--batches` value with `all`; `glm-disabled` uses A0,A2,A5. The proxy returned nonempty thinking blocks on 26/42 requests with `thinking.type=disabled` and 43/43 with adaptive high. These are request labels, not verified internal model states.
+
+## 15. GLM full-chat outcomes
+
+`compare --runs glm-high,glm-disabled` reads generation results offline. Times are mean total request seconds per original window, including retries and failed windows, not wall time under concurrency. Output is provider-reported completion tokens across all attempts divided by successful windows. Stored is mean estimated narrative tokens on successes. Short declines can lower mean latency; speed alone is not a quality measure.
+
+| Requested effort | Prompt | First pass /12 | Accepted /12 | Attempts | Seconds/window | Output/accepted | Stored |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Disabled | A0 current | 10 | 11 | 14 | 5.7 | 356 | 294 |
+| Disabled | A2 compact example | 10 | 12 | 14 | 5.4 | 312 | 280 |
+| Disabled | A5 grounded JSON | 10 | 12 | 14 | 7.4 | 531 | 253 |
+| High | A9 current | 11 | 11 | 13 | 65.3 | 6729 | 292 |
+| High | A10 compact example | 8 | 9 | 16 | 27.9 | 3301 | 355 |
+| High | A11 grounded JSON | 10 | 11 | 14 | 43.8 | 4515 | 217 |
+
+The high-effort screen passed 12/12 but missed every high-effort refusal block. Current/high B09 took 192.5 seconds and 17,888 output tokens, far above the 8k cap of the earlier Qwen generator. No transport failure on the 85 Layer 0 attempts. Two connection failures stopped the separate z1 `glm-folds` run; do not score that as a model comparison. Fresh `run --dataset slop --route z0 --run glm-buffered-folds --suite recursive --source glm-disabled --variant A2,A5 --merge A2` completed all eight promotions on their first attempt. Same first nine windows, empty prior, 9→3→1, not the rolling test.
+
+`grades --runs glm-high,glm-disabled --model qwen/qwen4-35b-a3b` offline; add `--first` or `--batches B02,B03,B05,B07,B08,B10,B11,B12`. Qwen network errors and timeouts recovered via `judge` on missing entries. No unscored candidates left in these runs or `glm-buffered-folds`. First column of percentages uses **usable** recall, not draft credit on rejected output. Final missing windows score zero. Flags are drafts with unsupported claims / contradicted references. Exact hours use 11 known clocks.
+
+| ID | First usable % | Final weighted % | Fully retained critical /36 | Other 8 weighted % | Other 8 critical % | Flags | Exact hour |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A0 | 61.1 | 65.5 | 16 | 63.9 | 45.8 | 2/0 | 5/11 |
+| A2 | 61.4 | 71.1 | 18 | 70.0 | 50.0 | 2/1 | 8/11 |
+| A5 | 62.0 | 73.7 | 20 | 68.7 | 50.0 | 0/0 | 9/11 |
+| A9 | 71.9 | 71.9 | 21 | 69.6 | 62.5 | 3/0 | 6/11 |
+| A10 | 51.8 | 58.5 | 16 | 53.5 | 41.7 | 0/0 | 5/11 |
+| A11 | 57.9 | 62.3 | 16 | 63.0 | 50.0 | 1/0 | 8/11 |
+
+- For GLM, try A2 with disabled requested and one retry first. A5 ranked highest overall, with no Qwen flags, at 1.7× A2 output per acceptance. It did not beat A2 on the other eight windows. All accepted grounded responses preserved key order; cue length violations A5 11/98, A11 4/102. A9 led strict critical retention by one reference over A5 and had the best first usable recall, but lost B02, cost much more and had three unsupported flags. One story, one judge, no claim of a universal winner.
+- `grades --run glm-buffered-folds --model qwen/qwen4-35b-a3b`: both paths retained 57.1% of the original 28 critical facts with partial credit at L1. A2→A2 retained 9 fully at L1, 3 at L2 (48.2% with partial credit, 358 stored tokens). A5→A2 retained 7 fully at L1, 4 at L2 (42.9% with partial credit, 395 stored tokens). One L2 output each. No clear recursive winner. Do not mix in the interrupted run.
+- Adapter commit `66e6c8e`, refusal index `b54fed7`. No plugin change or live ST test. Replay the five cases before changing rejection handling.
