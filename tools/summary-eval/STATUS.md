@@ -12,4 +12,8 @@ External inputs: `C:/projects/_rp/_presets/SLOP/chat/ST_chat_raw.jsonl`, StoneTe
 
 `local/slop.golden.json` (ignored): 6 private paraphrases each for B01/B04/B06/B09, weighted 3 critical, 2 important, 1 useful. Source indices, weights and IDs checked before generation. Each has a scene hour. Report weighted fact retention, critical recall, unsupported claims, format and refusal rates separately. Count failures as lost facts for usable recall, not for conditional draft recall. No tuning on later windows. No plugin rollout without review.
 
-Plan: `docs/experiment_part_2.md`, reference `docs/experiments_part_1.md`. Next: authenticated SSE adapter; production prompt baseline + variants; capture/replay, scoring, recursion, experiments and findings.
+Plan: `docs/experiment_part_2.md`, reference `docs/experiments_part_1.md`. Tool-only commits use `--no-verify` per user; run focused checks manually. First commit b338049 passed hook including tests.
+
+## 3. Transport — verified
+
+`local/datasets.json` maps `slop` to external chat and env paths. `provider.js` loads only the selected model (first by default), sends SSE, records content, finish, timing, provider usage and reasoning counts, never raw reasoning or credentials. 19 Qwen4 35B A3B entries, 32k input, 8k output. Two arithmetic probes returned the correct answer: 0 vs 10 reasoning tokens off vs low. Synthetic length and interrupted stream cases detected. Next: prompt variants, private replay and scoring, live waves.
