@@ -282,15 +282,9 @@ async function runHop({
 
         lastError = /** @type {Error} */ (attemptResult.error);
 
+        const stopReason = getRetryStopReason(attemptResult, attempt, maxRetries, hasFallback);
         const settled = settleHopStop({
-            stopReason: getRetryStopReason(
-                /** @type {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean, refusal?: boolean }} */ (
-                    attemptResult
-                ),
-                attempt,
-                maxRetries,
-                hasFallback,
-            ),
+            stopReason,
             lastError,
             attempts,
             priorAttempts,
@@ -307,15 +301,14 @@ async function runHop({
             repairFeedback = attemptResult.repairFeedback || '';
         }
 
-        if (shouldSkipRetryBackoff(attemptResult)) {
-            warn(
-                `Attempt ${attempt + 1} output rejected (${attemptResult.reason || 'invalid'}). Retrying immediately...`,
-                lastError.message || lastError,
-            );
-            continue;
-        }
-
-        await notifyRetryAndWait({ lastError, attempt, signal, maxRetries, notify });
+        await waitForRetryIfNeeded({
+            attemptResult,
+            lastError,
+            attempt,
+            signal,
+            maxRetries,
+            notify,
+        });
     }
 
     return { advance: true, reason: 'retries-exhausted', error: lastError, attempts };
@@ -792,6 +785,35 @@ function computeRetryDelay(err, attempt) {
 }
 
 /**
+ * Skip exponential backoff on output-hygiene rejections; wait normally on
+ * provider errors and empty responses.
+ * @param {object} p
+ * @param {AttemptResult} p.attemptResult
+ * @param {Error & { status?: number, response?: { status?: number } }} p.lastError
+ * @param {number} p.attempt
+ * @param {AbortSignal} p.signal
+ * @param {number} p.maxRetries
+ * @param {import('./notify.js').NotifyAdapter} p.notify
+ */
+async function waitForRetryIfNeeded({
+    attemptResult,
+    lastError,
+    attempt,
+    signal,
+    maxRetries,
+    notify,
+}) {
+    if (shouldSkipRetryBackoff(attemptResult)) {
+        warn(
+            `Attempt ${attempt + 1} output rejected (${attemptResult.reason || 'invalid'}). Retrying immediately...`,
+            lastError.message || lastError,
+        );
+        return;
+    }
+    await notifyRetryAndWait({ lastError, attempt, signal, maxRetries, notify });
+}
+
+/**
  * Announce a retry wait and sleep it out. The delay policy and the wait stay
  * together here; the abort signal cuts the wait short.
  * @param {object} p
@@ -867,7 +889,7 @@ function shouldSkipRetryBackoff(attemptResult) {
 }
 
 /**
- * @param {{ status: 'hard-failover' | 'guard-stopped' | 'failed' | 'rejected', retryable?: boolean, refusal?: boolean }} attemptResult - Attempt result
+ * @param {Pick<AttemptResult, 'status' | 'retryable' | 'refusal'>} attemptResult - Attempt result
  * @param {number} attempt - Zero-based attempt index
  * @param {number} maxRetries - Maximum retry count for this route
  * @param {boolean} [hasFallback] - True when another route follows this hop
