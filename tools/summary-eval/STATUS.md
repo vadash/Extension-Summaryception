@@ -1,15 +1,39 @@
 # Summary evaluation — handoff
 
-**The results in §§1–15 predate the current defaults.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs. No new quality scores are implied by the prompt changes.
+**The results in §§1–15 predate the current defaults. §16 is the first follow-up result.** A0 and A9 always use live production prompts. To compare against the original baseline in those tables, select **H0 and H9** respectively. A2 is the historical compact example control, not a preset to install over the new defaults. A5 remains harness-only. Use fresh run IDs. No new quality scores are implied by the prompt changes.
+
+## 16. Follow-up: retention prompt and budget — completed
+
+`retention280` and `retention420` reused the accepted A2 and A5 Layer 0 summaries from `full` (first nine windows, 72 assistant turns, empty prior). Each source ran through A2 and P1 promotion: A2 source × A2/P1, and A5 source × A2/P1, at both targets. All four conditions at a given source had identical Layer 0 payloads per window. Six transport failures were preserved under ignored `transport-1` and `transport-2` and retried; the accepted runs below do not count connection loss as a failed fold. Generation used Qwen with thinking disabled. The blind Qwen judge's network and schema failures were retried until every narrative candidate had a grade. No private response text was printed.
+
+Three fold candidates triggered a section repair (`A2-A2 L1M3` and `A2-P1 L1M3` at 280, and `A2-A2 L2` at 420). The A5-A2 280 L2 chain failed both attempts. L1 recall covers all nine windows in three folds. L2 is one output per strategy against 28 original critical references. Stored and completion counts are estimates and provider totals; completion excludes connection failures.
+
+| Target | Source / merge | L1 accepted / attempts | L1 recall % | L1 critical % | L2 status       | L2 usable recall % | L2 critical % | Stored L1 / L2 | Completion |
+| -----: | -------------- | ---------------------: | ----------: | ------------: | --------------- | -----------------: | ------------: | -------------: | ---------: |
+|    280 | A2 / A2        |                  3 / 4 |        46.4 |          25.0 | success         |               17.9 |           0.0 |      930 / 281 |       1591 |
+|    280 | A2 / P1        |                  3 / 4 |        41.1 |          14.3 | success         |               28.6 |           7.1 |     1060 / 363 |       1705 |
+|    280 | A5 / A2        |                  3 / 3 |        51.8 |          21.4 | rejected ×2     |                0.0 |           0.0 |       1000 / — |       1799 |
+|    280 | A5 / P1        |                  3 / 3 |        44.6 |           3.6 | success         |               19.6 |           3.6 |      996 / 300 |       1129 |
+|    420 | A2 / A2        |                  3 / 3 |        42.9 |          17.9 | success         |               25.0 |           3.6 |     1555 / 495 |       2577 |
+|    420 | A2 / P1        |                  3 / 3 |        53.6 |          21.4 | success         |               26.8 |           3.6 |     1561 / 402 |       1755 |
+|    420 | A5 / A2        |                  3 / 3 |        60.7 |          35.7 | success         |               28.6 |           7.1 |     1635 / 378 |       1744 |
+|    420 | A5 / P1        |                  3 / 3 |        50.0 |          14.3 | lexical refusal |                0.0 |           0.0 |       1083 / — |       1366 |
+
+Unsupported-claim flags at L1 / L2: A2-A2 280 1/1, A2-P1 280 0/0, A5-A2 280 0/0, A5-P1 280 0/0, A2-A2 420 0/0, A2-P1 420 1/0, A5-A2 420 0/1, A5-P1 420 0/0. Contradicted references at L1 / L2: 5/1, 2/0, 1/0, 1/0, 1/0, 1/0, 2/0, 1/0. No editorial flags.
+
+- P1 has no consistent promotion advantage. It lowered L1 recall in three of four direct comparisons and tied the A2 average at 420 (A2 51.8%, P1 51.8%). At 280, P1 improved L2 over A2 for both Layer 0 sources (28.6 vs 17.9; 19.6 vs 0 after rejection). At 420, A2/P1 tied or missed A2's L2: 26.8 vs 25.0, and refusal vs 28.6. P1 has no shipping evidence.
+- Raising the target to 420 improved L1 recall in three of four comparisons and raised mean L1 recall 46.0→51.8, but reduced it for A2-A2 (46.4→42.9). Mean L1 stored size rose 997→1459 (+46%) and completion tokens 1556→1861 (+20%). L2 outcomes were mixed: one chain was rejected at 280 and one was classified as a refusal at 420, so a larger cap did not reliably produce a more retained committed memory.
+- The A5-P1 420 L2 classification matched a lexical policy pattern inside a `<narrative>` envelope, with no `<declined>` marker. Inspect the private response before calling it an actual refusal. This chain stopped because the recursive harness does not make a second call for that Output Hygiene status.
+- One chain per cell and one story cannot separate response variance from prompt or budget effects. Several fold inputs share upstream summaries, and earlier probes showed generation variance at temperature zero. Do not select P1, a larger default target, or grounded promotion from this run. If continuing, repeat these paired folds with fresh samples and adjudicate critical-fact disagreements manually.
 
 ## Next comparison: critical facts after promotion
 
 - Compare `--variant H0,A0,A2` on identical rendered windows. A0 now has the compact task, one example, silent checks, and an optional scene clock. Check missing clocks separately from wrong clocks. Replay the refusal cases in §14 with H0/H9 for the historical baseline, A0/A9 for current production.
-- Run `node tools/summary-eval/cli.js run --dataset slop --run retention280 --suite recursive --source full --variant A2,A5 --merge A2,P1 --target 280` and repeat with `--run retention420 --target 420`. Both runs reuse the same accepted Layer 0 Snippets. P1 changes only the promotion task, prioritizing current facts and outstanding obligations. The target changes promotion caps and validation bounds, not the stored Layer 0 inputs.
-- Compare strict and partial L1 and L2 recall against original critical facts, unsupported claims, rejected folds, realized size and generation cost. Repeat with `--source rolling --rolling` and new run IDs to measure accumulated errors. One story cannot establish a production winner.
+- §16 is a single sample per cell. Repeat with fresh run IDs before deciding whether the promotion target or P1 deserves another trial. Also test the rolling-prior path with `--source rolling --rolling`; the empty-prior results do not measure accumulated summary errors.
+- Manually adjudicate the A5-P1 420 L2 lexical refusal and a sample of contradicted L1 references. The same-model judge is not human ground truth, and the harness's refusal matcher can flag in-story text. Keep private response text out of Git and terminal logs.
 - The historical prompt sections are frozen from `66e6c8e`; runtime limits, passage provenance and validators are shared with production. Structured arms now use the assembler's multiline role tag. Use captured requests for byte-exact replays. `node --test tools/summary-eval/edge.test.js` checks both families offline. Live generation and judging send private text to the configured provider.
 
-Historical scope: one private ST export, isolated Node ESM tool only. Keep raw chat, answers, annotations and secrets out of Git, agent reports and terminal logs. User will test in SillyTavern separately.
+Scope remains one private ST export and an isolated Node ESM tool. Keep raw chat, answers, annotations and secrets out of Git, agent reports and terminal logs.
 
 ## 1. Fixtures — verified
 
