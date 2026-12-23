@@ -143,3 +143,26 @@ One missing window each at A0 3/105 and A2 12/280 after both attempts; those gap
 - Same clean source, 12 windows, 70 frozen facts, 280 target, no prior, one repair per failure, **no cross-prompt fallback**. Compare current vs compact example vs grounded JSON. GLM `glm-5.3-flash` uses Anthropic Messages, not the Qwen chat-completions adapter. A9/A10/A11 are the same prompts as A0/A2/A5 with adaptive **high** requested for GLM (low for Qwen). Do not infer effort from the variant number alone.
 - Use `ZPROXY_URL` set to the private proxy origin without `/buffered` and the existing `ZPROXY_KEY` environment variable. `--route z1` selects SSE, `--route z0` selects buffered JSON. These are alternatives, not independent capacity. One GLM process at a time, default two workers, maximum three across both routes. One 429 on a three-way synthetic probe; sequential live probes returned the correct product on both transports. Six Node edge tests and scoped ESLint passed, including partial streams, usage, reasoning exclusion, truncation and refusal handling; both routes rejected concurrency four. No credential, router address or reasoning text saved by the adapter.
 - From repo root: `node tools/summary-eval/cli.js run --dataset slop --route z1 --run glm-high --variant A9,A10,A11 --concurrency 2 --retries 1 --batches B01,B04,B06,B09` for the initial screen. `judge --run glm-high --model qwen/qwen4-35b-a3b --concurrency 5` uses the existing Qwen pool, blind to model and variant. Use the same explicit judge `--model` with `grades` to find these cached judgments. Generation and judge worker counts are independent.
+
+## 14. Refusal regression set — block IDs only
+
+**Replay B02, B06, B07, B11, B12.** Clean `slop`, eight assistant turns per block (B12 is the four-turn tail), zero-based inclusive Chat Index ranges excluding the JSONL header. The original Qwen `full` run accepted all three prompt families on the first attempt on all five blocks. All 36 first prompts in each GLM run matched Qwen's prompt hashes. This comparison concerns refusal and format, not semantic correctness.
+
+| Block | Chat Index | `glm-high` | `glm-disabled` |
+|---|---|---|---|
+| **B02** | 15–30 | A9 failed integrity then explicitly declined; A10 and A11 explicitly declined twice each | A0 explicitly declined twice; A2 and A5 each explicitly declined then passed |
+| B06 | 79–94 | All passed | A2 lexical refusal then passed; not an explicit marker |
+| B07 | 95–110 | A10 explicitly declined then passed | All passed |
+| B11 | 159–174 | A10 explicitly declined twice | All passed |
+| B12 | 175–182 | A10 explicitly declined twice; A11 explicitly declined then passed | A0 explicitly declined then passed |
+
+Unlisted arms passed first try. `declined` means a `<declined>` marker, `refusal` a lexical guard match. B03 A5 (disabled request) had a schema failure then passed, **not** a refusal. No provider filter response. Across 85 GLM attempts: 16 explicit declines, one lexical hit, one integrity and one schema rejection. B02 is the strongest repeat case: four of six configurations exhausted both attempts. Include a clean control such as B04. Do not store excerpts, raw responses or decline reasons in Git.
+
+Fresh replay from repo root (run sequentially, use unique run IDs to avoid cached captures):
+
+```sh
+node tools/summary-eval/cli.js run --dataset slop --route z1 --run glm-refusal-high-2 --variant A9,A10,A11 --batches B02,B06,B07,B11,B12,B04 --concurrency 2 --retries 1
+node tools/summary-eval/cli.js run --dataset slop --route z1 --run glm-refusal-disabled-2 --variant A0,A2,A5 --batches B02,B06,B07,B11,B12,B04 --concurrency 2 --retries 1
+```
+
+For the original full runs replace the screen's `--batches` value with `all`; `glm-disabled` uses A0,A2,A5. The proxy returned nonempty thinking blocks on 26/42 requests with `thinking.type=disabled` and 43/43 with adaptive high. These are request labels, not verified internal model states.
