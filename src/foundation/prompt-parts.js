@@ -3,7 +3,7 @@
  *
  * A summarizer request is three messages:
  * - system: the static declarative tags `<role>`, `<inv>`, `<out>`, `<task>`,
- *   `<rules>`; identical for every call of a family.
+ *   `<rules>`, optional `<example>`; identical for every call of a family.
  * - payload: the `<in>` block plus the runtime provenance fragments.
  * - recall: the compliance pair, the one-forward-pass leash, the family's
  *   numbered tasks, the attempt feedback, the volatile limits, then the bare
@@ -20,6 +20,7 @@
  * @param {string} [sections.output] - The `<out>` body.
  * @param {string} [sections.taskRules] - The `<task>` body.
  * @param {string} [sections.criticalRules] - The `<rules>` body.
+ * @param {string} [sections.example] - The optional `<example>` body.
  */
 export function buildSystemPrompt(role, invariants, sections = {}) {
     const parts = [`<role>\n${role}\n</role>`];
@@ -27,6 +28,7 @@ export function buildSystemPrompt(role, invariants, sections = {}) {
     appendTaggedBlock(parts, 'out', sections.output);
     appendTaggedBlock(parts, 'task', sections.taskRules);
     appendTaggedBlock(parts, 'rules', sections.criticalRules);
+    appendTaggedBlock(parts, 'example', sections.example);
     return parts.join('\n\n');
 }
 
@@ -107,8 +109,7 @@ export function appendRecallFeedback(recallBlock, feedback) {
     return `${block}\n${extra}`;
 }
 
-export const EXECUTION_TRIGGER_L0 =
-    'Now write the <narrative> envelope and the current_date_time line.';
+export const EXECUTION_TRIGGER_L0 = 'Return only the <out> format now.';
 
 export const EXECUTION_TRIGGER_PROMO = 'Now write the <narrative> envelope.';
 

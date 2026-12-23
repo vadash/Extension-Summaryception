@@ -30,20 +30,20 @@ Root command prefix below: `node tools/summary-eval/cli.js`. `inspect --dataset 
 
 Screen (B01/B04/B06/B09), n=4 per arm. Weighted recall gives half credit for partial. Critical requires full credit. Flagged = number of drafts with an unsupported assertion / count of contradicted references. Means for tokens and latency. Same-model judge scored all 48.
 
-| ID | Strategy | Recall % | Critical % | Flagged | Stored est | Input | Output | Seconds |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| A0 | Production off | 69.6 | 33.3 | 0/0 | 347 | 7209 | 340 | 8.4 |
-| A1 | Clean off | 67.0 | 41.7 | 0/1 | 399 | 6526 | 369 | 8.1 |
-| A2 | Clean + independent example | 80.4 | 66.7 | 0/0 | 347 | 6630 | 336 | 5.4 |
-| A3 | Clean + short style | 64.3 | 25.0 | 0/1 | 411 | 6308 | 395 | 12.0 |
-| A4 | Ledger + prose | 61.6 | 25.0 | 0/1 | 254 | 6743 | 716 | 24.9 |
-| A5 | Grounded JSON | 68.8 | 33.3 | 1/0 | 406 | 6712 | 674 | 23.3 |
-| A6 | Grounded lines | 66.1 | 25.0 | 0/0 | 378 | 6710 | 539 | 14.7 |
-| A7 | A2 repeated payload | 64.3 | 33.3 | 0/1 | 359 | 12478 | 345 | 11.0 |
-| A8 | A5 repeated payload | 75.0 | 58.3 | 0/1 | 353 | 12624 | 557 | 11.1 |
-| A9 | Production low | 71.4 | 41.7 | 0/0 | 335 | 7208 | 1884 | 34.0 |
-| A10 | A2 low | 68.8 | 25.0 | 1/0 | 333 | 6629 | 2737 | 62.7 |
-| A11 | A5 low | 60.7 | 16.7 | 0/1 | 274 | 6711 | 2121 | 42.5 |
+| ID  | Strategy                    | Recall % | Critical % | Flagged | Stored est | Input | Output | Seconds |
+| --- | --------------------------- | -------: | ---------: | ------: | ---------: | ----: | -----: | ------: |
+| A0  | Production off              |     69.6 |       33.3 |     0/0 |        347 |  7209 |    340 |     8.4 |
+| A1  | Clean off                   |     67.0 |       41.7 |     0/1 |        399 |  6526 |    369 |     8.1 |
+| A2  | Clean + independent example |     80.4 |       66.7 |     0/0 |        347 |  6630 |    336 |     5.4 |
+| A3  | Clean + short style         |     64.3 |       25.0 |     0/1 |        411 |  6308 |    395 |    12.0 |
+| A4  | Ledger + prose              |     61.6 |       25.0 |     0/1 |        254 |  6743 |    716 |    24.9 |
+| A5  | Grounded JSON               |     68.8 |       33.3 |     1/0 |        406 |  6712 |    674 |    23.3 |
+| A6  | Grounded lines              |     66.1 |       25.0 |     0/0 |        378 |  6710 |    539 |    14.7 |
+| A7  | A2 repeated payload         |     64.3 |       33.3 |     0/1 |        359 | 12478 |    345 |    11.0 |
+| A8  | A5 repeated payload         |     75.0 |       58.3 |     0/1 |        353 | 12624 |    557 |    11.1 |
+| A9  | Production low              |     71.4 |       41.7 |     0/0 |        335 |  7208 |   1884 |    34.0 |
+| A10 | A2 low                      |     68.8 |       25.0 |     1/0 |        333 |  6629 |   2737 |    62.7 |
+| A11 | A5 low                      |     60.7 |       16.7 |     0/1 |        274 |  6711 |   2121 |    42.5 |
 
 Hour matched 3/4 except A6 2/4. A2 led at similar output cost to production. A5 did not reproduce the StoneText gain. Keep testing it to learn which fields matter. Time varies with shared router load. Screen is exploratory.
 
@@ -53,15 +53,15 @@ Independent private annotator added 46 facts on the other eight windows before f
 
 `run --dataset slop --suite fields --run fields --concurrency 6` then `judge --run fields`. Same four development cases. Every rejected draft was out of size bounds. All judged. Stored budget matters: selecting on raw draft recall alone would pick a strategy that committed nothing.
 
-| ID | Fields in order | Accepted | Draft recall % | Usable recall % | Output |
-|---|---|---:|---:|---:|---:|
-| G0 | s | 3/4 | 62.5 | 45.5 | 396 |
-| G1 | k s | 0/4 | 88.4 | 0 | 628 |
-| G2 | t s | 3/4 | 64.3 | 50.9 | 454 |
-| G3 | c s | 3/4 | 80.4 | 58.0 | 452 |
-| G4 | k c s | 3/4 | 78.6 | 58.0 | 608 |
-| G5 | k t c s | 3/4 | 75.9 | 56.3 | 624 |
-| G6 | k t s c | 1/4 | 81.3 | 17.0 | 717 |
+| ID  | Fields in order | Accepted | Draft recall % | Usable recall % | Output |
+| --- | --------------- | -------: | -------------: | --------------: | -----: |
+| G0  | s               |      3/4 |           62.5 |            45.5 |    396 |
+| G1  | k s             |      0/4 |           88.4 |               0 |    628 |
+| G2  | t s             |      3/4 |           64.3 |            50.9 |    454 |
+| G3  | c s             |      3/4 |           80.4 |            58.0 |    452 |
+| G4  | k c s           |      3/4 |           78.6 |            58.0 |    608 |
+| G5  | k t c s         |      3/4 |           75.9 |            56.3 |    624 |
+| G6  | k t s c         |      1/4 |           81.3 |            17.0 |    717 |
 
 Cue before sentence had better usable recall, not better raw recall. No strong causal finding: G5 repeats A5 yet differs even at temperature zero. The larger input/keyed variants do not consistently help. Re-run at matched realized lengths before interpreting format effects.
 
@@ -70,10 +70,10 @@ Cue before sentence had better usable recall, not better raw recall. No strong c
 Full first pass: A0 11/12, A2 12/12, A5 10/12. 40 attempts for 36 accepted outputs. Four size rejections; no detected refusals. A0 needed A2 fallback once, A5 recovered twice on repair. Full is an eventual-outcome comparison, not pure same-prompt per arm. Next: equal-span sizes `size{turns}-{target}`, `folds` from full and `livefolds` from rolling, robustness and repeated probes.
 
 | Full chat | Final recall % | Critical % | Other 8 recall % | Other 8 critical % | Exact hour | Unsupported / contradictions | Generated per accepted incl. retries |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| A0 | 67.0 | 38.9 | 68.3 | 41.7 | 9/11 | 2/2 | 428 |
-| A2 | 69.6 | 44.4 | 70.9 | 54.2 | 8/11 | 1/1 | 321 |
-| A5 | 73.1 | 52.8 | 76.5 | 66.7 | 8/11 | 0/0 | 695 |
+| --------- | -------------: | ---------: | ---------------: | -----------------: | ---------: | ---------------------------: | -----------------------------------: |
+| A0        |           67.0 |       38.9 |             68.3 |               41.7 |       9/11 |                          2/2 |                                  428 |
+| A2        |           69.6 |       44.4 |             70.9 |               54.2 |       8/11 |                          1/1 |                                  321 |
+| A5        |           73.1 |       52.8 |             76.5 |               66.7 |       8/11 |                          0/0 |                                  695 |
 
 `grades --run full --batches B02,B03,B05,B07,B08,B10,B11,B12` isolates windows not in development (still same story). A5 overtook A2 after repairs at 2.17× generated tokens per accepted Snippet. A5 obeyed field order on all 14 attempts but 15 individual cues missed the word limit; this is measured, not rejected. A5 repairs on B08 and B09, A0 B09 failed twice before falling back. A2 strongest reliability/cost so far.
 
@@ -95,18 +95,18 @@ Standalone prerequisites: modern Node (22+), repo dev dependencies, configured `
 
 Each row follows the same first 72 assistant turns. Strict columns count fully retained critical facts out of 28 original references; L2 partial credit gives half for partial, zero for a rejected fold. Cost is total completion tokens for all four promotions plus their repairs, excluding the reused L0 series. L2 is one output per strategy; inversions are plausible judge and generation variance, not resurrection of lost facts.
 
-| Prior | L0 → merge | L0 strict % | L1 strict % | L2 strict % | L2 incl partial % | L2 est tokens | Promotion cost |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Empty | A0 → A2 | 32.1 | 21.4 | 7.1 | 26.8 | 419 | 1261 |
-| Empty | A0 → A5 | 32.1 | 17.9 | 3.6 | 16.1 | 208 | 1897 |
-| Empty | A2 → A2 | 42.9 | 21.4 | 3.6 | 23.2 | 288 | 2124 |
-| Empty | A2 → A5 | 42.9 | 25.0 | rejected | 0 | — | 4922 |
-| Empty | A5 → A2 | 50.0 | 25.0 | 17.9 | 26.8 | 329 | 1349 |
-| Empty | A5 → A5 | 50.0 | 21.4 | 21.4 | 21.4 | 361 | 3360 |
-| Rolling | A2 → A2 | 46.4 | 21.4 | 0 | 8.9 | 327 | 1661 |
-| Rolling | A2 → A5 | 46.4 | 10.7 | 0 | 14.3 | 188 | 3777 |
-| Rolling | A5 → A2 | 42.9 | 25.0 | 10.7 | 35.7 | 415 | 2025 |
-| Rolling | A5 → A5 | 42.9 | 14.3 | 10.7 | 23.2 | 336 | 4124 |
+| Prior   | L0 → merge | L0 strict % | L1 strict % | L2 strict % | L2 incl partial % | L2 est tokens | Promotion cost |
+| ------- | ---------- | ----------: | ----------: | ----------: | ----------------: | ------------: | -------------: |
+| Empty   | A0 → A2    |        32.1 |        21.4 |         7.1 |              26.8 |           419 |           1261 |
+| Empty   | A0 → A5    |        32.1 |        17.9 |         3.6 |              16.1 |           208 |           1897 |
+| Empty   | A2 → A2    |        42.9 |        21.4 |         3.6 |              23.2 |           288 |           2124 |
+| Empty   | A2 → A5    |        42.9 |        25.0 |    rejected |                 0 |             — |           4922 |
+| Empty   | A5 → A2    |        50.0 |        25.0 |        17.9 |              26.8 |           329 |           1349 |
+| Empty   | A5 → A5    |        50.0 |        21.4 |        21.4 |              21.4 |           361 |           3360 |
+| Rolling | A2 → A2    |        46.4 |        21.4 |           0 |               8.9 |           327 |           1661 |
+| Rolling | A2 → A5    |        46.4 |        10.7 |           0 |              14.3 |           188 |           3777 |
+| Rolling | A5 → A2    |        42.9 |        25.0 |        10.7 |              35.7 |           415 |           2025 |
+| Rolling | A5 → A5    |        42.9 |        14.3 |        10.7 |              23.2 |           336 |           4124 |
 
 Rolling L0 weighted recall: A2 71.8%, A5 72.5%, both 7/8 hours. The best rolling L2 partial-credit arm was grounded L0 then compact promotion (A5→A2), also the longest rolling result. Still only 3/28 fully preserved critical claims. A2→A2 and A2→A5 preserved partial information but none in full. Individual references can encode several related facts. A single very compressed L2 and a self-judge cannot separate a budget effect from prompt quality. L1 partial-credit retention A2→A2, A2→A5, A5→A2, A5→A5: 57.1%, 42.9%, 57.1%, 35.7%. Grounding every promotion is expensive and not a consistent win.
 
@@ -117,16 +117,16 @@ Variance usable recall: A0 69.6%, A2 66.1%, A5 29.8% (69.0% before the size gate
 `run --dataset slop --run size4-140 --turns 4 --target 140 --variant A0,A2 --batches B01,B02,B03,B04,B05,B06 --retries 1 --concurrency 2` is the pattern. For T turns use first 24/T batches. Fixed per-call 280 vs 35×T per call (840 total requested). Eight turns is the shared row. `judge --runs size3-105,size3-280,size4-140,size4-280,size6-210,size6-280,size8-280,size12-280,size12-420 --span` scores the concatenated accepted prose against the same 18 original references; use `grades` for offline replay. Two missing size judgments recovered by retrying the judge. Each cell is one span, not a mean over independent stories. Stored counts are realized estimates, **not** exact tokenizer counts or equal realized memory.
 
 | Turns | Target per call | Calls per arm before retries | A0 kept | A2 kept | A0 recall % | A2 recall % | A0 critical % | A2 critical % |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 3 | 280 | 8 | 2089 | 2003 | 78.9 | 78.9 | 50 | 60 |
-| 4 | 280 | 6 | 1686 | 1425 | 78.9 | 76.7 | 60 | 60 |
-| 6 | 280 | 4 | 1223 | 944 | 74.4 | 60.0 | 70 | 60 |
-| 8 | 280 | 3 | 1044 | 1004 | 74.4 | 64.4 | 60 | 50 |
-| 12 | 280 | 2 | 695 | 332 | 65.6 | 28.9 | 40 | 20 |
-| 3 | 105 | 8 | 912 | 1011 | 55.6 | 66.7 | 20 | 40 |
-| 4 | 140 | 6 | 1162 | 1042 | 71.1 | 73.3 | 40 | 50 |
-| 6 | 210 | 4 | 1151 | 836 | 76.7 | 67.8 | 60 | 60 |
-| 12 | 420 | 2 | 885 | 962 | 65.6 | 68.9 | 40 | 50 |
+| ----: | --------------: | ---------------------------: | ------: | ------: | ----------: | ----------: | ------------: | ------------: |
+|     3 |             280 |                            8 |    2089 |    2003 |        78.9 |        78.9 |            50 |            60 |
+|     4 |             280 |                            6 |    1686 |    1425 |        78.9 |        76.7 |            60 |            60 |
+|     6 |             280 |                            4 |    1223 |     944 |        74.4 |        60.0 |            70 |            60 |
+|     8 |             280 |                            3 |    1044 |    1004 |        74.4 |        64.4 |            60 |            50 |
+|    12 |             280 |                            2 |     695 |     332 |        65.6 |        28.9 |            40 |            20 |
+|     3 |             105 |                            8 |     912 |    1011 |        55.6 |        66.7 |            20 |            40 |
+|     4 |             140 |                            6 |    1162 |    1042 |        71.1 |        73.3 |            40 |            50 |
+|     6 |             210 |                            4 |    1151 |     836 |        76.7 |        67.8 |            60 |            60 |
+|    12 |             420 |                            2 |     885 |     962 |        65.6 |        68.9 |            40 |            50 |
 
 One missing window each at A0 3/105 and A2 12/280 after both attempts; those gaps count against recall. No clear universal optimum. At 280, shorter windows often kept more but consumed much more memory. Changing 8→3 at the same target roughly doubled realized memory. Retain 8 as a control, compare 4/140 and 6/210, not just smaller batches at 280.
 
@@ -148,13 +148,13 @@ One missing window each at A0 3/105 and A2 12/280 after both attempts; those gap
 
 **Replay B02, B06, B07, B11, B12.** Clean `slop`, eight assistant turns per block (B12 is the four-turn tail), zero-based inclusive Chat Index ranges excluding the JSONL header. The original Qwen `full` run accepted all three prompt families on the first attempt on all five blocks. All 36 first prompts in each GLM run matched Qwen's prompt hashes. This comparison concerns refusal and format, not semantic correctness.
 
-| Block | Chat Index | `glm-high` | `glm-disabled` |
-|---|---|---|---|
-| **B02** | 15–30 | A9 failed integrity then explicitly declined; A10 and A11 explicitly declined twice each | A0 explicitly declined twice; A2 and A5 each explicitly declined then passed |
-| B06 | 79–94 | All passed | A2 lexical refusal then passed; not an explicit marker |
-| B07 | 95–110 | A10 explicitly declined then passed | All passed |
-| B11 | 159–174 | A10 explicitly declined twice | All passed |
-| B12 | 175–182 | A10 explicitly declined twice; A11 explicitly declined then passed | A0 explicitly declined then passed |
+| Block   | Chat Index | `glm-high`                                                                               | `glm-disabled`                                                               |
+| ------- | ---------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **B02** | 15–30      | A9 failed integrity then explicitly declined; A10 and A11 explicitly declined twice each | A0 explicitly declined twice; A2 and A5 each explicitly declined then passed |
+| B06     | 79–94      | All passed                                                                               | A2 lexical refusal then passed; not an explicit marker                       |
+| B07     | 95–110     | A10 explicitly declined then passed                                                      | All passed                                                                   |
+| B11     | 159–174    | A10 explicitly declined twice                                                            | All passed                                                                   |
+| B12     | 175–182    | A10 explicitly declined twice; A11 explicitly declined then passed                       | A0 explicitly declined then passed                                           |
 
 Unlisted arms passed first try. `declined` means a `<declined>` marker, `refusal` a lexical guard match. B03 A5 (disabled request) had a schema failure then passed, **not** a refusal. No provider filter response. Across 85 GLM attempts: 16 explicit declines, one lexical hit, one integrity and one schema rejection. B02 is the strongest repeat case: four of six configurations exhausted both attempts. Include a clean control such as B04. Do not store excerpts, raw responses or decline reasons in Git.
 
@@ -171,27 +171,27 @@ For the original full runs replace the screen's `--batches` value with `all`; `g
 
 `compare --runs glm-high,glm-disabled` reads generation results offline. Times are mean total request seconds per original window, including retries and failed windows, not wall time under concurrency. Output is provider-reported completion tokens across all attempts divided by successful windows. Stored is mean estimated narrative tokens on successes. Short declines can lower mean latency; speed alone is not a quality measure.
 
-| Requested effort | Prompt | First pass /12 | Accepted /12 | Attempts | Seconds/window | Output/accepted | Stored |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Disabled | A0 current | 10 | 11 | 14 | 5.7 | 356 | 294 |
-| Disabled | A2 compact example | 10 | 12 | 14 | 5.4 | 312 | 280 |
-| Disabled | A5 grounded JSON | 10 | 12 | 14 | 7.4 | 531 | 253 |
-| High | A9 current | 11 | 11 | 13 | 65.3 | 6729 | 292 |
-| High | A10 compact example | 8 | 9 | 16 | 27.9 | 3301 | 355 |
-| High | A11 grounded JSON | 10 | 11 | 14 | 43.8 | 4515 | 217 |
+| Requested effort | Prompt              | First pass /12 | Accepted /12 | Attempts | Seconds/window | Output/accepted | Stored |
+| ---------------- | ------------------- | -------------: | -----------: | -------: | -------------: | --------------: | -----: |
+| Disabled         | A0 current          |             10 |           11 |       14 |            5.7 |             356 |    294 |
+| Disabled         | A2 compact example  |             10 |           12 |       14 |            5.4 |             312 |    280 |
+| Disabled         | A5 grounded JSON    |             10 |           12 |       14 |            7.4 |             531 |    253 |
+| High             | A9 current          |             11 |           11 |       13 |           65.3 |            6729 |    292 |
+| High             | A10 compact example |              8 |            9 |       16 |           27.9 |            3301 |    355 |
+| High             | A11 grounded JSON   |             10 |           11 |       14 |           43.8 |            4515 |    217 |
 
 The high-effort screen passed 12/12 but missed every high-effort refusal block. Current/high B09 took 192.5 seconds and 17,888 output tokens, far above the 8k cap of the earlier Qwen generator. No transport failure on the 85 Layer 0 attempts. Two connection failures stopped the separate z1 `glm-folds` run; do not score that as a model comparison. Fresh `run --dataset slop --route z0 --run glm-buffered-folds --suite recursive --source glm-disabled --variant A2,A5 --merge A2` completed all eight promotions on their first attempt. Same first nine windows, empty prior, 9→3→1, not the rolling test.
 
 `grades --runs glm-high,glm-disabled --model qwen/qwen4-35b-a3b` offline; add `--first` or `--batches B02,B03,B05,B07,B08,B10,B11,B12`. Qwen network errors and timeouts recovered via `judge` on missing entries. No unscored candidates left in these runs or `glm-buffered-folds`. First column of percentages uses **usable** recall, not draft credit on rejected output. Final missing windows score zero. Flags are drafts with unsupported claims / contradicted references. Exact hours use 11 known clocks.
 
-| ID | First usable % | Final weighted % | Fully retained critical /36 | Other 8 weighted % | Other 8 critical % | Flags | Exact hour |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| A0 | 61.1 | 65.5 | 16 | 63.9 | 45.8 | 2/0 | 5/11 |
-| A2 | 61.4 | 71.1 | 18 | 70.0 | 50.0 | 2/1 | 8/11 |
-| A5 | 62.0 | 73.7 | 20 | 68.7 | 50.0 | 0/0 | 9/11 |
-| A9 | 71.9 | 71.9 | 21 | 69.6 | 62.5 | 3/0 | 6/11 |
-| A10 | 51.8 | 58.5 | 16 | 53.5 | 41.7 | 0/0 | 5/11 |
-| A11 | 57.9 | 62.3 | 16 | 63.0 | 50.0 | 1/0 | 8/11 |
+| ID  | First usable % | Final weighted % | Fully retained critical /36 | Other 8 weighted % | Other 8 critical % | Flags | Exact hour |
+| --- | -------------: | ---------------: | --------------------------: | -----------------: | -----------------: | ----: | ---------: |
+| A0  |           61.1 |             65.5 |                          16 |               63.9 |               45.8 |   2/0 |       5/11 |
+| A2  |           61.4 |             71.1 |                          18 |               70.0 |               50.0 |   2/1 |       8/11 |
+| A5  |           62.0 |             73.7 |                          20 |               68.7 |               50.0 |   0/0 |       9/11 |
+| A9  |           71.9 |             71.9 |                          21 |               69.6 |               62.5 |   3/0 |       6/11 |
+| A10 |           51.8 |             58.5 |                          16 |               53.5 |               41.7 |   0/0 |       5/11 |
+| A11 |           57.9 |             62.3 |                          16 |               63.0 |               50.0 |   1/0 |       8/11 |
 
 - For GLM, try A2 with disabled requested and one retry first. A5 ranked highest overall, with no Qwen flags, at 1.7× A2 output per acceptance. It did not beat A2 on the other eight windows. All accepted grounded responses preserved key order; cue length violations A5 11/98, A11 4/102. A9 led strict critical retention by one reference over A5 and had the best first usable recall, but lost B02, cost much more and had three unsupported flags. One story, one judge, no claim of a universal winner.
 - `grades --run glm-buffered-folds --model qwen/qwen4-35b-a3b`: both paths retained 57.1% of the original 28 critical facts with partial credit at L1. A2→A2 retained 9 fully at L1, 3 at L2 (48.2% with partial credit, 358 stored tokens). A5→A2 retained 7 fully at L1, 4 at L2 (42.9% with partial credit, 395 stored tokens). One L2 output each. No clear recursive winner. Do not mix in the interrupted run.

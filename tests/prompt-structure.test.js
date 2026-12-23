@@ -76,6 +76,20 @@ describe('prompt-parts', () => {
             }
         });
 
+        it('keeps an example optional and appends it after the rules', () => {
+            const withoutExample = buildSystemPrompt('Role body.', 'Invariant.', {
+                criticalRules: 'Rules body.',
+            });
+            const withExample = buildSystemPrompt('Role body.', 'Invariant.', {
+                criticalRules: 'Rules body.',
+                example: 'Example body.',
+            });
+
+            expect(withoutExample).not.toContain('<example>');
+            expect(withExample).toContain('<example>');
+            expect(withExample.indexOf('</rules>')).toBeLessThan(withExample.indexOf('<example>'));
+        });
+
         it('omits a declarative section whose body is empty', () => {
             const result = buildSystemPrompt('Role body.', '', {
                 output: '',

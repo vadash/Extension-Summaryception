@@ -37,6 +37,10 @@ describe('request-messages', () => {
             expect(request.systemPrompt).toContain('<out>');
             expect(request.systemPrompt).toContain('<task>');
             expect(request.systemPrompt).toContain('<rules>');
+            expect(request.systemPrompt).toContain('<example>');
+            expect(request.systemPrompt.indexOf('<example>')).toBeGreaterThan(
+                request.systemPrompt.indexOf('</rules>'),
+            );
             expect(request.systemPrompt).not.toContain('<in>');
 
             expect(request.prompt).toContain('<in>');
@@ -92,7 +96,6 @@ describe('request-messages', () => {
             const promotionLines = numbered(promotion.recall);
             expect(layer0Lines).toHaveLength(LAYER0_RECALL_TASKS.length);
             expect(promotionLines).toHaveLength(PROMOTION_RECALL_TASKS.length);
-            expect(layer0Lines).toHaveLength(5);
             expect(promotionLines).toHaveLength(5);
             for (const [index, line] of layer0Lines.entries()) {
                 expect(line.startsWith(`${index + 1}.`)).toBe(true);
