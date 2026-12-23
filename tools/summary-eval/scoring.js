@@ -128,7 +128,7 @@ export async function score(record) {
             currentDateTime ?? '',
         ),
         sentences: narrative.split(/(?<=[.!?])\s+/).filter(Boolean).length,
-        repeated: 1 - new Set(spans).size / Math.max(1, spans.length),
+        repeated: spans.length ? 1 - new Set(spans).size / spans.length : 0,
         overlap: spans.filter((g) => seen.has(g)).length / Math.max(1, spans.length),
         compression: tokens / Math.max(1, profile.provenance.sourceTokensBefore),
     };
@@ -144,12 +144,19 @@ export function report(records) {
         for (const r of group) counts[r.score.status] = (counts[r.score.status] ?? 0) + 1;
         const valid = group.filter((r) => r.score.status === 'success');
         const first = group.filter((r) => !r.attempt);
+        const costs = group.map((r) => r.wire.usage?.completion_tokens);
         rows.push({
             name,
             first: first.length,
             pass: first.filter((r) => r.score.status === 'success').length,
             ok: valid.length,
             attempts: group.length,
+            recovered: valid.filter((r) => r.attempt > 0).length,
+            keptTotal: valid.reduce((sum, r) => sum + r.score.tokens, 0),
+            perAccepted:
+                valid.length && costs.every(Number.isFinite)
+                    ? Math.round(costs.reduce((a, b) => a + b, 0) / valid.length)
+                    : null,
             stored: mean(valid.map((r) => r.score.tokens)),
             input: mean(group.map((r) => r.wire.usage?.prompt_tokens).filter(Number.isFinite)),
             output: mean(group.map((r) => r.wire.usage?.completion_tokens).filter(Number.isFinite)),

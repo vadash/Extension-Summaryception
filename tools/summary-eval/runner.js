@@ -175,7 +175,7 @@ export async function runWindows(
                         feedback: attempt > retries ? '' : result?.score.feedback,
                     });
                     if (result.score.status === 'success') {
-                        history.push(anchored(result));
+                        if (rolling) history.push(anchored(result));
                         return true;
                     }
                 }

@@ -131,7 +131,7 @@ export async function judge({
                 const path = join(local, `judge-${key}.json`);
                 try {
                     job.result = await readJson(path);
-                    return;
+                    if (offline || !job.result.error) return;
                 } catch (e) {
                     if (e.code !== 'ENOENT') throw e;
                 }
@@ -139,8 +139,12 @@ export async function judge({
                     job.result = { error: 'not-captured' };
                     return;
                 }
+                const previous = job.result;
                 const wire = await pool.send(messages, true);
                 job.result = {
+                    previousErrors: previous
+                        ? [...(previous.previousErrors ?? []), previous.error]
+                        : [],
                     ...parse(wire, references.length),
                     model: pool.model,
                     ms: wire.ms,
