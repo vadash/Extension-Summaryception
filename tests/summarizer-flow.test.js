@@ -283,6 +283,47 @@ describe('summarizer-output', () => {
         });
 
         it.each([
+            [
+                'an xml-fenced Layer 0 envelope',
+                '```xml\n<narrative>\nScene one.\n</narrative>\ncurrent_date_time: 2024-07-04 16 Thu\n```',
+                '<narrative>\nScene one.\n</narrative>\ncurrent_date_time: 2024-07-04 16 Thu',
+            ],
+            [
+                'a plain-fenced Layer 0 envelope after a leading think block',
+                [
+                    '<',
+                    'think>plan</',
+                    'think>\n```\n<narrative>\nScene one.\n</narrative>\n```',
+                ].join(''),
+                '<narrative>\nScene one.\n</narrative>',
+            ],
+        ])('unwraps %s before envelope validation', async (_label, raw, expected) => {
+            const result = await processRaw(raw);
+
+            expect(result.status).toBe('success');
+            expect(result.text).toBe(expected);
+        });
+
+        it('unwraps a fenced promotion envelope', async () => {
+            const raw = '```xml\n<narrative>\nJo chose the ridge.\n</narrative>\n```';
+            const result = await processRaw(raw, {}, undefined, {
+                kind: 'promotion',
+                layerIndex: 0,
+            });
+
+            expect(result.status).toBe('success');
+            expect(result.text).toBe('<narrative>\nJo chose the ridge.\n</narrative>');
+        });
+
+        it('does not unwrap across multiple separate fenced blocks', async () => {
+            const raw = '```xml\n<narrative>Scene.</narrative>\n```\nExtra prose.\n```\nTail\n```';
+            const result = await processRaw(raw);
+
+            expect(result.status).toBe('integrity-rejected');
+            expect(result.error.message).toContain('missing <narrative> envelope');
+        });
+
+        it.each([
             ['multi-line prose', '<narrative>\nScene one.\nScene two.\n</narrative>'],
             [
                 'in-story first-person dialogue',

@@ -24,6 +24,7 @@ import { countChineseIdeographs, stripChineseIdeographs } from './cn-text.js';
 const VISIBLE_CHARACTER_REGEX = /\S/gu;
 const OUTPUT_DASH_REGEX = /[\u2014\u2015]/g;
 const HORIZONTAL_WHITESPACE_RUN_REGEX = /[^\S\r\n]+/g;
+const OUTER_CODE_FENCE_REGEX = /^```[a-z0-9_-]*[^\S\r\n]*\r?\n([\s\S]*?)\r?\n```$/i;
 const MAX_CHINESE_IDEOGRAPH_RATIO = 0.05;
 const MIN_OUTPUT_TOKENS_FOR_SUBSTANTIAL_SOURCE = 30;
 const MIN_OUTPUT_CHARS_FOR_SUBSTANTIAL_SOURCE = 150;
@@ -45,6 +46,8 @@ function cleanSummarizerOutput(raw, policy) {
         debug('Stripped one leading think region from the summarizer response.');
         text = thinkRegion.text;
     }
+
+    text = unwrapOuterCodeFence(text);
 
     // Normalize before stripping configured patterns: a legacy bracket header
     // must become the envelope the rest of the chain parses, and a strip
@@ -268,6 +271,20 @@ function getChineseIdeographStats(text) {
         visibleCharacters,
         ratio: visibleCharacters > 0 ? chineseIdeographs / visibleCharacters : 0,
     };
+}
+
+/**
+ * Unwrap a single outer markdown code fence so fenced envelopes pass
+ * structural validation without wasting a retry. Separate fenced blocks stay
+ * untouched so prose between them is never fused.
+ * @param {string} text
+ */
+function unwrapOuterCodeFence(text) {
+    const match = OUTER_CODE_FENCE_REGEX.exec(text.trim());
+    if (!match || /^```/m.test(match[1])) {
+        return text;
+    }
+    return match[1];
 }
 
 function cleanWhitespace(text) {
